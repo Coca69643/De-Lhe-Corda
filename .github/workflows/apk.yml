@@ -1,0 +1,86 @@
+# ═══════════════════════════════════════════════════════
+# APK — build + assinatura + release automática
+# Rodo em: push na main, tag v*, ou disparo manual.
+# O keystore é público de propósito (signing/release.p12)
+# para TODAS as versões assinarem igual → instalar por cima.
+# ═══════════════════════════════════════════════════════
+name: APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dependências
+        run: npm ci
+
+      - name: Testes (dados, inventário, crafting, missões)
+        run: npm test
+
+      - name: Sincroniza web → Android
+        run: npx cap sync android
+
+      - name: Converte keystore público (p12 → jks)
+        run: bash scripts/sign_convert.sh
+
+      - name: versionCode monotônico
+        run: |
+          VC=$(( ( $(date -u +%s) / 86400 ) * 1000 + ${{ github.run_number }} ))
+          echo "VERSION_CODE=$VC" >> "$GITHUB_ENV"
+          echo "versionCode=$VC"
+
+      - name: Monta o APK assinado
+        run: cd android && ./gradlew assembleRelease -PversionCode="$VERSION_CODE" --no-daemon
+
+      - name: Prepara artefatos
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk \
+             "dist/UmPatoeumSonho-v$(node -p "require('./package.json').version")-api24.apk"
+          # cópia com data p/ artefato do workflow
+          cp "dist/UmPatoeumSonho-v$(node -p "require('./package.json').version")-api24.apk" \
+             "dist/UmPatoeumSonho-build${{ github.run_number }}.apk"
+          ls -la dist/
+
+      - name: Envia APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-release
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publica release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
+          body: |
+            🦆 **Um Pato e um Sonho** — Edição de Coleção
+
+            - Instale por cima de versões anteriores (mesmo keystore).
+            - Requer Android 7.0+ (API 24).
+            - `versionCode`: ${{ env.VERSION_CODE }}

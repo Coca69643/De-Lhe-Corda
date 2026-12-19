@@ -1,0 +1,25 @@
+{
+  "name": "um-pato-e-um-sonho",
+  "version": "1.0.0",
+  "description": "Um Pato e um Sonho — sobrevivência 3D premium estilo 1930s, inspirada em Ark Mobile. Mobile-first, WebView + Capacitor.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 -d www",
+    "sync": "npx cap sync android",
+    "apk": "npx cap sync android && cd android && ./gradlew assembleRelease",
+    "test": "node tests/smoke.mjs && node tests/dom.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@fontsource/limelight": "5.3.1",
+    "@fontsource/rye": "5.3.1",
+    "@fontsource/special-elite": "5.3.1",
+    "jsdom": "^31.3.0"
+  }
+}

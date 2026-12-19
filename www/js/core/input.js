@@ -1,0 +1,135 @@
+// ═══════════════════════════════════════════════════════
+// ENTRADA — joystick virtual, arrasto de câmera, teclado.
+// Pointer Events (multitouch) + fallback de teclas p/ desktop.
+// ═══════════════════════════════════════════════════════
+
+import { Config } from './save.js';
+
+export const Input = {
+  move: { x: 0, y: 0 },          // vetor joystick (-1..1), y p/ cima na tela
+  _camDX: 0, _camDY: 0,          // deltas acumulados p/ câmera
+  atacar: false,                 // botão de ataque pressionado (segurar)
+  interagirReq: false,           // pedido de interação (edge)
+  hotbarSel: 0,
+  keys: {},
+  _joyId: null, _camId: null,
+  _joyBase: { x: 0, y: 0 }, _raio: 46,
+  onHotbar: null, onAtacar: null, onInteragir: null, onAbrirMochila: null, onEsc: null,
+
+  init(palco) {
+    const zona = document.getElementById('hud-joystick');
+    const knob = document.getElementById('joystick-knob');
+    const base = document.getElementById('joystick-base');
+
+    // — joystick —
+    zona.addEventListener('pointerdown', (e) => {
+      if (this._joyId !== null) return;
+      this._joyId = e.pointerId;
+      const r = base.getBoundingClientRect();
+      this._joyBase.x = r.left + r.width / 2;
+      this._joyBase.y = r.top + r.height / 2;
+      zona.setPointerCapture(e.pointerId);
+      this._atualiza(e.clientX, e.clientY, knob);
+      e.preventDefault();
+    });
+    zona.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this._joyId) return;
+      this._atualiza(e.clientX, e.clientY, knob);
+    });
+    const solta = (e) => {
+      if (e.pointerId !== this._joyId) return;
+      this._joyId = null; this.move.x = 0; this.move.y = 0;
+      knob.style.transform = 'translate(0px,0px)';
+    };
+    zona.addEventListener('pointerup', solta);
+    zona.addEventListener('pointercancel', solta);
+
+    // — câmera (arrasto no palco) —
+    palco.addEventListener('pointerdown', (e) => {
+      if (this._camId !== null) return;
+      this._camId = e.pointerId; this._camX = e.clientX; this._camY = e.clientY;
+      palco.setPointerCapture(e.pointerId);
+    });
+    palco.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== this._camId) return;
+      const sens = (Config.dados.camera / 80) * 0.0052;
+      this._camDX += (e.clientX - this._camX) * sens;
+      this._camDY += (e.clientY - this._camY) * sens;
+      this._camX = e.clientX; this._camY = e.clientY;
+    });
+    const soltaCam = (e) => { if (e.pointerId === this._camId) this._camId = null; };
+    palco.addEventListener('pointerup', soltaCam);
+    palco.addEventListener('pointercancel', soltaCam);
+
+    // — botões de ação —
+    const bAtk = document.getElementById('btn-atacar');
+    bAtk.addEventListener('pointerdown', (e) => { e.preventDefault(); this.atacar = true; });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+      bAtk.addEventListener(ev, () => { this.atacar = false; });
+
+    const bInt = document.getElementById('btn-interagir');
+    bInt.addEventListener('pointerdown', (e) => { e.preventDefault(); this.interagirReq = true; });
+
+    // — teclado (desktop) —
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      this.keys[e.code] = true;
+      if (e.code === 'Space') { this.atacar = true; e.preventDefault(); }
+      if (e.code === 'KeyE') this.interagirReq = true;
+      if (e.code === 'KeyI' || e.code === 'KeyM') this.onAbrirMochila?.();
+      if (e.code === 'Escape') this.onEsc?.();
+      if (/^Digit[1-6]$/.test(e.code)) this._sel(Number(e.code.slice(5)) - 1);
+      if (e.code === 'KeyQ') this._sel((this.hotbarSel + 5) % 6);
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      if (e.code === 'Space') this.atacar = false;
+    });
+    // mouse p/ câmera em desktop
+    palco.addEventListener('wheel', (e) => { this._camDY += e.deltaY * 0.0012; }, { passive: true });
+
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+  },
+
+  _atualiza(cx, cy, knob) {
+    let dx = cx - this._joyBase.x, dy = cy - this._joyBase.y;
+    const d = Math.hypot(dx, dy);
+    const r = this._raio;
+    if (d > r) { dx = dx / d * r; dy = dy / d * r; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    this.move.x = dx / r;
+    this.move.y = -dy / r;
+  },
+
+  _sel(i) { this.hotbarSel = i; this.onHotbar?.(i); },
+
+  // teclado move
+  _moveTeclado() {
+    let x = 0, y = 0;
+    if (this.keys['KeyW'] || this.keys['ArrowUp']) y += 1;
+    if (this.keys['KeyS'] || this.keys['ArrowDown']) y -= 1;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) x -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) x += 1;
+    if (x || y) { const n = Math.hypot(x, y); return { x: x / n, y: y / n }; }
+    return null;
+  },
+
+  // vetor de movimento já relativo à câmera (yaw)
+  // frente da câmera = (-sin yaw, -cos yaw) · direita = (cos yaw, -sin yaw)
+  moveRelativo(yaw) {
+    let mx = this.move.x, my = this.move.y;
+    const tk = this._moveTeclado();
+    if (tk) { mx = tk.x; my = tk.y; }
+    const n = Math.hypot(mx, my);
+    if (n > 1) { mx /= n; my /= n; }
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    return { x: mx * c - my * s, y: -mx * s - my * c, forca: Math.min(1, n) };
+  },
+
+  consomeCam() { const d = { dx: this._camDX, dy: this._camDY }; this._camDX = 0; this._camDY = 0; return d; },
+  consomeInteragir() { const v = this.interagirReq; this.interagirReq = false; return v; },
+
+  vibrar(ms) {
+    if (Config.dados.vibracao && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} }
+  },
+};
