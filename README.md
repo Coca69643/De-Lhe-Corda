@@ -1,4 +1,4 @@
-# 🦆 Um Pato e um Sonho — *O Caso do Sino Desaparecido*
+# 🕰️ Dê-lhe Corda
 
 **Sobrevivência 3D premium, 100% mobile, anos 30 cartunesco.**
 Inspirada na fórmula de sobrevivência do *Ark Mobile* — mas com a alma de um
@@ -14,8 +14,9 @@ tocada em tempo real.
 
 ## O jogo
 
-Você é **Patico**, detetive de pato aposentado, chamado de volta para investigar o
-sumiço do sino da praça. Sobreviva à ilha enquanto resolve o caso:
+Uma tempestade **parou o tempo da ilha** — e você é um **relógio de bolso**
+náufrago, o último que ainda anda. Sobreviva até reunir as peças do grande
+relógio e **dar corda nele** para o meio-dia voltar:
 
 | Sistema | Como funciona |
 |---|---|
@@ -27,7 +28,7 @@ sumiço do sino da praça. Sobreviva à ilha enquanto resolve o caso:
 | 🏗️ **Construção** | Fogueira (luz/cozinha), bancada, cabana (ponto de retorno). |
 | 😴 **Torpor + doma** | Porrete/dardos nocauteiam; alimente a criatura inconsciente com o alimento certo e ela segue você. |
 | 🐾 **Fauna** | Peru-Corredor, Capivara, Tatu-Bola, Lobo-Guará (noturno), Jacaré e o **Gato das Meia-Noites** (chefão). |
-| 🎯 **Missão** | *Caso do Sino Desaparecido*: 3 pistas, um confronto noturno na praça e o sino. |
+| 🎯 **Missão** | *Dê-lhe Corda*: 3 peças do relógio, um confronto noturno na praça e a corda final. |
 | 💀 **Morte** | Tudo cai numa **mala** onde você morreu — volta e recupere. |
 | 💾 **Save** | Autosave local + save manual na cabana. |
 
@@ -40,9 +41,9 @@ hotbar de 6 slots (teclas 1–6 no desktop; WASD + espaço/E também funcionam).
 ## Jogar agora
 
 * **Web:** <https://coca69643.github.io/Um-Pato-e-um-Sonho/> (GitHub Pages, serve a raiz → `www/`)
-* **APK:** [Releases → v1.0.0](https://github.com/Coca69643/Um-Pato-e-um-Sonho/releases/latest) — `UmPatoeumSonho-v1.0.0-api24.apk` (≈4,8 MB, API 24+, assinado, instala por cima nas próximas versões)
+* **APK:** [Releases](https://github.com/Coca69643/Um-Pato-e-um-Sonho/releases/latest) — `DeLheCorda-v1.1.0-api24.apk` (≈5 MB, API 24+, assinado, instala por cima da v1.0.0)
 * Também disponível no branch **`apk`** do repositório (história única, force-push a cada build):
-  `git fetch origin apk && git show origin/apk:UmPatoeumSonho-v1.0.0-api24.apk > jogo.apk`
+  `git fetch origin apk && git show origin/apk:DeLheCorda-v1.1.0-api24.apk > jogo.apk`
 
 ## Rodar localmente (web)
 
@@ -146,4 +147,4 @@ tests/                   # smoke (lógica) + dom (integração jsdom)
 5. Instale por cima no aparelho.
 
 Roadmap: cavalgadas, baús, mais biomas, sons de voz “blablablá” de cartoon,
-endless mode e liderboard de casos.
+endless mode e liderboard de recordes.

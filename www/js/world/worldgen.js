@@ -21,7 +21,7 @@ export const World = {
   aguas: [],           // {x,z,rx,rz,tipo:'circulo'|'retangulo'}
   lampadas: [],        // {x,z,mesh,emissivo}
   marcadores: {},      // pistas de missão {chave:{x,z,mesh}}
-  sino: null, pedestal: null,
+  sino: null, pedestal: null, relogioPonteiros: null, relogioLivre: false,
   deckY: (x, z) => (Math.abs(x) < 3.4 && z > 156 && z < 217 ? 0.15 : 0),
   _aguaMats: [], _ceu: null, _nuvens: [], _envolopes: [],
   tempo: 0,
@@ -392,13 +392,36 @@ export const World = {
       this.addAABB(p.x, p.z, w + 1, d + 1);
     });
 
-    // — praça: pedestal do sino —
+    // — praça: pedestal do grande relógio (mostrador + sino) —
     {
       const g = new THREE.Group();
       const base = malha(CIL(1.6, 1.9, 0.8, 12), toon('#a99e83')); base.position.y = 0.4;
       const col = malha(CIL(1.0, 1.2, 1.6, 12), toon('#b3a68a')); col.position.y = 1.6;
       const placa = malha(CAIXA, toon('#57431f'), 1.6, 0.5, 0.12); placa.position.set(0, 1.6, 1.15);
       g.add(base, col, placa);
+
+      // mostrador do relógio — ponteiros congelados (o tempo parou!)
+      const relogio = new THREE.Group(); relogio.position.set(0, 3.1, 0.15);
+      const disco = malha(CIL(0.8, 0.8, 0.14, 26), toon('#f4ecd8'));
+      disco.rotation.x = Math.PI / 2;
+      const aro = malha(new THREE.TorusGeometry(0.85, 0.09, 10, 30), toon('#14110c'));
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const marca = malha(CAIXA, toon('#14110c'), 0.05, i % 3 === 0 ? 0.16 : 0.09, 0.04);
+        marca.position.set(Math.sin(a) * 0.64, Math.cos(a) * 0.64, 0.09);
+        marca.rotation.z = -a;
+        relogio.add(marca);
+      }
+      const minG = new THREE.Group(); minG.position.z = 0.1; relogio.add(minG);
+      const pontMin = malha(CAIXA, toon('#14110c'), 0.06, 0.56, 0.04); pontMin.position.y = 0.24; minG.add(pontMin);
+      const horaG = new THREE.Group(); horaG.position.z = 0.1; horaG.rotation.z = -1.1; relogio.add(horaG);
+      const pontHora = malha(CAIXA, toon('#14110c'), 0.07, 0.38, 0.05); pontHora.position.y = 0.16; horaG.add(pontHora);
+      const miolo = malha(ESFERA, toon('#d9a441'), 0.09, 0.09, 0.06); miolo.position.z = 0.13; relogio.add(miolo);
+      minG.rotation.z = 2.3;  // 3h47 — parado desde a tempestade
+      g.add(relogio);
+      this.relogioPonteiros = { min: minG, hora: horaG };
+      this.relogioLivre = false;
+
       g.position.set(0, 0, -86);
       raiz.add(g);
       this.addCirculo(0, -86, 2.1);
@@ -766,5 +789,10 @@ export const World = {
       m.rotation.y = this.tempo * 1.2;
     }
     if (this.sino && this.sino.visible) this.sino.rotation.y = Math.sin(this.tempo * 0.8) * 0.15;
+    // depois da corda, os ponteiros voltam a correr (o meio-dia chega)
+    if (this.relogioLivre && this.relogioPonteiros) {
+      this.relogioPonteiros.min.rotation.z -= dt * 1.4;
+      this.relogioPonteiros.hora.rotation.z -= dt * 0.12;
+    }
   },
 };

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1a1408">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Um Pato e um Sonho — O Caso do Sino Desaparecido</title>
+<title>Dê-lhe Corda</title>
 <link rel="icon" href="assets/art/icon-512.png">
 <link rel="apple-touch-icon" href="assets/art/icon-512.png">
 <link rel="stylesheet" href="css/style.css">
@@ -16,8 +16,8 @@
 <!-- ══════════════ LOADING ══════════════ -->
 <div id="tela-loading" class="tela">
   <div class="card-deco loading-card">
-    <div class="loading-titulo">UM PATO E UM SONHO</div>
-    <div class="loading-sub">abrindo o processo…</div>
+    <div class="loading-titulo">DÊ-LHE CORDA</div>
+    <div class="loading-sub">dando corda no motor…</div>
     <div class="barra-progresso"><div id="barra-progresso-fill"></div></div>
     <div id="loading-fase" class="loading-fase">Preparando os estúdios…</div>
   </div>
@@ -32,19 +32,19 @@
     <header class="menu-topo">
       <div class="deco-rolha"></div>
       <h1 class="menu-titulo">
-        <span class="linha1">UM PATO</span>
-        <span class="linha2">e um SONHO</span>
+        <span class="linha1">DÊ-LHE</span>
+        <span class="linha2">CORDA</span>
       </h1>
-      <div class="menu-subtitulo">— O CASO DO SINO DESAPARECIDO · 1934 —</div>
+      <div class="menu-subtitulo">— A ILHA PAROU NO TEMPO · 1934 —</div>
       <div class="deco-rolha invertido"></div>
     </header>
     <nav class="menu-botoes">
-      <button id="btn-novo" class="btn-deco primario">NOVO CASO</button>
+      <button id="btn-novo" class="btn-deco primario">DAR CORDA</button>
       <button id="btn-continuar" class="btn-deco">CONTINUAR</button>
       <button id="btn-config" class="btn-deco">CONFIGURAÇÕES</button>
-      <button id="btn-sobre" class="btn-deco">SOBRE O CASO</button>
+      <button id="btn-sobre" class="btn-deco">SOBRE O JOGO</button>
     </nav>
-    <footer class="menu-rodape">EDIÇÃO DE COLEÇÃO · V1.0.0 · FEITO COM TINTA E CARIMBOS</footer>
+    <footer class="menu-rodape">EDIÇÃO DE COLEÇÃO · V1.1.0 · FEITO COM TINTA E CARIMBOS</footer>
   </div>
 </div>
 
@@ -125,7 +125,7 @@
       <div id="inv-detalhe">
         <div id="det-icone">—</div>
         <div id="det-nome">Toque num item</div>
-        <div id="det-desc">para ver os detalhes do caso.</div>
+        <div id="det-desc">para ver os detalhes da missão.</div>
         <div id="det-acoes"></div>
       </div>
     </div>
@@ -169,14 +169,14 @@
 <div id="modal-sobre" class="modal oculta">
   <div class="modal-cartao">
     <header class="modal-topo">
-      <h2 class="modal-titulo">SOBRE O CASO</h2>
+      <h2 class="modal-titulo">SOBRE O JOGO</h2>
       <button class="btn-x" data-fecha="modal-sobre">✕</button>
     </header>
     <div class="sobre-texto">
-      <p><b>1934.</b> O sino da praça sumiu na noite — e com ele, a razão de ser desta cidade. Você é <b>Patico</b>, detetive de pato aposentado da polícia, chamado de volta para um último caso.</p>
-      <p>Sobreviva à ilha: coma, beba, forje ferramentas, domestiche a fauna bizarra e desvende o <b>Caso do Sino Desaparecido</b>.</p>
+      <p><b>1934.</b> Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um <b>relógio de bolso</b> náufrago — o último que ainda anda.</p>
+      <p>Sobreviva à ilha: coma, beba, forje ferramentas, domestiche a fauna bizarra e <b>dê corda no grande relógio da praça</b> para o meio-dia voltar.</p>
       <p class="sobre-nota">Inspiração livre em jogos de sobrevivência mobile e nos cartoons de borracha dos anos 30. Todos os gráficos e sons são gerados em tempo real.</p>
-      <p class="sobre-nota">V1.0.0 — Edição de Coleção</p>
+      <p class="sobre-nota">V1.1.0 — Edição de Coleção</p>
     </div>
     <footer class="modal-pe"><button class="btn-deco primario pequeno" data-fecha="modal-sobre">FECHAR</button></footer>
   </div>
@@ -186,7 +186,7 @@
 <div id="tela-morte" class="tela oculta">
   <div class="morte-card card-deco">
     <div class="morte-titulo">FIM DE LINHA</div>
-    <div class="morte-sub" id="morte-razao">O caso ficou grande demais para um pato.</div>
+    <div class="morte-sub" id="morte-razao">A corda se rompeu. O tempo parou de novo.</div>
     <div class="morte-nota">Sua mala ficou onde você caiu. Recupere-a se tiver coragem.</div>
     <button id="btn-recomecar" class="btn-deco primario">VOLTAR À PRAIA</button>
   </div>
@@ -196,8 +196,8 @@
 <div id="tela-final" class="tela oculta">
   <div class="final-card card-deco">
     <div class="final-estrelas">★ ★ ★</div>
-    <div class="morte-titulo">CASO ENCERRADO</div>
-    <div class="final-texto" id="final-texto">O sino voltou à praça. A cidade dorme em paz — e um pato, com seu sonho intacto, caminha para o pôr do sol.</div>
+    <div class="morte-titulo">É MEIO-DIA!</div>
+    <div class="final-texto" id="final-texto">O grande relógio bateu as doze. A ilha desperta, o tempo corre de novo — e um velho relógio de bolso, enfim em dia, descansa ao sol.</div>
     <div class="final-stats" id="final-stats"></div>
     <button id="btn-final-menu" class="btn-deco primario">AO MENU</button>
   </div>
@@ -206,7 +206,7 @@
 <!-- ══════════════ AVISO RETRATO ══════════════ -->
 <div id="aviso-rotacao" class="oculta">
   <div class="rotacao-icone">📱↻</div>
-  <div>Gire o dispositivo para continuar o caso.</div>
+  <div>Gire o dispositivo para continuar a aventura.</div>
 </div>
 
 <script type="module" src="js/main.js"></script>

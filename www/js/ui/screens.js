@@ -115,7 +115,7 @@ export const Screens = {
     if (!s) {
       ic.textContent = '—';
       nm.textContent = i >= 0 ? 'Slot vazio' : 'Toque num item';
-      ds.textContent = 'para ver os detalhes do caso.';
+      ds.textContent = 'para ver os detalhes da missão.';
       return;
     }
     const def = ITENS[s.id];
@@ -229,7 +229,7 @@ export const Screens = {
   renderMissao() {
     const box = $('missao-pagina');
     const etapa = Jogo.missao.etapa;
-    let html = `<h3>CASO DO SINO DESAPARECIDO</h3>`;
+    let html = `<h3>DÊ-LHE CORDA</h3>`;
     MISSOES.forEach((m, i) => {
       const cls = i < etapa ? 'feito' : i === etapa ? 'atual' : '';
       html += `<div class="passo ${cls}">${m.texto}</div>`;
@@ -237,7 +237,7 @@ export const Screens = {
     const p = Jogo.missao.pistas;
     const n = Object.values(p).filter(Boolean).length;
     if (etapa >= 1 && n < 3) {
-      html += `<div style="margin-top:10px;font-size:13px;">Pistas: ${n}/3 — sob o píer · no toco antigo · na caixa da lagoa</div>`;
+      html += `<div style="margin-top:10px;font-size:13px;">Peças: ${n}/3 — sob o píer · no toco antigo · na caixa da lagoa</div>`;
     }
     html += `<div style="margin-top:14px;font-size:12px;color:#6b5735;">
       Estatísticas: ${Jogo.stats.colhido} colheitas · ${Jogo.stats.craft} criações ·
@@ -282,7 +282,7 @@ export const Screens = {
 
   // ─────────── telas ───────────
   mostrarMorte(razao) {
-    $('morte-razao').textContent = razao || 'O caso ficou grande demais para um pato.';
+    $('morte-razao').textContent = razao || 'A corda se rompeu. O tempo parou de novo.';
     $('tela-morte').classList.remove('oculta');
     bus.emit('ui-aberta', true);
   },

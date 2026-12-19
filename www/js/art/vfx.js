@@ -13,8 +13,8 @@ export function vfxInit(scene) {
   cena = scene;
   texPow = [
     texPalavra('POW!', '#d9a441'),
-    texPalavra('BAM!', '#b3312c', '#efe3c8'),
-    texPalavra('WHAM!', '#2e7f7f', '#efe3c8'),
+    texPalavra('BAM!', '#14110c', '#efe3c8'),
+    texPalavra('WHAM!', '#efe3c8', '#14110c'),
     texPalavra('ZAP!', '#d9a441'),
   ];
   texPoeira = canvasTex(64, 64, (c) => {
@@ -48,6 +48,8 @@ function pego() {
 }
 
 export const VFX = {
+  init: vfxInit,
+
   spawn(nome, pos, opts = {}) {
     if (!cena) return;
     const s = pego();

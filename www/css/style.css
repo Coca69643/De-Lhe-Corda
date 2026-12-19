@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════
-   UM PATO E UM SONHO — estilo 1930s / rubber-hose
+   DÊ-LHE CORDA — estilo 1930s / rubber-hose (inkblot P&B + âmbar)
    UI completa · mobile-first · offline
    ═══════════════════════════════════════════════════════ */
 
@@ -202,7 +202,7 @@ img { -webkit-user-drag: none; }
   background: var(--ouro); color: var(--tinta); padding: 1px 6px; border-radius: 3px; border: 1.5px solid var(--tinta);
 }
 .xp-barra { flex: 1; height: 6px; background: #0c0904; border: 1.5px solid var(--tinta); border-radius: 3px; overflow: hidden; }
-#xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), #6fd3d3); transition: width .3s; }
+#xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ouro), #f0c96a); transition: width .3s; }
 
 /* — missão — */
 #hud-quest {
@@ -327,7 +327,7 @@ img { -webkit-user-drag: none; }
   position: absolute; bottom: calc(140px + var(--sab)); left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: auto;
 }
-#place-info { background: rgba(29,21,9,.85); border: 2px solid var(--teal); padding: 6px 14px; border-radius: 6px; font-size: 12px; }
+#place-info { background: rgba(29,21,9,.85); border: 2px solid var(--ouro); padding: 6px 14px; border-radius: 6px; font-size: 12px; }
 .place-botoes { display: flex; gap: 8px; }
 
 /* ═══════════ MODAIS ═══════════ */

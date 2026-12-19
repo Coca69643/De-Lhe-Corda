@@ -10,14 +10,14 @@ const SUAVE = (t, a, b) => {
   const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
   return k * k * (3 - 2 * k);
 };
-const COR_DIA = new THREE.Color('#d8cfa8');
-const COR_NOITE = new THREE.Color('#0a0e1c');
+const COR_DIA = new THREE.Color('#e7e1d2');
+const COR_NOITE = new THREE.Color('#0c0b0a');
 const COR_CEU_DIA = new THREE.Color('#ffffff');
-const COR_CEU_NOITE = new THREE.Color('#39406a');
+const COR_CEU_NOITE = new THREE.Color('#34322e');
 const COR_AGUA_DIA = new THREE.Color('#ffffff');
-const COR_AGUA_NOITE = new THREE.Color('#5a6a9a');
+const COR_AGUA_NOITE = new THREE.Color('#46494e');
 const COR_SOL_DIA = new THREE.Color('#fff2d0');
-const COR_SOL_NOITE = new THREE.Color('#8fa0d8');
+const COR_SOL_NOITE = new THREE.Color('#9ba0a6');
 
 const shaderVert = /* glsl */`
   varying vec3 vW;
@@ -60,9 +60,9 @@ export const Ciclo = {
 
   init(scene, camera) {
     this.cena = scene; this.camera = camera;
-    this.hemi = new THREE.HemisphereLight(0xdfe8d0, 0x6b5a3a, 1.05);
+    this.hemi = new THREE.HemisphereLight(0xeae6da, 0x55504a, 1.05);
     scene.add(this.hemi);
-    this.sol = new THREE.DirectionalLight(0xfff2d0, 1.15);
+    this.sol = new THREE.DirectionalLight(0xfffdf4, 1.15);
     this.sol.position.set(70, 110, 40);
     scene.add(this.sol);
 

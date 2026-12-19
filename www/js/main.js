@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════
-// UM PATO E UM SONHO — orquestrador
+// DÊ-LHE CORDA — orquestrador
 // boot → menu → jogo → morte/final · loop, save, qualidade
 // ═══════════════════════════════════════════════════════
 
@@ -69,7 +69,7 @@ const App = {
     Input.init($('palco3d').querySelector('canvas') || this.renderer.domElement);
     this.wire();
 
-    fase(94, 'Rezando pro pato…');
+    fase(94, 'Dando corda nos engrenagens…');
     await new Promise(r => setTimeout(r, 350));
     fase(100, 'Pronto!');
     await new Promise(r => setTimeout(r, 300));
@@ -174,7 +174,7 @@ const App = {
         `Tempo de caso: <b>${h > 0 ? h + 'h ' : ''}${min % 60}min</b><br>` +
         `Colheitas: ${Jogo.stats.colhido} · Criações: ${Jogo.stats.craft}<br>` +
         `Domadas: ${Jogo.stats.domado} · Mortes: ${Jogo.stats.mortes}<br>` +
-        `Versão ${VERSAO} — Obrigado por jogar, detetive.`);
+        `Versão ${VERSAO} — Obrigado por jogar.`);
       Audio.setMusic('menu');
       this.salvar();
     });

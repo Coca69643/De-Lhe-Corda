@@ -1,14 +1,14 @@
 {
-  "name": "um-pato-e-um-sonho",
-  "version": "1.0.0",
-  "description": "Um Pato e um Sonho — sobrevivência 3D premium estilo 1930s, inspirada em Ark Mobile. Mobile-first, WebView + Capacitor.",
+  "name": "de-lhe-corda",
+  "version": "1.1.0",
+  "description": "Dê-lhe Corda — sobrevivência 3D premium estilo 1930s inkblot, inspirada em Ark Mobile. Mobile-first, WebView + Capacitor.",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080 -d www",
     "sync": "npx cap sync android",
     "apk": "npx cap sync android && cd android && ./gradlew assembleRelease",
-    "test": "node tests/smoke.mjs && node tests/dom.mjs"
+    "test": "node tests/contract.mjs && node tests/smoke.mjs && node tests/dom.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.7.1",
