@@ -60,9 +60,6 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk \
              "dist/UmPatoeumSonho-v$(node -p "require('./package.json').version")-api24.apk"
-          # cópia com data p/ artefato do workflow
-          cp "dist/UmPatoeumSonho-v$(node -p "require('./package.json').version")-api24.apk" \
-             "dist/UmPatoeumSonho-build${{ github.run_number }}.apk"
           ls -la dist/
 
       - name: Envia APK como artefato
