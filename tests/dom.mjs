@@ -98,7 +98,7 @@ ok(document.querySelectorAll('#receitas-lista .receita').length >= 15, 'lista de
 Screens.abrirAba('construir');
 ok(document.querySelectorAll('#construir-lista .receita').length >= 3, 'estruturas listadas');
 Screens.abrirAba('missao');
-ok(document.getElementById('missao-pagina').innerHTML.includes('SINO'), 'página de missão ok');
+ok(document.getElementById('missao-pagina').innerHTML.includes('DÊ-LHE CORDA'), 'página de missão ok');
 Screens.fechar('modal-inv');
 ok(document.getElementById('modal-inv').classList.contains('oculta'), 'modal fecha');
 

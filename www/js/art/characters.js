@@ -19,96 +19,110 @@ function m(geo, cor, sx = 1, sy = 1, sz = 1) {
 }
 function grupo(...filhos) { const g = new THREE.Group(); filhos.forEach(f => f && g.add(f)); return g; }
 
-// ───────────── PATO DETETIVE (Patico) ─────────────
-export function criarPato() {
+// ───────────── RELÓGIO DE BOLSO (herói) ─────────────
+// Caixa creme, mostrador branco, olhos-pizza, ponteiro dos
+// minutos que nunca para e chave de corda âmbar nas costas.
+export function criarRelogio() {
   const root = new THREE.Group();
   const corpo = new THREE.Group(); root.add(corpo);
 
-  // corpo + casaco
-  const corpoBola = m(ESFERA, '#f2ead6', 0.5, 0.48, 0.44); corpoBola.position.y = 0.62;
-  const casaco = m(CIL(0.56, 0.74, 0.78), '#b99a63'); casaco.position.y = 0.42;
-  const ombreira = m(CIL(0.6, 0.58, 0.16), '#a8874f'); ombreira.position.y = 0.86;
-  corpo.add(corpoBola, casaco, ombreira);
+  const TINTA = '#14110c', CREME = '#efe6d2', BRANCO = '#f8f4e8', AMBAR = '#d9a441';
 
-  // cabeça
-  const cabeca = new THREE.Group(); cabeca.position.y = 1.28; corpo.add(cabeca);
-  const cabecota = m(ESFERA, '#f2ead6', 0.4, 0.38, 0.37); cabeca.add(cabecota);
-  // bico
-  const bicoCima = m(ESFERA, '#e8a33d', 0.3, 0.11, 0.24); bicoCima.position.set(0, -0.02, 0.3); cabeca.add(bicoCima);
-  const bicoBaixo = m(ESFERA, '#d18f2f', 0.26, 0.07, 0.2); bicoBaixo.position.set(0, -0.1, 0.28); cabeca.add(bicoBaixo);
-  // olhos-pizza
+  // — caixa (estojo achatado) + aro preto —
+  const estojo = m(ESFERA, CREME, 0.5, 0.54, 0.3); estojo.position.y = 0.78;
+  const aro = m(new THREE.TorusGeometry(0.47, 0.05, 10, 30), TINTA); aro.position.y = 0.78;
+  corpo.add(estojo, aro);
+
+  // — mostrador + marcas de hora —
+  const cabeca = new THREE.Group(); cabeca.position.y = 0.78; corpo.add(cabeca);
+  const disco = m(CIL(0.42, 0.42, 0.06, 26), BRANCO);
+  disco.rotation.x = Math.PI / 2; disco.position.z = 0.26;
+  cabeca.add(disco);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const marca = m(CAIXA, TINTA, 0.028, i % 3 === 0 ? 0.09 : 0.05, 0.02);
+    marca.position.set(Math.sin(a) * 0.35, Math.cos(a) * 0.35, 0.3);
+    marca.rotation.z = -a;
+    cabeca.add(marca);
+  }
+
+  // — olhos-pizza + boca —
   const olhos = [];
   for (const sx of [-1, 1]) {
-    const olho = m(ESFERA, '#171009', 0.085, 0.1, 0.06); olho.position.set(sx * 0.16, 0.1, 0.31);
+    const olho = m(ESFERA, TINTA, 0.075, 0.095, 0.03);
+    olho.userData.sy = 0.095;
+    olho.position.set(sx * 0.13, 0.09, 0.315);
     const brilho = new THREE.Mesh(ESFERA, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    brilho.scale.setScalar(0.028); brilho.position.set(0.03, 0.035, 0.05); olho.add(brilho);
+    brilho.scale.setScalar(0.026); brilho.position.set(0.03, 0.035, 0.03);
+    olho.add(brilho);
     cabeca.add(olho); olhos.push(olho);
   }
-  // sobrancelhas (duas caixinhas)
-  for (const sx of [-1, 1]) {
-    const sob = m(CAIXA, '#171009', 0.12, 0.025, 0.03);
-    sob.position.set(sx * 0.16, 0.22, 0.31); sob.rotation.z = sx * -0.15;
-    cabeca.add(sob);
-  }
-  // cartola
-  aba: {
-    const abaChapeu = m(CIL(0.5, 0.5, 0.05, 20), '#4a3a24'); abaChapeu.position.y = 0.32;
-    const copo = m(CIL(0.29, 0.32, 0.3, 18), '#57431f'); copo.position.y = 0.48;
-    const faixa = m(CIL(0.325, 0.325, 0.09, 18), '#8e241f'); faixa.position.y = 0.37;
-    cabeca.add(abaChapeu, copo, faixa);
-  }
+  const boca = m(ESFERA, TINTA, 0.1, 0.028, 0.02);
+  boca.position.set(0, -0.13, 0.315); cabeca.add(boca);
 
-  // braços de mangueira
+  // — ponteiros (o dos minutos nunca para) —
+  const pivo = new THREE.Group(); pivo.position.set(0, -0.02, 0.325); cabeca.add(pivo);
+  const minG = new THREE.Group(); pivo.add(minG);
+  const min = m(CAIXA, TINTA, 0.032, 0.24, 0.018); min.position.y = 0.1; minG.add(min);
+  const horaG = new THREE.Group(); horaG.rotation.z = -0.9; pivo.add(horaG);
+  const hr = m(CAIXA, TINTA, 0.036, 0.16, 0.02); hr.position.y = 0.06; horaG.add(hr);
+  const miolo = m(ESFERA, AMBAR, 0.045, 0.045, 0.03); miolo.position.z = 0.012; pivo.add(miolo);
+
+  // — coroa + chave de corda âmbar (costas) —
+  const coroa = m(CIL(0.055, 0.055, 0.1, 10), AMBAR);
+  coroa.position.set(0, 1.34, 0); corpo.add(coroa);
+  const chave = new THREE.Group(); chave.position.set(0, 0.78, -0.34); corpo.add(chave);
+  const haste = m(CIL(0.035, 0.035, 0.14, 8), AMBAR);
+  haste.rotation.x = Math.PI / 2; chave.add(haste);
+  const arco = m(new THREE.TorusGeometry(0.1, 0.028, 8, 20), AMBAR);
+  arco.position.z = -0.12; chave.add(arco);
+
+  // — braços de mangueira (tinta) + luvas brancas —
   const bracos = [];
   for (const sx of [-1, 1]) {
-    const ombro = new THREE.Group(); ombro.position.set(sx * 0.5, 0.9, 0); corpo.add(ombro);
-    const sup = m(CAP(0.075, 0.3), '#b99a63'); sup.position.y = -0.19; ombro.add(sup);
+    const ombro = new THREE.Group(); ombro.position.set(sx * 0.46, 0.9, 0); corpo.add(ombro);
+    const sup = m(CAP(0.07, 0.3), TINTA); sup.position.y = -0.19; ombro.add(sup);
     const cotovelo = new THREE.Group(); cotovelo.position.y = -0.42; ombro.add(cotovelo);
-    const inf = m(CAP(0.068, 0.26), '#b99a63'); inf.position.y = -0.17; cotovelo.add(inf);
-    const luva = m(ESFERA, '#f5f0e2', 0.15, 0.14, 0.15); luva.position.y = -0.36; cotovelo.add(luva);
-    const punho = m(CIL(0.1, 0.1, 0.06, 10), '#8e241f'); punho.position.y = -0.24; cotovelo.add(punho);
-    // mão segura item (âncora)
+    const inf = m(CAP(0.062, 0.26), TINTA); inf.position.y = -0.17; cotovelo.add(inf);
+    const luva = m(ESFERA, '#ffffff', 0.15, 0.14, 0.15); luva.position.y = -0.36; cotovelo.add(luva);
+    const punho = m(CIL(0.1, 0.1, 0.06, 10), BRANCO); punho.position.y = -0.25; cotovelo.add(punho);
     const mao = new THREE.Group(); mao.position.y = -0.4; cotovelo.add(mao);
     bracos.push({ ombro, cotovelo, mao, sx });
   }
 
-  // pernas + sapões
+  // — pernas + sapões —
   const pernas = [];
   for (const sx of [-1, 1]) {
-    const quadril = new THREE.Group(); quadril.position.set(sx * 0.19, 0.2, 0); corpo.add(quadril);
-    const perna = m(CAP(0.07, 0.2), '#e8a33d'); perna.position.y = -0.14; quadril.add(perna);
-    const pe = m(ESFERA, '#e8c33d', 0.17, 0.1, 0.26); pe.position.set(0, -0.3, 0.07); quadril.add(pe);
+    const quadril = new THREE.Group(); quadril.position.set(sx * 0.19, 0.32, 0); corpo.add(quadril);
+    const perna = m(CAP(0.065, 0.22), TINTA); perna.position.y = -0.15; quadril.add(perna);
+    const pe = m(ESFERA, TINTA, 0.18, 0.1, 0.28); pe.position.set(0, -0.32, 0.07); quadril.add(pe);
     pernas.push({ quadril, sx });
   }
 
-  // estado de animação
+  // — animação (mesmo contrato do antigo herói) —
   let proximoPiscar = 1.5;
   const estado = { piscando: 0 };
   const raiz = root;
 
   function update(t, dt, st = {}) {
-    const andando = st.andando || 0;         // 0..1 velocidade
-    const atk = st.atacando ?? -1;           // -1 = parado, senão progresso 0..1
+    const andando = st.andando || 0;
+    const atk = st.atacando ?? -1;
     const agachado = st.agachado;
 
-    // ciclo andar
     const fase = t * (4 + andando * 7);
     const passo = Math.sin(fase) * andando;
     const bob = Math.abs(Math.sin(t * 3.1)) * 0.045 + Math.abs(Math.sin(fase)) * 0.09 * andando;
 
     raiz.position.y = bob;
-    // squash & stretch sutil
     const sq = 1 + Math.sin(fase * 2) * 0.03 * andando;
     corpo.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     corpo.rotation.x = andando * 0.1;
 
-    for (const p of pernas) {
-      p.quadril.rotation.x = passo * 0.75 * p.sx * (p.sx > 0 ? 1 : 1) * (p.sx === 1 ? 1 : 1);
+    for (const p of pernas)
       p.quadril.rotation.x = Math.sin(fase) * 0.8 * (p.sx === 1 ? 1 : -1) * andando + (agachado ? -0.9 : 0);
-    }
+
     for (const b of bracos) {
       if (atk >= 0) {
-        // arco de pancada
         const a = atk < 0.35 ? -2.4 + (atk / 0.35) * 1.2 : -1.2 + ((atk - 0.35) / 0.65) * 2.0;
         b.ombro.rotation.x = b.sx === 1 ? a : -0.3;
         b.ombro.rotation.z = b.sx === 1 ? -0.5 : 0.35;
@@ -122,7 +136,11 @@ export function criarPato() {
       }
     }
 
-    // cabeça olha na direção do movimento (virada suave)
+    // o ponteiro dos minutos corre sempre; a chave gira ao andar
+    minG.rotation.z = -t * 0.6;
+    if (andando > 0.1) chave.rotation.z += dt * 7 * andando;
+    else chave.rotation.z *= 0.94;
+
     if (st.olhar !== undefined) {
       const alvo = st.olhar;
       let d = alvo - raiz.rotation.y;
@@ -131,21 +149,18 @@ export function criarPato() {
       raiz.rotation.y += d * Math.min(1, dt * 10);
     }
     cabeca.rotation.z = Math.sin(t * 2.0) * 0.045 * (1 - andando) + passo * 0.05;
-    cabeca.position.y = 1.28 + Math.sin(t * 3.1) * 0.02 * andando;
+    cabeca.position.y = 0.78 + Math.sin(t * 3.1) * 0.02 * andando;
 
-    // piscar
     proximoPiscar -= dt;
     if (proximoPiscar <= 0) { estado.piscando = 0.14; proximoPiscar = 1.6 + Math.random() * 3.2; }
-    if (estado.piscando > 0) { estado.piscando -= dt; }
+    if (estado.piscando > 0) estado.piscando -= dt;
     const aberto = estado.piscando > 0 ? 0.12 : 1;
-    for (const o of olhos) o.scale.y = aberto;
+    for (const o of olhos) o.scale.y = o.userData.sy * aberto;
 
-    // tombo / inconsciente
     if (st.inconsciente) {
       raiz.rotation.z = Math.PI / 2.4;
       raiz.position.y = 0.3;
     } else raiz.rotation.z *= 0.8;
-    if (st.atividade === 'pancada') { /* flash via vfx */ }
   }
 
   return { root, update, maoDir: bracos[1].mao, maoEsq: bracos[0].mao, cabeca };
@@ -323,7 +338,7 @@ export function criarBicho(chave) {
   switch (chave) {
     case 'peru': {
       const g = quadrupede({
-        cor: '#9c6b3f', cor2: '#c74b3c', esc: 0.85,
+        cor: '#9a968e', cor2: '#6f6a62', esc: 0.85,
         corpoL: 0.72, corpoR: 0.4, cabecaR: 0.24, focinhoL: 0.14, focinhoAbaixo: true,
         pernaL: 0.34, rabo: 'leque', orelhas: 'nenhuma', barriga: '#d8b070',
       });
@@ -337,13 +352,13 @@ export function criarBicho(chave) {
     }
     case 'capivara':
       return quadrupede({
-        cor: '#a3763f', cor2: '#8a6234', esc: 1.15,
+        cor: '#b3ab9c', cor2: '#877f70', esc: 1.15,
         corpoL: 1.05, corpoR: 0.44, cabecaR: 0.3, focinhoL: 0.26, focinhoAbaixo: true,
         pernaL: 0.42, rabo: 'curto', orelhas: 'abalos', barriga: '#c49a62',
       });
     case 'tatu': {
       const g = quadrupede({
-        cor: '#8d6b4a', cor2: '#5e4630', esc: 0.95,
+        cor: '#a19a8d', cor2: '#6b655b', esc: 0.95,
         corpoL: 0.8, corpoR: 0.4, cabecaR: 0.22, focinhoL: 0.16, focinhoAbaixo: true,
         pernaL: 0.3, rabo: 'curto', orelhas: 'abalos',
       });
@@ -361,13 +376,13 @@ export function criarBicho(chave) {
     }
     case 'lobo':
       return quadrupede({
-        cor: '#c96a2a', cor2: '#3a2c22', esc: 1.1,
+        cor: '#8f8b86', cor2: '#4a453f', esc: 1.1,
         corpoL: 1.1, corpoR: 0.42, cabecaR: 0.29, focinhoL: 0.3,
         pernaL: 0.48, rabo: 'cauda', orelhas: 'pinos', barriga: '#e89a5a', crista: false,
       });
     case 'jacare': {
       const g = quadrupede({
-        cor: '#4e7a3a', cor2: '#39592b', esc: 1.45,
+        cor: '#7d847a', cor2: '#575d54', esc: 1.45,
         corpoL: 1.5, corpoR: 0.4, cabecaR: 0.3, focinhoL: 0.55, focinhoAbaixo: true,
         pernaL: 0.28, rabo: 'longo', orelhas: 'nenhuma', espinhos: true,
       });

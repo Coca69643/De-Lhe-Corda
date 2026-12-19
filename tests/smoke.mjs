@@ -21,7 +21,8 @@ ok(erros.length === 0, `dados válidos (${erros.length} erros)${erros.length ? '
 ok(RECEITAS.length >= 15, `${RECEITAS.length} receitas`);
 ok(Object.keys(ESPECIES).length >= 6, `${Object.keys(ESPECIES).length} espécies`);
 ok(xpProximo(1) === CFG.XP_BASE + CFG.XP_MULT, 'curva de XP');
-ok(VERSAO === '1.0.0', 'versão 1.0.0');
+const pkgVer = JSON.parse(await import('node:fs').then(fs => fs.promises.readFile(new URL('../package.json', import.meta.url), 'utf8'))).version ?? '';
+  ok(VERSAO === pkgVer, `versão ${VERSAO} bate com package.json (${pkgVer})`);
 
 console.log('— rng determinístico —');
 const { Rng } = await import('../www/js/core/rng.js');

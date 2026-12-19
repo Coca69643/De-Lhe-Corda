@@ -3,7 +3,7 @@
 // Sem DOM/three: testável em Node puro.
 // ═══════════════════════════════════════════════════════
 
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 export const CFG = {
   MUNDO: 480,              // lado do mundo (unidades ≈ metros)
@@ -42,10 +42,10 @@ export const ITENS = {
   fibra:     { nome: 'Fibra',            icone: '🌾', stack: 64, tipo: 'recurso', desc: 'Fios resistentes colhidos de arbustos.' },
   pedra:     { nome: 'Pedra',            icone: '🪨', stack: 64, tipo: 'recurso', desc: 'Base de qualquer ferramenta séria.' },
   ferro:     { nome: 'Minério de Ferro', icone: '🧲', stack: 64, tipo: 'recurso', desc: 'Brilha nas pedras escuras da ilha.' },
-  ouro:      { nome: 'Pepita de Ouro',   icone: '🪙', stack: 64, tipo: 'recurso', desc: 'Raro. Alguém roubou o sino — e ouro some junto.' },
+  ouro:      { nome: 'Pepita de Ouro',   icone: '🪙', stack: 64, tipo: 'recurso', desc: 'Raro. A tempestade parou o tempo — e ouro some junto.' },
   fruta:     { nome: 'Fruta da Ilha',    icone: '🍒', stack: 32, tipo: 'comida',   desc: 'Suculenta. Restaura um pouco de fome e sede.', fome: 10, sede: 6 },
   carne_crua:{ nome: 'Carne Crua',      icone: '🥩', stack: 16, tipo: 'comida',   desc: 'Comível, mas melhor assada na fogueira.', fome: 14, sede: 0, risco: true },
-  carne_assada:{ nome: 'Carne Assada',   icone: '🍗', stack: 16, tipo: 'comida',   desc: 'Churrasco de detetive. Restaura bem.', fome: 38, sede: 0 },
+  carne_assada:{ nome: 'Carne Assada',   icone: '🍗', stack: 16, tipo: 'comida',   desc: 'Churrasco de náufrago. Restaura bem.', fome: 38, sede: 0 },
   couro:     { nome: 'Couro',            icone: '🟫', stack: 32, tipo: 'recurso', desc: 'Pele curtida — para bolsas e selos de caso.' },
   soro:      { nome: 'Soro do Sono',     icone: '🧪', stack: 16, tipo: 'recurso', desc: 'Extraído dos cogumelos do pântano. Adormece bichos.' },
   bala:      { nome: 'Balas',            icone: '🔴', stack: 48, tipo: 'municao', desc: 'Munição do revólver. Uso com parcimônia.' },
@@ -103,44 +103,44 @@ export const ESPECIES = {
   peru: {
     nome: 'Peru-Corredor', hp: 42, dano: 3, vel: 6.8, torporMax: 34, xp: 24,
     tam: 0.85, hostil: 'nunca', alimento: 'fruta', fuga: true,
-    cor: '#9c6b3f', cor2: '#c74b3c',
+    cor: '#9a968e', cor2: '#6f6a62',
     drops: [['carne_crua', 2], ['couro', 1]],
     desc: 'Pavo nervoso das ruas. Vira-se de costas e some.'
   },
   capivara: {
     nome: 'Capivara Chique', hp: 78, dano: 5, vel: 6.0, torporMax: 55, xp: 36,
     tam: 1.15, hostil: 'nunca', alimento: 'fruta', fuga: false,
-    cor: '#a3763f', cor2: '#8a6234',
+    cor: '#b3ab9c', cor2: '#877f70',
     drops: [['carne_crua', 3], ['couro', 2]],
     desc: 'Herbívora pacífica. Excelente fonte de couro.'
   },
   tatu: {
     nome: 'Tatu-Bola', hp: 66, dano: 4, vel: 5.2, torporMax: 60, xp: 34,
     tam: 0.95, hostil: 'nunca', alimento: 'fruta', fuga: true, agacha: true,
-    cor: '#8d6b4a', cor2: '#5e4630',
+    cor: '#a19a8d', cor2: '#6b655b',
     drops: [['carne_crua', 2], ['couro', 2], ['ferro', 2]],
     desc: 'Fecha em bola — dano recebido cai pela metade enquanto agachado.'
   },
   lobo: {
     nome: 'Lobo-Guará Rabugento', hp: 95, dano: 14, vel: 7.6, torporMax: 70, xp: 65,
     tam: 1.1, hostil: 'noturno', alimento: 'carne_crua', fuga: false,
-    cor: '#c96a2a', cor2: '#3a2c22',
+    cor: '#8f8b86', cor2: '#4a453f',
     drops: [['carne_crua', 3], ['couro', 2]],
     desc: 'Caça ao anoitecer. Domá-lo exige paciência e carne.'
   },
   jacare: {
     nome: 'Jacaré-do-Swat', hp: 120, dano: 17, vel: 4.6, torporMax: 95, xp: 80,
     tam: 1.45, hostil: 'sempre', alimento: 'carne_crua', fuga: false, agua: true,
-    cor: '#4e7a3a', cor2: '#39592b',
+    cor: '#7d847a', cor2: '#575d54',
     drops: [['carne_crua', 4], ['couro', 3]],
-    desc: 'Rei da lagoa. Fica nas margens esperando um pato tolo.'
+    desc: 'Rei da lagoa. Fica nas margens esperando um tolo.'
   },
   gato_sombrio: {
     nome: 'Gato das Meia-Noites', hp: 340, dano: 24, vel: 8.4, torporMax: 0, xp: 320,
     tam: 1.9, hostil: 'sempre', alimento: null, fuga: false, boss: true,
     cor: '#17131d', cor2: '#0c0a10',
     drops: [],
-    desc: 'A sombra que levou o sino. Só aparece na noite, na praça.'
+    desc: 'A sombra que engoliu as horas. Só aparece na noite, na praça.'
   },
 };
 

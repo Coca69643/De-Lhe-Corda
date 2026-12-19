@@ -13,7 +13,7 @@ import { Ciclo } from '../world/daynight.js';
 import { Criaturas } from './creatures.js';
 import { Jogo } from './systems.js';
 import { VFX } from '../art/vfx.js';
-import { criarPato, criarNaMao } from '../art/characters.js';
+import { criarRelogio, criarNaMao } from '../art/characters.js';
 
 const TRACERS = 8;
 
@@ -32,7 +32,7 @@ export const Jogador = {
 
   init(scene, camera) {
     this.camera = camera;
-    this.vis = criarPato();
+    this.vis = criarRelogio();
     this.grupo = this.vis.root;
     this.grupo.position.set(this.x, 0, this.z);
     scene.add(this.grupo);

@@ -1,7 +1,19 @@
 // Persistência: configurações + save de partida (localStorage).
 
-const K_SAVE = 'patosonho_save_v1';
-const K_CFG = 'patosonho_cfg_v1';
+const K_SAVE = 'delhecorda_save_v1';
+const K_CFG = 'delhecorda_cfg_v1';
+// chaves da v1.0.0 (protótipo antigo) — migração uma única vez
+const K_SAVE_OLD = 'patosonho_save_v1';
+const K_CFG_OLD = 'patosonho_cfg_v1';
+
+function migrarChaves() {
+  try {
+    if (!localStorage.getItem(K_CFG) && localStorage.getItem(K_CFG_OLD))
+      localStorage.setItem(K_CFG, localStorage.getItem(K_CFG_OLD));
+    if (!localStorage.getItem(K_SAVE) && localStorage.getItem(K_SAVE_OLD))
+      localStorage.setItem(K_SAVE, localStorage.getItem(K_SAVE_OLD));
+  } catch (e) { /* sem localStorage (Node) */ }
+}
 
 export const DEFAULT_CFG = {
   som: 80, musica: 70, camera: 80,
@@ -11,6 +23,7 @@ export const DEFAULT_CFG = {
 export const Config = {
   dados: { ...DEFAULT_CFG },
   carregar() {
+    migrarChaves();
     try {
       const raw = localStorage.getItem(K_CFG);
       if (raw) Object.assign(this.dados, JSON.parse(raw));
@@ -31,6 +44,7 @@ export function salvarPartida(estado) {
 }
 
 export function carregarPartida() {
+  migrarChaves();
   try {
     const raw = localStorage.getItem(K_SAVE);
     if (!raw) return null;

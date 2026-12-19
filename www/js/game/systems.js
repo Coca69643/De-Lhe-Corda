@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════
 // SISTEMAS — inventário, XP/engramas, receitas, construção,
-// missões (Caso do Sino), morte/mala, interações.
+// missões (Dê-lhe Corda), morte/mala, interações.
 // ═══════════════════════════════════════════════════════
 
 import * as THREE from '../../vendor/three.module.js';
@@ -11,12 +11,12 @@ import { World } from '../world/worldgen.js';
 import { Ciclo } from '../world/daynight.js';
 
 export const MISSOES = [
-  { id: 'cidade',   texto: 'Investigue a Cidade Velha',           alvo: [0, -50] },
-  { id: 'pistas',   texto: 'Colete as 3 pistas do caso',          alvo: [0, -86] },
+  { id: 'cidade',   texto: 'Explore as ruínas da ilha',            alvo: [0, -50] },
+  { id: 'pistas',   texto: 'Reúna as 3 peças do grande relógio',  alvo: [0, -86] },
   { id: 'domar',    texto: 'Domine uma criatura da ilha',         alvo: null },
   { id: 'gato',     texto: 'Enfrente o Gato na praça — à noite',  alvo: [0, -86] },
-  { id: 'sino',     texto: 'Toque o sino recuperado',             alvo: [0, -86] },
-  { id: 'fim',      texto: 'Caso encerrado',                      alvo: null },
+  { id: 'sino',     texto: 'Dê corda ao grande relógio',          alvo: [0, -86] },
+  { id: 'fim',      texto: 'Tempo refeito',                       alvo: null },
 ];
 
 export const Jogo = {
@@ -44,7 +44,7 @@ export const Jogo = {
       if (this.missao.etapa === 3) this.avancar();
       if (World.sino) World.sino.visible = true;
       Audio.sfx('vitoria');
-      this.notificar('O Gato fugiu! O sino apareceu na praça.', 'bom');
+      this.notificar('A sombra fugiu! O grande relógio apareceu na praça.', 'bom');
     });
     bus.on('criatura-domada', () => {
       this.missao.domou = true;
@@ -333,14 +333,14 @@ export const Jogo = {
     for (const [k, mk] of Object.entries(World.marcadores)) {
       if (mk.pegou) continue;
       if (Math.hypot(mk.x - px, mk.z - pz) < CFG.RAIO_INTERACAO)
-        return { rotulo: 'PEGAR PISTA', tipo: 'pista', chave: k };
+        return { rotulo: 'PEGAR PEÇA', tipo: 'pista', chave: k };
     }
     // 2) mala
     if (this.mala && Math.hypot(this.mala.x - px, this.mala.z - pz) < CFG.RAIO_INTERACAO)
       return { rotulo: 'ABRIR MALA', tipo: 'mala' };
     // 3) sino
     if (World.sino?.visible && Math.hypot(0 - px, -86 - pz) < 4.5 && this.missao.bossMorreu)
-      return { rotulo: 'TOCAR O SINO', tipo: 'sino' };
+      return { rotulo: 'DÊ-LHE CORDA', tipo: 'sino' };
     // 4) recursos colhíveis
     const no = this._noPerto(px, pz);
     if (no) return { rotulo: no.tipo === 'arvore' ? 'CORTAR' : no.tipo === 'pedra' || no.tipo === 'ferro' || no.tipo === 'ouro' ? 'MINERAR' : no.tipo === 'cogumelo' ? 'COLHER' : 'RECOLHER', tipo: 'coleta', no };
@@ -394,6 +394,7 @@ export const Jogo = {
       }
       case 'sino': {
         this.missao.sinoTocado = true;
+        World.relogioLivre = true;
         this.missao.etapa = MISSOES.length - 1;
         Audio.sfx('sininho');
         bus.emit('caso-encerrado');
@@ -501,6 +502,7 @@ export const Jogo = {
       mk.mesh.visible = !mk.pegou && this.missao.etapa >= 1;
     }
     if (World.sino) World.sino.visible = this.missao.bossMorreu;
+    World.relogioLivre = !!this.missao.sinoTocado;
   },
 
   _criarMalaReal(x, z) {
