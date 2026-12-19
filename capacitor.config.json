@@ -1,0 +1,16 @@
+{
+  "appId": "com.coca.patoesonho",
+  "appName": "Um Pato e um Sonho",
+  "webDir": "www",
+  "backgroundColor": "#1a1408",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#1a1408",
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "zoomEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
