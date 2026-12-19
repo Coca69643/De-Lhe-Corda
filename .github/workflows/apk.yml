@@ -20,16 +20,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -66,11 +66,24 @@ jobs:
           ls -la dist/
 
       - name: Envia APK como artefato
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: apk-release
           path: dist/*.apk
           if-no-files-found: error
+
+      # Publica o APK também num branch "apk" (história única, force-push):
+      # dá para baixar via `git fetch origin apk` mesmo sem acesso à UI do GitHub.
+      - name: Publica APK no branch apk
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd dist
+          rm -rf .git
+          git init -q -b apk
+          git add -A
+          git commit -q -m "APK build ${{ github.run_number }} · versionCode ${{ env.VERSION_CODE }}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk
 
       - name: Publica release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
