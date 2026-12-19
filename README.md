@@ -37,6 +37,13 @@ hotbar de 6 slots (teclas 1–6 no desktop; WASD + espaço/E também funcionam).
 
 ---
 
+## Jogar agora
+
+* **Web:** <https://coca69643.github.io/Um-Pato-e-um-Sonho/> (GitHub Pages, serve a raiz → `www/`)
+* **APK:** [Releases → v1.0.0](https://github.com/Coca69643/Um-Pato-e-um-Sonho/releases/latest) — `UmPatoeumSonho-v1.0.0-api24.apk` (≈4,8 MB, API 24+, assinado, instala por cima nas próximas versões)
+* Também disponível no branch **`apk`** do repositório (história única, force-push a cada build):
+  `git fetch origin apk && git show origin/apk:UmPatoeumSonho-v1.0.0-api24.apk > jogo.apk`
+
 ## Rodar localmente (web)
 
 ```bash
