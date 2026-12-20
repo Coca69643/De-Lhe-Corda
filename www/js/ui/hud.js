@@ -186,14 +186,21 @@ export const HUD = {
       }
     }
 
-    // dicas de tutorial
+    // dicas (Regra 6): a 1ª presa à 1ª ação (andar/atacar) — 1 linha,
+    // some sozinha; as demais a cada 20 s
     if (ctx.emJogo && !Jogo.morto) {
-      this._dicaT += dt;
-      const espera = this._dicaIdx === 0 ? 2.5 : 20; // 1ª dica cedo, 1 linha, some sozinha
-      if (this._dicaT > espera && this._dicaIdx < this.dicas.length) {
-        this._dicaT = 0;
-        const d = this.dicas[this._dicaIdx++];
-        this.mostrarDica(d);
+      if (this._dicaIdx === 0) {
+        if (Input.move.x || Input.move.y || Input.atacar) {
+          this.mostrarDica(this.dicas[0]);
+          this._dicaIdx = 1;
+          this._dicaT = 0;
+        }
+      } else {
+        this._dicaT += dt;
+        if (this._dicaT > 20 && this._dicaIdx < this.dicas.length) {
+          this._dicaT = 0;
+          this.mostrarDica(this.dicas[this._dicaIdx++]);
+        }
       }
     }
 
