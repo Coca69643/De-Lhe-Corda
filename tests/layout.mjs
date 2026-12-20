@@ -258,6 +258,39 @@ const run = async () => {
       console.log(`  ✓ ${vw}x${vh}: ${checks.length} verificações parciais`);
       await ctx.close();
     }
+
+    // ── Regra 6: ≤10 s de DAR CORDA ao jogar + retomar após interrupção ──
+    const ctx6 = await browser.newContext({ viewport: { width: 800, height: 360 }, deviceScaleFactor: 1 });
+    const p6 = await ctx6.newPage();
+    await p6.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'domcontentloaded' });
+    await p6.waitForSelector('#tela-menu:not(.oculta)', { timeout: 30000 });
+    const t0 = Date.now();
+    await p6.click('#btn-novo');
+    await p6.waitForFunction(async () => {
+      const { App } = await import('/js/main.js');
+      return App.estado === 'jogo' && !document.getElementById('tela-jogo').classList.contains('oculta');
+    }, null, { timeout: 15000 });
+    const dtStart = Date.now() - t0;
+    console.log(`  ✓ começar rápido: DAR CORDA → jogando em ${(dtStart / 1000).toFixed(1)} s`);
+    if (dtStart > 10000) erros.push(`começar rápido: ${(dtStart / 1000).toFixed(1)} s > 10 s`);
+    // interrupção (app em segundo plano) salva a partida; retorno não quebra
+    await p6.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const temSave = await p6.evaluate(() => !!localStorage.getItem('delhecorda_save_v1'));
+    if (!temSave) erros.push('retomar: visibilitychange (hidden) não salvou a partida');
+    await p6.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await p6.waitForTimeout(300);
+    const vivo = await p6.evaluate(async () => {
+      const { App } = await import('/js/main.js');
+      return App.estado === 'jogo';
+    });
+    if (!vivo) erros.push('retomar: jogo não continuou depois da interrupção');
+    await ctx6.close();
   } finally {
     await browser.close().catch(() => {});
     srv.kill();
