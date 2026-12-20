@@ -72,6 +72,22 @@ async function caixa(page, sel) {
   return el.boundingBox();
 }
 
+// Regra 5: nenhum texto visível abaixo de 12px
+async function checarFontes(page, contexto, erros) {
+  const pequenos = await page.evaluate(() => {
+    const out = [];
+    document.querySelectorAll('*').forEach(el => {
+      if (!el.offsetParent) return;
+      const temTexto = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+      if (!temTexto) return;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs < 12) out.push((el.id ? '#' + el.id : (typeof el.className === 'string' && el.className) || el.tagName) + '=' + fs);
+    });
+    return out;
+  });
+  if (pequenos.length) erros.push(`${contexto}: texto <12px → ${pequenos.join(', ')}`);
+}
+
 async function medirTodosBotoes(page, vp, contexto) {
   const bts = page.locator('button:visible');
   const n = await bts.count();
@@ -123,6 +139,7 @@ const run = async () => {
       for (const sel of ['#btn-novo', '#btn-continuar', '#btn-config', '#btn-sobre'])
         medir(`menu ${vw}x${vh} ${sel}`, await caixa(page, sel), vp);
       await medirTodosBotoes(page, vp, `menu ${vw}x${vh}`);
+      await checarFontes(page, `menu ${vw}x${vh}`, erros);
       await foto(page, `regra1-menu-${vw}x${vh}.png`);
 
       // ── CONFIGURAÇÕES ──
@@ -235,6 +252,7 @@ const run = async () => {
       if (parseFloat(opJoy) > 0.1)
         erros.push(`hud ${vw}x${vh}: joystick flutuante não sumiu ao soltar (opacity ${opJoy})`);
 
+      await checarFontes(page, `hud ${vw}x${vh}`, erros);
       if (vw === 800) await foto(page, 'regra3-hud-800x360.png');
 
       console.log(`  ✓ ${vw}x${vh}: ${checks.length} verificações parciais`);

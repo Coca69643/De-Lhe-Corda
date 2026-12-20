@@ -57,7 +57,7 @@ export const HUD = {
     const box = $('hud-notificacoes');
     const n = document.createElement('div');
     n.className = 'notificacao ' + tipo;
-    n.textContent = txt;
+    n.textContent = (tipo === 'ruim' ? '⚠ ' : tipo === 'bom' ? '✓ ' : '') + txt; // ícone + cor (nada só-por-cor)
     box.appendChild(n);
     while (box.children.length > 3) box.removeChild(box.firstChild);
     setTimeout(() => n.remove(), 1700); /* aviso curto: 1 linha, ~1,6 s (Regra 3) */
