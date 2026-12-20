@@ -131,6 +131,7 @@ for (const f of arquivos) {
   const wg = fs.readFileSync(path.join(ROOT, 'world/worldgen.js'), 'utf8');
   const data = fs.readFileSync(path.join(ROOT, 'game/data.js'), 'utf8');
   const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  const sys = fs.readFileSync(path.join(ROOT, 'game', 'systems.js'), 'utf8');
   const player = fs.readFileSync(path.join(ROOT, 'game/player.js'), 'utf8');
   const chars = fs.readFileSync(path.join(ROOT, 'art/characters.js'), 'utf8');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, '..', '..', 'package.json'), 'utf8'));
@@ -157,11 +158,30 @@ for (const f of arquivos) {
 
   // dados e versões
   ok(/MUNDO:\s*640/.test(data), 'CFG.MUNDO = 640');
-  ok(/VERSAO = '1\.3\.1'/.test(data), "data.VERSAO = '1.3.1'");
-  ok(pkg.version === '1.3.1', `package.json version = 1.3.1 (=${pkg.version})`);
-  ok(/### \[1\.3\.1\]/.test(readme), 'README tem changelog [1.3.1]');
-  ok(/V1\.3\.1/.test(idx), 'index.html mostra V1.3.1');
+  ok(/VERSAO = '1\.4\.0'/.test(data), "data.VERSAO = '1.4.0'");
+  ok(pkg.version === '1.4.0', `package.json version = 1.4.0 (=${pkg.version})`);
+  ok(/### \[1\.4\.0\]/.test(readme), 'README tem changelog [1.4.0]');
+  ok(/V1\.4\.0/.test(idx), 'index.html mostra V1.4.0');
   ok(/node tests\/worldgen\.mjs/.test(pkg.scripts.test), 'npm test roda o worldgen');
+  // identidade: JOGO (nome + slogan) em data.js, usado pela UI e no README
+  ok(/export const JOGO\s*=\s*\{\s*nome:\s*'Dê-lhe Corda',\s*slogan:\s*'Sobreviva\. Dê corda ao tempo\.'\s*\}/.test(data),
+    'JOGO com nome e slogan em data.js (fonte única)');
+  ok(/JOGO\.nome/.test(main) && /JOGO\.slogan/.test(main), 'main.js aplica JOGO.nome/JOGO.slogan na UI');
+  ok(readme.includes('Sobreviva. Dê corda ao tempo.'), 'README usa o slogan do JOGO');
+
+  // elenco: catálogo de personagens + save com migração de 1.3.x
+  const pjs = fs.readFileSync(path.join(ROOT, 'game', 'personagens.js'), 'utf8');
+  ok(/export const PERSONAGENS\s*=\s*\[/.test(pjs), 'personagens.js exporta PERSONAGENS');
+  ok(/export const MOEDA\s*=\s*\{\s*id:\s*'moeda',\s*nome:\s*'Moeda'\s*\}/.test(pjs),
+    'MOEDA definida em um só lugar (personagens.js)');
+  ok(/id:\s*'relogio',\s*nome:\s*'[^']+',\s*lore:\s*'[^']+',\s*modelo:\s*\w+,\s*perks:\s*\[\]/.test(pjs),
+    "personagem 'relogio' tem id/nome/lore/modelo/perks");
+  ok(!/criarRelogio/.test(fs.readFileSync(path.join(ROOT, 'game', 'player.js'), 'utf8')),
+    'player monta o modelo pelo catálogo (sem fábrica fixa)');
+  ok(/personagemAtivo:\s*'relogio'/.test(sys) && /personagemAtivo = d\.personagemAtivo \?\? 'relogio'/.test(sys),
+    'save com personagemAtivo e migração 1.3.x → 1.4.0');
+  ok(/desbloqueados:\s*\['relogio'\]/.test(sys) && /moedas:\s*0/.test(sys),
+    'save migra desbloqueados/moedas');
 
   // save: gate de versão do mundo
   ok(/wg:\s*World\.layout/.test(main), 'salvar() grava wg');

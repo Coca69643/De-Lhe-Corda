@@ -1,6 +1,6 @@
 {
   "name": "de-lhe-corda",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Dê-lhe Corda — sobrevivência 3D premium estilo 1930s inkblot, inspirada em Ark Mobile. Mobile-first, WebView + Capacitor.",
   "private": true,
   "type": "module",
@@ -16,6 +16,8 @@
   "dependencies": {
     "@capacitor/android": "8.7.1",
     "@capacitor/core": "8.7.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/nunito-sans": "^5.3.1",
     "three": "0.187.0"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════
 // TEXTURAS PROCEDURAIS — tudo pintado em canvas (estilo
-// cenário pintado à mão dos cartoons dos anos 30).
+// cenário pintado à mão).
 // ═══════════════════════════════════════════════════════
 
 import * as THREE from '../../vendor/three.module.js';
@@ -133,7 +133,7 @@ export function texFachada(opts = {}) {
       c.fillStyle = corPlaca; c.fillRect(8, 2, w - 16, 34);
       c.strokeStyle = '#241b0e'; c.lineWidth = 4; c.strokeRect(8, 2, w - 16, 34);
       c.fillStyle = '#efe3c8'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = `${Math.min(24, 150 / placa.length + 8)}px Rye, serif`;
+      c.font = `${Math.min(24, 150 / placa.length + 8)}px 'Barlow Condensed', sans-serif`;
       c.fillText(placa, w / 2, 20);
     }
     // porta
@@ -175,7 +175,7 @@ export function texPalavra(palavra, corFundo = '#d9a441', corTexto = '#1d1509') 
     c.closePath(); c.fill(); c.stroke();
     // sombra do texto
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '86px Rye, serif';
+    c.font = "86px 'Barlow Condensed', sans-serif";
     c.fillStyle = '#1d1509';
     c.fillText(palavra, cx + 7, cy + 8);
     c.fillStyle = corTexto === '#1d1509' ? '#efe3c8' : corTexto;
@@ -186,13 +186,13 @@ export function texPalavra(palavra, corFundo = '#d9a441', corTexto = '#1d1509') 
 export function texZzz() {
   return canvasTex(160, 140, (c, w, h) => {
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '44px Rye, serif';
+    c.font = "44px 'Barlow Condensed', sans-serif";
     c.fillStyle = '#1d1509'; c.fillText('z', 40, 96);
     c.fillStyle = '#efe3c8'; c.fillText('z', 40, 93);
-    c.font = '58px Rye, serif';
+    c.font = "58px 'Barlow Condensed', sans-serif";
     c.fillStyle = '#1d1509'; c.fillText('z', 92, 62);
     c.fillStyle = '#efe3c8'; c.fillText('z', 92, 59);
-    c.font = '72px Rye, serif';
+    c.font = "72px 'Barlow Condensed', sans-serif";
     c.fillStyle = '#1d1509'; c.fillText('z', 140, 26);
     c.fillStyle = '#efe3c8'; c.fillText('z', 140, 23);
   });

@@ -365,7 +365,7 @@ export const World = {
       raiz.add(n); this._nuvens.push(n);
     }
 
-    // ═══ RUAS + PRAÇA (tinta do layout) ═══
+    // ═══ RUAS + PRAÇA (máscara do layout) ═══
     {
       const ruaTex = canvasTex(64, 64, (c, w, h) => {
         c.fillStyle = '#8d8574'; c.fillRect(0, 0, w, h);
@@ -757,7 +757,7 @@ export const World = {
       c.strokeStyle = '#1d1509'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
       c.beginPath(); c.moveTo(6, 8); c.lineTo(w / 2, h / 2 - 6); c.lineTo(w - 6, 8); c.stroke();
       c.fillStyle = '#b3312c'; c.beginPath(); c.arc(w / 2, h / 2 + 8, 14, 0, 7); c.fill();
-      c.fillStyle = '#efe3c8'; c.font = '16px Rye'; c.textAlign = 'center'; c.fillText('!', w / 2, h / 2 + 14);
+      c.fillStyle = '#efe3c8'; c.font = '16px "Barlow Condensed"'; c.textAlign = 'center'; c.fillText('!', w / 2, h / 2 + 14);
     });
     const criarPista = (chave, x, z, y = 0.5) => {
       const g = new THREE.Group();

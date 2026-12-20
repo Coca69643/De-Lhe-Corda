@@ -48,6 +48,10 @@ export const Jogo = {
   place: null,       // {rec} em modo construção
   morto: false,
   seed: 1,
+  // elenco (save 1.3.x migra com estes padrões)
+  personagemAtivo: 'relogio',
+  desbloqueados: ['relogio'],
+  moedas: 0,
 
   init() {
     if (this._iniciado) return;
@@ -493,6 +497,8 @@ export const Jogo = {
       estruturas: this.estruturas.map(e => ({ tipo: e.tipo, x: e.grupo.position.x, z: e.grupo.position.z, rot: e.grupo.rotation.y })),
       mala: this.mala ? { x: this.mala.x, z: this.mala.z, slots: this.mala.slots } : null,
       respawn: this.respawn, missao: this.missao, stats: this.stats, seed: this.seed,
+      personagemAtivo: this.personagemAtivo, desbloqueados: [...this.desbloqueados],
+      moedas: this.moedas,
     };
   },
 
@@ -507,6 +513,10 @@ export const Jogo = {
     this.missao = d.missao || this.missao;
     this.stats = d.stats || this.stats;
     this.seed = d.seed || this.seed;
+    // elenco: save 1.3.x não tem estes campos → padrão da v1.4.0
+    this.personagemAtivo = d.personagemAtivo ?? 'relogio';
+    this.desbloqueados = d.desbloqueados?.length ? [...d.desbloqueados] : ['relogio'];
+    this.moedas = d.moedas ?? 0;
     // estruturas
     for (const e of d.estruturas || []) {
       const est = World.criarEstrutura(e.tipo);

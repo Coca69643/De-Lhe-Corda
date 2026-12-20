@@ -14,7 +14,8 @@ import { Ciclo } from '../world/daynight.js';
 import { Criaturas } from './creatures.js';
 import { Jogo } from './systems.js';
 import { VFX } from '../art/vfx.js';
-import { criarRelogio, criarNaMao } from '../art/characters.js';
+import { criarNaMao } from '../art/characters.js';
+import { personagemPorId } from './personagens.js';
 
 const TRACERS = 8;
 
@@ -33,7 +34,7 @@ export const Jogador = {
 
   init(scene, camera) {
     this.camera = camera;
-    this.vis = criarRelogio();
+    this.vis = personagemPorId(Jogo.personagemAtivo).modelo();
     this.grupo = this.vis.root;
     this.grupo.position.set(this.x, 0, this.z);
     scene.add(this.grupo);

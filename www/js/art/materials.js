@@ -1,9 +1,9 @@
-// Materiais toon + contorno (ink outline) — a assinatura visual 1930s.
+// Materiais toon + contorno invertido — a assinatura visual do jogo.
 
 import * as THREE from '../../vendor/three.module.js';
 import { texSombra } from './textures.js';
 
-const COR_TINTA = 0x171009;
+const COR_CONTORNO = 0x1f3a4d; // petróleo da paleta
 
 // gradiente de 3 degraus p/ MeshToonMaterial
 let _grad = null;
@@ -49,7 +49,7 @@ export function basico(cor, opts = {}) {
 
 let _matOutline = null;
 export function matOutline() {
-  if (!_matOutline) _matOutline = new THREE.MeshBasicMaterial({ color: COR_TINTA, side: THREE.BackSide });
+  if (!_matOutline) _matOutline = new THREE.MeshBasicMaterial({ color: COR_CONTORNO, side: THREE.BackSide });
   return _matOutline;
 }
 
