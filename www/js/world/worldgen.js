@@ -12,6 +12,7 @@ import { toon, malha, comOutline, blobShadow, matOutline } from '../art/material
 import {
   gerarLayout, alturaEm as gAltura, profundidade as gProf, biomaEm as gBioma,
   inclinacao as gIncl, noPier as gNoPier, podeBeber as gBeber, bloqueadoTerreno,
+  aplanar as gAplanar, pontoAndavel as gPontoAndavel,
   WG_VERSAO, LIM_RASO, PIER_Y, BIOMAS, CEL,
 } from './gerador.js';
 
@@ -20,10 +21,114 @@ const CAIXA = new THREE.BoxGeometry(1, 1, 1);
 const CIL = (rt, rb, h, s = 10) => new THREE.CylinderGeometry(rt, rb, h, s);
 const CONE = (r, h, s = 8) => new THREE.ConeGeometry(r, h, s);
 
-const CH = 64;          // lado do chunk (m)
-const SEG0 = 24;        // segmentos p/ LOD0 (~2,7 m)
-const SEG1 = 7;         // segmentos p/ LOD1 (~9 m)
-const LOD0_DIST = 150;  // LOD0 abaixo desta distância (m)
+const CH = 64;                          // lado do chunk (m)
+const SEG0 = Math.round(CH / CEL);      // LOD0: nós exatos de alturaEm (2 m)
+const SEG1 = 16;                        // LOD1: 4 m alinhado (visual distante)
+const LOD0_DIST = 150;                  // LOD0 abaixo desta distância (m)
+
+// ═══════ MALHA DE UM CHUNK ═══════
+// LOD0: grade de nós com as ALTURAS EXATAS de alturaEm; células com
+// curvatura |d| = |Δx + Δz| > 1,16 são subdivididas (S = 2,4,8) até o erro
+// da interpolação linear ficar ≤ 0,3 m (d / 4S² ≤ 0,29).
+// Sem isso, o raio do teste divergiria de alturaEm dentro das células.
+const COR_BIOMA = {
+  praia: new THREE.Color('#d9c9a0'),
+  mata: new THREE.Color('#6f8f4a'),
+  pantano: new THREE.Color('#5d7a52'),
+  colina: new THREE.Color('#8a8f6b'),
+  fundo: new THREE.Color('#b9ab84'),   // areia submersa
+};
+const _corV = new THREE.Color();
+function corVertice(layout, x, z, y, out) {
+  out.copy(COR_BIOMA[gBioma(layout, x, z)] ?? COR_BIOMA.fundo);
+  if (y > -0.45 && y < 0) {            // linha d'água: areia umedecida → fundo
+    const t = (y + 0.45) / 0.45;
+    const areia = COR_BIOMA.praia.clone().multiplyScalar(0.95);
+    out.copy(COR_BIOMA.fundo).lerp(areia, t);
+  } else if (y <= -0.45) {
+    out.copy(COR_BIOMA.fundo);
+  }
+  return out;
+}
+
+function geoChunk(layout, i, j, seg) {
+  const x0 = i * CH, z0 = j * CH;        // referencial do layout [0, LADO]
+  const passo = CH / seg;
+  const n = seg + 1;
+  const alt = (x, z) => gAltura(layout, x, z);
+  const pos = [], cols = [], ind = [];
+  const addVert = (x, z, y) => {
+    pos.push(x, y, z);
+    corVertice(layout, x, z, y, _corV);
+    cols.push(_corV.r, _corV.g, _corV.b);
+    return pos.length / 3 - 1;
+  };
+  const quad = (a, b, c, d) => { ind.push(a, c, d, a, d, b); };  // normal +y
+
+  if (seg !== SEG0) {
+    // LOD distante: PlaneGeometry alinhado (aproximação visual, não medido)
+    const geoP = new THREE.PlaneGeometry(CH, CH, seg, seg);
+    geoP.rotateX(-Math.PI / 2);
+    const pp = geoP.attributes.position;
+    const colsP = new Float32Array(pp.count * 3);
+    for (let v = 0; v < pp.count; v++) {
+      const x = x0 + pp.getX(v) + CH / 2, z = z0 + pp.getZ(v) + CH / 2;
+      const y = alt(x, z);
+      pp.setXYZ(v, x, y, z);
+      corVertice(layout, x, z, y, _corV);
+      colsP[v * 3] = _corV.r; colsP[v * 3 + 1] = _corV.g; colsP[v * 3 + 2] = _corV.b;
+    }
+    geoP.setAttribute('color', new THREE.BufferAttribute(colsP, 3));
+    geoP.computeVertexNormals();
+    return geoP;
+  }
+
+  // grade de nós (alturas exatas)
+  const ni = new Int32Array(n * n);
+  const ny = new Float32Array(n * n);
+  for (let jj = 0; jj < n; jj++) {
+    for (let ii = 0; ii < n; ii++) {
+      const x = x0 + ii * passo, z = z0 + jj * passo;
+      const y = alt(x, z);
+      ny[jj * n + ii] = y;
+      ni[jj * n + ii] = addVert(x, z, y);
+    }
+  }
+  for (let jj = 0; jj < seg; jj++) {
+    for (let ii = 0; ii < seg; ii++) {
+      const y00 = ny[jj * n + ii], y10 = ny[jj * n + ii + 1];
+      const y01 = ny[(jj + 1) * n + ii], y11 = ny[(jj + 1) * n + ii + 1];
+      const d = Math.abs(y11 - y10 - y01 + y00);   // diferença mista real
+      const S = d <= 1.16 ? 1 : d <= 4.64 ? 2 : d <= 18.56 ? 4 : 8;
+      const a = ni[jj * n + ii], b = ni[jj * n + ii + 1];
+      const c = ni[(jj + 1) * n + ii], e = ni[(jj + 1) * n + ii + 1];
+      if (S === 1) { quad(a, b, c, e); continue; }
+      const sub = [];
+      for (let sj = 0; sj <= S; sj++) {
+        sub[sj] = [];
+        for (let si = 0; si <= S; si++) {
+          if (si === 0 && sj === 0) sub[sj][si] = a;
+          else if (si === S && sj === 0) sub[sj][si] = b;
+          else if (si === 0 && sj === S) sub[sj][si] = c;
+          else if (si === S && sj === S) sub[sj][si] = e;
+          else {
+            const x = x0 + (ii + si / S) * passo, z = z0 + (jj + sj / S) * passo;
+            sub[sj][si] = addVert(x, z, alt(x, z));
+          }
+        }
+      }
+      for (let sj = 0; sj < S; sj++)
+        for (let si = 0; si < S; si++)
+          quad(sub[sj][si], sub[sj][si + 1], sub[sj + 1][si], sub[sj + 1][si + 1]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.setIndex(ind);
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export const World = {
   raiz: null,
@@ -36,6 +141,8 @@ export const World = {
   sino: null, pedestal: null, relogioPonteiros: null, relogioLivre: false,
   _aguaMats: [], _ceu: null, _nuvens: [], _envolopes: [],
   _chunks: [],         // {mesh, i, j, lod}
+  _nucleos: [],        // discos já aplanados (construções) — saias os protegem
+  SEG0, SEG1,          // segmentos das malhas (testes forçam LOD0 = SEG0)
   tempo: 0,
 
   // ───────── leitura do terreno ─────────
@@ -103,6 +210,65 @@ export const World = {
     return true;
   },
 
+  // ───────── construções: terreno nivelado ─────────
+  // Mede o desnível do sítio (disco de raio `raio`): se ≤ lim, aplanar o
+  // terreno até a altura do centro e devolver a base; senão rejeitar (null).
+  aplanarSitio(x, z, raioBase, lim = 0.3) {
+    if (!this.layout) return 0;
+    const l = this.layout;
+    let mn = Infinity, mx = -Infinity;
+    const amostra = (px, pz) => {
+      const a = gAltura(l, px, pz);
+      if (a < mn) mn = a;
+      if (a > mx) mx = a;
+    };
+    amostra(x, z);
+    for (let k = 0; k < 16; k++) {          // desnível SOB A BASE (≤ 0,3 m)
+      const a = (k / 16) * Math.PI * 2;
+      amostra(x + Math.cos(a) * raioBase, z + Math.sin(a) * raioBase);
+    }
+    if (mx - mn > lim) return null;
+    const y = gAltura(l, x, z);
+    const rN = raioBase + 3;
+    gAplanar(l, x, z, rN, y);                              // núcleo exato
+    gAplanar(l, x, z, rN, y, rN + 3, this._nucleos);       // saia sem degrau
+    this._nucleos.push({ x, z, r: rN });
+    this._reconstruirChunks(x, z, rN + 3);
+    return y;
+  },
+
+  // aplanar forçado (restauração de save: nunca rejeita)
+  aplanarForcado(x, z, raioBase) {
+    if (!this.layout) return 0;
+    const y = gAltura(this.layout, x, z);
+    const rN = raioBase + 3;
+    gAplanar(this.layout, x, z, rN, y);
+    gAplanar(this.layout, x, z, rN, y, rN + 3, this._nucleos);
+    this._nucleos.push({ x, z, r: rN });
+    this._reconstruirChunks(x, z, rN + 3);
+    return y;
+  },
+
+  // ponto andável mais próximo (terra seca; nunca na água nem no píer)
+  pontoAndavel(x, z, rMax = 90) {
+    if (!this.layout) return { x, z };
+    return gPontoAndavel(this.layout, x, z, rMax);
+  },
+
+  // refaz as malhas dos chunks que cobrem o disco (x, z, raio)
+  _reconstruirChunks(x, z, raio) {
+    const NC = Math.ceil(CFG.MUNDO / CH);
+    const i0 = Math.max(0, Math.floor((x - raio) / CH));
+    const i1 = Math.min(NC - 1, Math.floor((x + raio) / CH));
+    const j0 = Math.max(0, Math.floor((z - raio) / CH));
+    const j1 = Math.min(NC - 1, Math.floor((z + raio) / CH));
+    for (const ch of this._chunks) {
+      if (ch.i < i0 || ch.i > i1 || ch.j < j0 || ch.j > j1) continue;
+      ch.mesh.geometry.dispose();
+      ch.mesh.geometry = this._chunkGeo(ch.i, ch.j, ch.lod === 0 ? SEG0 : SEG1);
+    }
+  },
+
   // ═══════════════ GERAÇÃO ═══════════════
   gerar(seed = 12345) {
     const layout = gerarLayout(seed >>> 0, CFG.MUNDO);
@@ -113,59 +279,45 @@ export const World = {
     this.raiz = raiz;
     this.colisoes = []; this.nos = []; this.aguas = []; this.lampadas = [];
     this.marcadores = {}; this._envolopes = []; this._chunks = []; this._aguaMats = [];
+    this._nucleos = [];
     this.sino = null; this.pedestal = null; this.relogioPonteiros = null; this.relogioLivre = false;
 
     const alt = (x, z) => gAltura(layout, x, z);
     const LADO = CFG.MUNDO;
 
     // ═══ TERRENO EM CHUNKS (LOD por distância da câmera) ═══
-    const corBioma = {
-      praia: new THREE.Color('#d9c9a0'),
-      mata: new THREE.Color('#6f8f4a'),
-      pantano: new THREE.Color('#5d7a52'),
-      colina: new THREE.Color('#8a8f6b'),
-      fundo: new THREE.Color('#b9ab84'),   // areia submersa
-    };
     const NC = Math.ceil(LADO / CH);
-    const cor = new THREE.Color();
-    const corVertice = (x, z, y) => {
-      const b = gBioma(layout, x, z);
-      cor.copy(corBioma[b] ?? corBioma.fundo);
-      // linha d'água: y ∈ (−0,45, 0) → areia umedecida → fundo
-      if (y > -0.45 && y < 0) {
-        const t = (y + 0.45) / 0.45;             // 0 = fundo · 1 = areia
-        const areia = corBioma.praia.clone().multiplyScalar(0.95);
-        cor.copy(corBioma.fundo).lerp(areia, t);
-      } else if (y <= -0.45) {
-        cor.copy(corBioma.fundo);
-      }
-      // sombra sutil por inclinação
-      return cor;
-    };
-    const buildChunkGeo = (i, j, seg) => {
-      const x0 = i * CH - LADO / 2, z0 = j * CH - LADO / 2;
-      const geo = new THREE.PlaneGeometry(CH, CH, seg, seg);
-      geo.rotateX(-Math.PI / 2);
-      const pos = geo.attributes.position;
-      const cols = new Float32Array(pos.count * 3);
-      for (let v = 0; v < pos.count; v++) {
-        const x = x0 + pos.getX(v) + CH / 2;
-        const z = z0 + pos.getZ(v) + CH / 2;
-        const y = alt(x, z);
-        pos.setY(v, y);
-        const c = corVertice(x, z, y);
-        cols[v * 3] = c.r; cols[v * 3 + 1] = c.g; cols[v * 3 + 2] = c.b;
-      }
-      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      geo.computeVertexNormals();
-      return geo;
-    };
+
+    // ── vila nivelada ANTES de malhar: altura única sob TODOS os edifícios
+    //    (discos sobrepostos com a mesma base → cantos exatos, sem conflito),
+    //    com saia suave até o terreno natural e pedestal no mesmo nível ──
+    if (layout.edificios.length) {
+      let soma = 0;
+      for (const p of layout.edificios) soma += gAltura(layout, p.x, p.z);
+      const yPad = soma / layout.edificios.length;
+      const nucleos = layout.edificios.map(p => ({
+        x: p.x, z: p.z, r: Math.hypot(p.w, p.d) / 2 + 3,
+      }));
+      const vil = layout.pois.vila;
+      if (vil) nucleos.push({ x: vil.x, z: vil.z, r: 5.5 });
+      for (const c of nucleos) gAplanar(layout, c.x, c.z, c.r, yPad);
+      for (const c of nucleos) gAplanar(layout, c.x, c.z, c.r, yPad, c.r + 3, nucleos);
+      this._nucleos.push(...nucleos);
+    }
+    // torre: pátio próprio (isolada dos edifícios)
+    const tor = layout.pois.torre;
+    if (tor) {
+      const yt = gAltura(layout, tor.x, tor.z);
+      gAplanar(layout, tor.x, tor.z, 6, yt);
+      gAplanar(layout, tor.x, tor.z, 6, yt, 9, this._nucleos);
+      this._nucleos.push({ x: tor.x, z: tor.z, r: 6 });
+    }
+
     const terrenoMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     for (let j = 0; j < NC; j++) {
       for (let i = 0; i < NC; i++) {
-        const geo = buildChunkGeo(i, j, SEG0);
-        const mesh = new THREE.Mesh(geo, terrenoMat);
-        mesh.position.set(i * CH - LADO / 2 + CH / 2, 0, j * CH - LADO / 2 + CH / 2);
+        // vértices em coordenadas DO MUNDO [0, LADO] (mesh na origem)
+        const mesh = new THREE.Mesh(geoChunk(layout, i, j, SEG0), terrenoMat);
         mesh.receiveShadow = false;
         raiz.add(mesh);
         this._chunks.push({ mesh, i, j, lod: 0 });
@@ -177,18 +329,19 @@ export const World = {
     {
       const mat = new THREE.MeshBasicMaterial({ map: aguaTex, transparent: true, opacity: 0.93, color: '#ffffff', depthWrite: false });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(LADO + 600, LADO + 600), mat);
-      m.rotation.x = -Math.PI / 2; m.position.y = 0.05; m.renderOrder = 3;
+      m.rotation.x = -Math.PI / 2; m.position.set(LADO / 2, 0.05, LADO / 2); m.renderOrder = 3;
       raiz.add(m); this._aguaMats.push(mat);
       const mat2 = mat.clone(); mat2.opacity = 0.97; mat2.color = new THREE.Color('#dfeee8');
       const m2 = new THREE.Mesh(new THREE.PlaneGeometry(LADO + 1400, LADO + 1400), mat2);
-      m2.rotation.x = -Math.PI / 2; m2.position.y = -0.02; m2.renderOrder = 2;
+      m2.rotation.x = -Math.PI / 2; m2.position.set(LADO / 2, -0.02, LADO / 2); m2.renderOrder = 2;
       raiz.add(m2); this._aguaMats.push(mat2);
-      this.aguas = [{ x: 0, z: 0, rx: LADO, rz: LADO }];
+      this.aguas = [{ x: LADO / 2, z: LADO / 2, rx: LADO, rz: LADO }];
     }
 
     // ═══ CÉU + NUVENS ═══
     const ceu = new THREE.Mesh(new THREE.SphereGeometry(LADO * 1.4, 20, 12),
       new THREE.MeshBasicMaterial({ map: texCeu(), side: THREE.BackSide, fog: false, depthWrite: false }));
+    ceu.position.set(LADO / 2, 0, LADO / 2);
     ceu.renderOrder = -10;
     raiz.add(ceu); this._ceu = ceu;
 
@@ -205,7 +358,7 @@ export const World = {
     for (let i = 0; i < 9; i++) {
       const n = new THREE.Mesh(new THREE.PlaneGeometry(90 + rng.range(0, 70), 40 + rng.range(0, 24)),
         new THREE.MeshBasicMaterial({ map: texNuvem, transparent: true, depthWrite: false, fog: false, opacity: 0.92 }));
-      n.position.set(rng.range(-LADO, LADO), rng.range(90, 160), rng.range(-LADO, LADO));
+      n.position.set(rng.range(-LADO * 0.2, LADO * 1.2), rng.range(90, 160), rng.range(-LADO * 0.2, LADO * 1.2));
       n.rotation.x = Math.PI / 2 + rng.range(-0.2, 0.2);
       n.rotation.z = rng.ang();
       n.renderOrder = -5;
@@ -816,7 +969,7 @@ export const World = {
     }
     for (const n of this._nuvens) {
       n.position.x += dt * 1.1;
-      if (n.position.x > CFG.MUNDO * 1.4) n.position.x = -CFG.MUNDO * 1.4;
+      if (n.position.x > CFG.MUNDO * 1.2) n.position.x = -CFG.MUNDO * 0.2;
     }
     for (const m of this._envolopes) {
       if (!m.visible) continue;
@@ -832,8 +985,8 @@ export const World = {
     if (camera && this._chunks.length) {
       const LADO = CFG.MUNDO;
       for (const ch of this._chunks) {
-        const cx = ch.i * CH - LADO / 2 + CH / 2;
-        const cz = ch.j * CH - LADO / 2 + CH / 2;
+        const cx = ch.i * CH + CH / 2;
+        const cz = ch.j * CH + CH / 2;
         const d = Math.hypot(camera.position.x - cx, camera.position.z - cz);
         const quer = d < LOD0_DIST ? 0 : 1;
         if (quer !== ch.lod) {
@@ -846,35 +999,6 @@ export const World = {
   },
 
   _chunkGeo(i, j, seg) {
-    const LADO = CFG.MUNDO;
-    const layout = this.layout;
-    const x0 = i * CH - LADO / 2, z0 = j * CH - LADO / 2;
-    const geo = new THREE.PlaneGeometry(CH, CH, seg, seg);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    const cols = new Float32Array(pos.count * 3);
-    const cor = new THREE.Color();
-    const corBioma = {
-      praia: new THREE.Color('#d9c9a0'), mata: new THREE.Color('#6f8f4a'),
-      pantano: new THREE.Color('#5d7a52'), colina: new THREE.Color('#8a8f6b'),
-      fundo: new THREE.Color('#b9ab84'),
-    };
-    for (let v = 0; v < pos.count; v++) {
-      const x = x0 + pos.getX(v) + CH / 2;
-      const z = z0 + pos.getZ(v) + CH / 2;
-      const y = gAltura(layout, x, z);
-      pos.setY(v, y);
-      const b = gBioma(layout, x, z);
-      cor.copy(corBioma[b] ?? corBioma.fundo);
-      if (y > -0.45 && y < 0) {
-        const t = (y + 0.45) / 0.45;
-        const areia = corBioma.praia.clone().multiplyScalar(0.95);
-        cor.copy(corBioma.fundo).lerp(areia, t);
-      } else if (y <= -0.45) cor.copy(corBioma.fundo);
-      cols[v * 3] = cor.r; cols[v * 3 + 1] = cor.g; cols[v * 3 + 2] = cor.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    geo.computeVertexNormals();
-    return geo;
+    return geoChunk(this.layout, i, j, seg);
   },
 };

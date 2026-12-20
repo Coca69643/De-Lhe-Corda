@@ -19,7 +19,7 @@ import { criarRelogio, criarNaMao } from '../art/characters.js';
 const TRACERS = 8;
 
 export const Jogador = {
-  x: 0, z: 172, y: 0,
+  x: 0, z: 0, y: 0,
   raioCol: 0.62,
   yaw: Math.PI, pitch: 0.52, dist: 15.5,
   grupo: null, vis: null,

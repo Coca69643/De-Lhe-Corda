@@ -10,6 +10,19 @@ relógio** para o meio-dia voltar. Grátis e sem anúncios.
 
 ## Changelog
 
+### [1.3.1] - 2026-12-20
+
+#### Corrigido
+
+- **Chão embaixo de tudo:** o terreno agora existe do primeiro ao último
+  canto da ilha — spawn, píer, vila e torre não flutuam mais no vazio.
+- **Nascer de volta no lugar certo:** ao morrer, você renasce na cabana ou
+  na praia do spawn — nunca dentro d'água.
+- **Construções no terreno nivelado:** fogueira, bancada e cabana só vão
+  onde o chão está firme e reto; em terreno irregular o jogo avisa.
+- Criaturas e o Gato aparecem onde o mapa manda (biomas e praça), não em
+  coordenadas de uma ilha antiga.
+
 ### [1.3.0] - 2026-12-20
 
 #### Adicionado

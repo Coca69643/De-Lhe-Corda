@@ -63,7 +63,7 @@ export const App = {
     Jogador.init(this.scene, this.camera);
     VFX.init(this.scene);
 
-    window.__mundo = { App: this, World, Jogador };
+    window.__mundo = { App: this, World, Jogador, Jogo, THREE };
 
     fase(78, 'Afinando a banda…');
     HUD.init();
@@ -245,12 +245,12 @@ export const App = {
     this.seed = s.seed || 12345;
     Criaturas.limpar();
     this.gerarMundo(this.seed);
+    // gate: save de outra versão do mundo não carrega posição/estruturas antigas
+    if ((s.wg ?? 0) !== (World.layout?.versao ?? 0)) this._migrarMundoAntigo(s);
     Jogo.restaurar(s.sys);
     Criaturas.restaurar(s.cri);
     Ciclo.tempo = s.tempo ?? 60;
     Ciclo.dia = s.dia ?? 1;
-    // gate: save de outra versão do mundo não carrega posição antiga
-    if ((s.wg ?? 0) !== (World.layout?.versao ?? 0)) this._migrarMundoAntigo(s);
     Jogador.x = s.px ?? World.layout.spawn.x; Jogador.z = s.pz ?? World.layout.spawn.z;
     Jogador.y = World.deckY(Jogador.x, Jogador.z);
     Jogador.grupo.position.set(Jogador.x, Jogador.y, Jogador.z);
@@ -261,9 +261,15 @@ export const App = {
   },
 
   // save de worldgen antigo (ou sem `wg`): o layout mudou — reposiciona no spawn
+  // e descarta o que era do mapa antigo (estruturas/respawn/mala em coordenadas velhas)
   _migrarMundoAntigo(s) {
     const sp = World.layout?.spawn;
     if (sp) { s.px = sp.x; s.pz = sp.z; s.yaw = Jogador.yaw; }
+    if (s.sys) {
+      s.sys.estruturas = [];
+      s.sys.respawn = null;
+      s.sys.mala = null;
+    }
     HUD.notificar?.('Mundo regenerado — o caso continua.', 'bom');
   },
 

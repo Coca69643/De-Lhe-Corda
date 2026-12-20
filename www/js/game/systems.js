@@ -11,13 +11,31 @@ import { World } from '../world/worldgen.js';
 import { Ciclo } from '../world/daynight.js';
 
 export const MISSOES = [
-  { id: 'cidade',   texto: 'Explore as ruínas da ilha',            alvo: [0, -50] },
-  { id: 'pistas',   texto: 'Reúna as 3 peças do grande relógio',  alvo: [0, -86] },
-  { id: 'domar',    texto: 'Domine uma criatura da ilha',         alvo: null },
-  { id: 'gato',     texto: 'Enfrente o Gato na praça — à noite',  alvo: [0, -86] },
-  { id: 'sino',     texto: 'Dê corda ao grande relógio',          alvo: [0, -86] },
-  { id: 'fim',      texto: 'Tempo refeito',                       alvo: null },
+  { id: 'cidade',   texto: 'Explore as ruínas da ilha',            alvoKey: 'vila' },
+  { id: 'pistas',   texto: 'Reúna as 3 peças do grande relógio',  alvoKey: 'vila' },
+  { id: 'domar',    texto: 'Domine uma criatura da ilha',         alvoKey: null },
+  { id: 'gato',     texto: 'Enfrente o Gato na praça — à noite',  alvoKey: 'vila' },
+  { id: 'sino',     texto: 'Dê corda ao grande relógio',          alvoKey: 'vila' },
+  { id: 'fim',      texto: 'Tempo refeito',                       alvoKey: null },
 ];
+
+// alvo do waypoint em coordenadas DO MUNDO GERADO (nunca do mapa antigo)
+export function alvoMundo(m) {
+  if (!m) return null;
+  if (!m.alvoKey) return null;
+  const l = World.layout;
+  if (!l) return null;
+  switch (m.alvoKey) {
+    case 'spawn': return [l.spawn.x, l.spawn.z];
+    case 'pier': {
+      const p = l.pois.pier;
+      return p ? [(p.ax + p.bx) / 2, (p.az + p.bz) / 2] : null;
+    }
+    case 'vila': return l.pois.vila ? [l.pois.vila.x, l.pois.vila.z] : null;
+    case 'torre': return l.pois.torre ? [l.pois.torre.x, l.pois.torre.z] : null;
+    default: return null;
+  }
+}
 
 export const Jogo = {
   // — estado persistente —
@@ -252,16 +270,20 @@ export const Jogo = {
     if (!this.place) return false;
     const tipo = this.place.rec.id;
     const est = World.criarEstrutura(tipo);
-    est.grupo.position.set(x, 0, z);
-    est.grupo.rotation.y = rot || 0;
     est.tipo = tipo;
-    // validação
+    // validação (nada é cobrado nem aplanado até passar em tudo)
     if (World.bloqueado(x, z, est.raioCol + 0.4)) { Audio.sfx('erro'); this.notificar('Não dá pra colocar aí.', 'ruim'); return false; }
+    // discos de aplanamento (raioCol + 3) precisam ficar separados
     for (const e of this.estruturas)
-      if (Math.hypot(e.grupo.position.x - x, e.grupo.position.z - z) < e.raioCol + est.raioCol + 0.6) {
+      if (Math.hypot(e.grupo.position.x - x, e.grupo.position.z - z) < e.raioCol + est.raioCol + 6) {
         Audio.sfx('erro'); this.notificar('Muito perto de outra estrutura.', 'ruim'); return false;
       }
+    // sítio: aplane o terreno sob a base (desnível ≤ 0,3 m) ou rejeite
+    const y = World.aplanarSitio(x, z, est.raioCol);
+    if (y === null) { Audio.sfx('erro'); this.notificar('Terreno irregular demais pra construir aqui.', 'ruim'); return false; }
     for (const [id, q] of this.place.rec.custo) this.remover(id, q);
+    est.grupo.position.set(x, y, z);
+    est.grupo.rotation.y = rot || 0;
     World.raiz.add(est.grupo);
     World.addCirculo(x, z, est.raioCol * 0.75);
     if (est.luz) { est._luzRef = { grupo: est.grupo, raio: est.raioLuz }; Ciclo.registrarLuz(est._luzRef); }
@@ -285,15 +307,15 @@ export const Jogo = {
 
   objetivo() {
     const m = this.missaoAtual();
-    if (m.alvo) return { texto: m.texto, x: m.alvo[0], z: m.alvo[1] };
     if (m.id === 'pistas') {
       const falta = Object.entries(this.missao.pistas).filter(([, v]) => !v).map(([k]) => k);
-      const mapa = { pier: [2.6, 205], trunk: [-150, 26], crate: [118, -84] };
       const k = falta[0];
-      return { texto: `${m.texto} (${3 - falta.length}/3)`, ...(mapa[k] ? { x: mapa[k][0], z: mapa[k][1] } : {}) };
+      const mk = k ? World.marcadores[k] : null;
+      return { texto: `${m.texto} (${3 - falta.length}/3)`, ...(mk ? { x: mk.x, z: mk.z } : {}) };
     }
     if (m.id === 'domar') return { texto: m.texto, criaturaSelva: true };
-    return { texto: m.texto, x: m.alvo?.[0], z: m.alvo?.[1] };
+    const a = alvoMundo(m);
+    return { texto: m.texto, ...(a ? { x: a[0], z: a[1] } : {}) };
   },
 
   avancar() {
@@ -308,7 +330,12 @@ export const Jogo = {
   },
 
   checarMissaoCidade(px, pz) {
-    if (this.missao.etapa === 0 && px > -82 && px < 82 && pz > -124 && pz < 30) this.avancar();
+    if (this.missao.etapa !== 0) return;
+    const l = World.layout;
+    if (!l?.pois) return;
+    for (const v of [l.pois.vila, l.pois.torre]) {
+      if (v && Math.hypot(px - v.x, pz - v.z) < 50) { this.avancar(); return; }
+    }
   },
 
   pegouPista(chave) {
@@ -339,7 +366,7 @@ export const Jogo = {
     if (this.mala && Math.hypot(this.mala.x - px, this.mala.z - pz) < CFG.RAIO_INTERACAO)
       return { rotulo: 'ABRIR MALA', tipo: 'mala' };
     // 3) sino
-    if (World.sino?.visible && Math.hypot(0 - px, -86 - pz) < 4.5 && this.missao.bossMorreu)
+    if (World.sino?.visible && Math.hypot(World.sino.position.x - px, World.sino.position.z - pz) < 4.5 && this.missao.bossMorreu)
       return { rotulo: 'DÊ-LHE CORDA', tipo: 'sino' };
     // 4) recursos colhíveis
     const no = this._noPerto(px, pz);
@@ -448,7 +475,8 @@ export const Jogo = {
     this.fome = Math.max(55, this.fome);
     this.sede = Math.max(55, this.sede);
     this.vigor = CFG.VIGOR_MAX;
-    const r = this.respawn || { x: 0, z: 172 };
+    const alvo = this.respawn || World.layout?.spawn || { x: CFG.MUNDO / 2, z: CFG.MUNDO / 2 };
+    const r = World.pontoAndavel(alvo.x, alvo.z);
     bus.emit('respawn', { x: r.x, z: r.z });
     this.notificar('De volta à ilha. Sua mala espera onde você caiu.', 'bom');
   },
@@ -482,7 +510,8 @@ export const Jogo = {
     // estruturas
     for (const e of d.estruturas || []) {
       const est = World.criarEstrutura(e.tipo);
-      est.grupo.position.set(e.x, 0, e.z);
+      const y = World.aplanarForcado(e.x, e.z, est.raioCol);
+      est.grupo.position.set(e.x, y, e.z);
       est.grupo.rotation.y = e.rot || 0;
       est.tipo = e.tipo;
       World.raiz.add(est.grupo);
@@ -515,7 +544,7 @@ export const Jogo = {
     const fecho = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.08), new THREE.MeshToonMaterial({ color: 0xd9a441 }));
     fecho.position.set(0, 0.62, 0.27);
     g.add(corpo, alca, fecho);
-    g.position.set(x, 0, z);
+    g.position.set(x, World.deckY(x, z), z);
     World.raiz?.add(g);
     return g;
   },
