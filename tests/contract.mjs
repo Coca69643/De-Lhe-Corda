@@ -113,6 +113,18 @@ for (const f of arquivos) {
   }
 }
 
+// ── index da raiz sincronizado com www/ (o GitHub Pages serve a raiz) ──
+// Sem este guard, mudanças em www/index.html não chegavam na live e o
+// boot quebrava com DOM antigo (ids velhos ≠ fiação nova).
+{
+  const repo = path.join(ROOT, '..', '..');
+  const norm = (s) => s.replace(/<base[^>]*>/g, '').replace(/\s+/g, '');
+  const raiz = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
+  const www = fs.readFileSync(path.join(repo, 'www', 'index.html'), 'utf8');
+  ok(norm(raiz) === norm(www),
+    'index.html da raiz ≠ www/index.html — Pages serve a raiz (raiz = www + <base href="www/">)');
+}
+
 if (falhas) {
   console.log(`\nRESULTADO: contrato FRÁGIL — ${falhas} falha(s) de ${checks} verificações ✗`);
   process.exit(1);

@@ -3,7 +3,7 @@
 // Sem DOM/three: testável em Node puro.
 // ═══════════════════════════════════════════════════════
 
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.2.1';
 
 export const CFG = {
   MUNDO: 480,              // lado do mundo (unidades ≈ metros)
