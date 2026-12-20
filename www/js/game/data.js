@@ -3,7 +3,9 @@
 // Sem DOM/three: testável em Node puro.
 // ═══════════════════════════════════════════════════════
 
-export const VERSAO = '1.3.1';
+export const VERSAO = '1.4.0';
+// ── identidade: nome + slogan do jogo (fonte única) ──
+export const JOGO = { nome: 'Dê-lhe Corda', slogan: 'Sobreviva. Dê corda ao tempo.' };
 
 export const CFG = {
   MUNDO: 640,              // lado do mundo (unidades ≈ metros)

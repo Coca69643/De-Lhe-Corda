@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════
 
 import * as THREE from '../vendor/three.module.js';
-import { CFG, VERSAO } from './game/data.js';
+import { CFG, VERSAO, JOGO } from './game/data.js';
 import { bus } from './core/events.js';
 import { Audio } from './core/audio.js';
 import { Input } from './core/input.js';
@@ -40,9 +40,9 @@ export const App = {
     fase(8, 'Carregando as fontes…');
     try {
       await Promise.all([
-        document.fonts.load('24px Rye'),
-        document.fonts.load('16px "Special Elite"'),
-        document.fonts.load('16px Limelight'),
+        document.fonts.load('24px "Barlow Condensed"'),
+        document.fonts.load('16px "Barlow Condensed"'),
+        document.fonts.load('16px "Nunito Sans"'),
         document.fonts.ready,
       ]);
     } catch (e) { /* segue com fallback */ }
@@ -77,6 +77,20 @@ export const App = {
     await new Promise(r => setTimeout(r, 300));
 
     $('tela-loading').classList.add('oculta');
+    // identidade: nome/slogan do JOGO na UI (loading, menu, sobre)
+    document.title = JOGO.nome;
+    const nome = JOGO.nome.toUpperCase();
+    const corte = nome.lastIndexOf(' ');
+    const l1 = $('menu-nome-1');
+    if (l1) {
+      l1.textContent = nome.slice(0, corte);
+      $('menu-nome-2').textContent = nome.slice(corte + 1);
+    }
+    const ld = $('loading-nome');
+    if (ld) ld.textContent = nome;
+    const sg = $('sobre-slogan');
+    if (sg) sg.textContent = JOGO.slogan;
+
     this.estado = 'menu';
     $('tela-menu').classList.remove('oculta');
     Audio.setMusic('menu');   // inicia após o primeiro gesto (init nos botões)

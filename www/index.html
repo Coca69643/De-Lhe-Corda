@@ -16,7 +16,7 @@
 <!-- ══════════════ LOADING ══════════════ -->
 <div id="tela-loading" class="tela">
   <div class="card-deco loading-card">
-    <div class="loading-titulo">DÊ-LHE CORDA</div>
+    <div class="loading-titulo" id="loading-nome">DÊ-LHE CORDA</div>
     <div class="loading-sub">dando corda no motor…</div>
     <div class="barra-progresso"><div id="barra-progresso-fill"></div></div>
     <div id="loading-fase" class="loading-fase">Preparando os estúdios…</div>
@@ -26,13 +26,12 @@
 <!-- ══════════════ MENU PRINCIPAL ══════════════ -->
 <div id="tela-menu" class="tela oculta">
   <div class="menu-bg"></div>
-  <div class="menu-grao"></div>
   <div class="menu-vinheta"></div>
   <div class="menu-conteudo">
     <header class="menu-topo">
       <h1 class="menu-titulo">
-        <span class="linha1">DÊ-LHE</span>
-        <span class="linha2">CORDA</span>
+        <span class="linha1" id="menu-nome-1">DÊ-LHE</span>
+        <span class="linha2" id="menu-nome-2">CORDA</span>
       </h1>
     </header>
     <button id="btn-sobre" class="menu-sobre" aria-label="Sobre o jogo"><span>i</span></button>
@@ -180,10 +179,11 @@
       <button class="btn-x" data-fecha="modal-sobre">✕</button>
     </header>
     <div class="sobre-texto">
-      <p><b>1934.</b> Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um <b>relógio de bolso</b> náufrago — o último que ainda anda.</p>
+      <p class="sobre-slogan" id="sobre-slogan"></p>
+      <p>Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um <b>relógio de bolso</b> náufrago — o último que ainda anda.</p>
       <p>Sobreviva à ilha: coma, beba, forje ferramentas, domestiche a fauna bizarra e <b>dê corda no grande relógio da praça</b> para o meio-dia voltar.</p>
-      <p class="sobre-nota">Inspiração livre em jogos de sobrevivência mobile e nos cartoons de borracha dos anos 30. Todos os gráficos e sons são gerados em tempo real.</p>
-      <p class="sobre-nota">V1.3.1 — Conserto</p>
+      <p class="sobre-nota">Inspiração livre em jogos de sobrevivência mobile. Todos os gráficos e sons são gerados em tempo real.</p>
+      <p class="sobre-nota">V1.4.0 — Nova identidade</p>
     </div>
     <footer class="modal-pe"><button class="btn-deco primario pequeno" data-fecha="modal-sobre">FECHAR</button></footer>
   </div>

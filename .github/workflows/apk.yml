@@ -96,7 +96,7 @@ jobs:
           files: dist/*.apk
           generate_release_notes: true
           body: |
-            🦆 **Um Pato e um Sonho** — Edição de Coleção
+            🦆 **Dê-Lhe Corda** v1.4.0 — Nova identidade
 
             - Instale por cima de versões anteriores (mesmo keystore).
             - Requer Android 7.0+ (API 24).

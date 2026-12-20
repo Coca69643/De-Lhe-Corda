@@ -486,7 +486,7 @@ export function gerarLayout(seed = 12345, lado = 640) {
   }
 
   // ═══════════════ RUAS + PRAÇA (máscara de pintura) ═══════════════
-  const tinta = new Uint8Array(N * N); // 0 nada 1 rua 2 praça
+  const ruas = new Uint8Array(N * N); // 0 nada 1 rua 2 praça
   {
     const pinta = (x, z, raio, v) => {
       const i0 = clamp(Math.floor((x - raio) / ESC), 0, N - 1), i1 = clamp(Math.ceil((x + raio) / ESC), 0, N - 1);
@@ -494,7 +494,7 @@ export function gerarLayout(seed = 12345, lado = 640) {
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++) {
           const dd = Math.hypot(i * ESC - x, j * ESC - z);
-          if (dd <= raio) tinta[j * N + i] = Math.max(tinta[j * N + i], v);
+          if (dd <= raio) ruas[j * N + i] = Math.max(ruas[j * N + i], v);
         }
     };
     if (vila) {
@@ -840,7 +840,7 @@ export function gerarLayout(seed = 12345, lado = 640) {
           if (!livreCel(ni, nj)) continue;
           const nk = idx(ni, nj);
           if (fechado.has(nk)) continue;
-          const custo = (di && dj ? 1.41 : 1) + (tinta[nk] === 1 ? -0.25 : 0); // rua = mais rápido
+          const custo = (di && dj ? 1.41 : 1) + (ruas[nk] === 1 ? -0.25 : 0); // rua = mais rápido
           const g = atual.g + custo;
           const ant = aberto.get(nk);
           if (!ant || g < ant.g) {
@@ -964,7 +964,7 @@ export function gerarLayout(seed = 12345, lado = 640) {
 
   const layout = {
     versao: WG_VERSAO, seed, lado, cel: ESC, nivelMar: NIVEL_MAR,
-    h, bio, comp, mainComp: main, tinta,
+    h, bio, comp, mainComp: main, ruas,
     pois: { pier, vila, torre, naufragio, guardianes },
     caminhos, spawn: { x: spawn.x, z: spawn.z }, marcos,
     edificios, postes, caixotes, barris, props, colisoes,

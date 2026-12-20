@@ -1,14 +1,31 @@
 # 🕰️ Dê-lhe Corda
 
+> Sobreviva. Dê corda ao tempo.
+
 ## O que é
 
-**Dê-lhe Corda** é um jogo de sobrevivência 3D para Android, jogável100% offline,
-no estilo rubber hose dos anos 30: tinta pesada, contornos invertidos e cenários
-pintados à mão. Você é um relógio de bolso náufrago numa ilha onde o tempo parou —
-colete recursos, fabrique ferramentas, domue criaturas e **dê corda no grande
-relógio** para o meio-dia voltar. Grátis e sem anúncios.
+**Dê-lhe Corda** é um jogo de sobrevivência 3D para Android, jogável 100% offline.
+Você é um relógio de bolso náufrago numa ilha onde o tempo parou — colete recursos,
+fabrique ferramentas, domue criaturas e **dê corda no grande relógio** para o
+meio-dia voltar. Grátis e sem anúncios.
 
 ## Changelog
+
+### [1.4.0] - 2026-12-20
+
+#### Alterado
+
+- **Nova identidade visual:** paleta única (petróleo, latão, areia, verde-mar e
+  ferrugem) e tipografia Barlow Condensed + Nunito Sans embutidas no jogo —
+  sem molduras decorativas nem texturas de papel ou grão.
+- **Ícone adaptivo novo:** símbolo do relógio dentro da área segura, fundo liso
+  e camada monocromática para os temas do Android.
+
+#### Adicionado
+
+- **Catálogo do elenco:** os personagens ganharam dados próprios (nome, lore e
+  modelo) em um arquivo só — o save passou a guardar personagem ativo, desbloqueios
+  e moedas, com migração automática das partidas da 1.3.x.
 
 ### [1.3.1] - 2026-12-20
 
