@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <base href="www/">
+<base href="www/">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1a1408">
@@ -31,21 +31,17 @@
   <div class="menu-vinheta"></div>
   <div class="menu-conteudo">
     <header class="menu-topo">
-      <div class="deco-rolha"></div>
       <h1 class="menu-titulo">
         <span class="linha1">DÊ-LHE</span>
         <span class="linha2">CORDA</span>
       </h1>
-      <div class="menu-subtitulo">— A ILHA PAROU NO TEMPO · 1934 —</div>
-      <div class="deco-rolha invertido"></div>
     </header>
+    <button id="btn-sobre" class="menu-sobre" aria-label="Sobre o jogo"><span>i</span></button>
     <nav class="menu-botoes">
       <button id="btn-novo" class="btn-deco primario">DAR CORDA</button>
       <button id="btn-continuar" class="btn-deco">CONTINUAR</button>
       <button id="btn-config" class="btn-deco">CONFIGURAÇÕES</button>
-      <button id="btn-sobre" class="btn-deco">SOBRE O JOGO</button>
     </nav>
-    <footer class="menu-rodape">EDIÇÃO DE COLEÇÃO · V1.2.0 · FEITO COM TINTA E CARIMBOS</footer>
   </div>
 </div>
 
@@ -67,13 +63,14 @@
     </div>
 
     <!-- MISSÃO + BUSSOLA -->
-    <div id="hud-quest">
-      <div id="quest-bussola"><div id="quest-seta">▲</div></div>
-      <div id="quest-texto">—</div>
-    </div>
+    <button id="chip-missao" aria-label="Missão">
+      <span class="chip-icone">!</span>
+      <div id="quest-seta">▲</div>
+    </button>
 
-    <!-- RELÓGIO / PAUSA -->
+    <!-- MOCHILA / RELÓGIO / PAUSA (menus secundários no topo — Regra 2) -->
     <div id="hud-topo-dir">
+      <button id="btn-mochila" class="btn-acao menor">MOCHILA</button>
       <div id="hud-relogio"><span id="relogio-icone">☀</span><span id="relogio-hora">07:00</span></div>
       <button id="btn-pause" class="btn-mini" aria-label="Pausa">⏸</button>
     </div>
@@ -86,9 +83,7 @@
 
     <!-- AÇÕES -->
     <div id="hud-acoes">
-      <button id="btn-mochila" class="btn-acao menor">MOCHILA</button>
-      <button id="btn-interagir" class="btn-acao interagir oculta">PEGAR</button>
-      <button id="btn-atacar" class="btn-acao atacar">ATAQUE</button>
+      <button id="btn-acao" class="btn-acao atacar" data-modo="atacar">ATAQUE</button>
     </div>
 
     <div id="hud-fps" class="oculta">60</div>
@@ -116,10 +111,10 @@
       <button class="btn-x" data-fecha="modal-inv">✕</button>
     </header>
     <nav class="abas">
-      <button class="aba ativa" data-aba="mochila">MOCHILA</button>
-      <button class="aba" data-aba="receitas">RECEITAS</button>
-      <button class="aba" data-aba="construir">CONSTRUIR</button>
-      <button class="aba" data-aba="missao">MISSÃO</button>
+      <button class="aba ativa" data-aba="mochila">🎒 MOCHILA</button>
+      <button class="aba" data-aba="receitas">📖 RECEITAS</button>
+      <button class="aba" data-aba="construir">🔨 CONSTRUIR</button>
+      <button class="aba" data-aba="missao">📜 MISSÃO</button>
     </nav>
     <div class="corpo-aba" id="aba-mochila">
       <div id="inv-grid"></div>
@@ -144,21 +139,33 @@
       <button class="btn-x" data-fecha="modal-config">✕</button>
     </header>
     <div class="config-lista">
-      <div class="config-linha"><label>Som</label><input type="range" id="cfg-som" min="0" max="100" value="80"><span class="cfg-valor" id="cfg-som-v">80</span></div>
-      <div class="config-linha"><label>Música</label><input type="range" id="cfg-musica" min="0" max="100" value="70"><span class="cfg-valor" id="cfg-musica-v">70</span></div>
-      <div class="config-linha"><label>Sens. câmera</label><input type="range" id="cfg-camera" min="30" max="150" value="80"><span class="cfg-valor" id="cfg-camera-v">80</span></div>
-      <div class="config-linha"><label>Qualidade</label>
+      <div class="config-linha"><label>🔊 Som</label><input type="range" id="cfg-som" min="0" max="100" value="80"><span class="cfg-valor" id="cfg-som-v">80</span></div>
+      <div class="config-linha"><label>🎵 Música</label><input type="range" id="cfg-musica" min="0" max="100" value="70"><span class="cfg-valor" id="cfg-musica-v">70</span></div>
+      <div class="config-linha"><label>🎥 Sens. câmera</label><input type="range" id="cfg-camera" min="30" max="150" value="80"><span class="cfg-valor" id="cfg-camera-v">80</span></div>
+      <div class="config-linha"><label>🎛 Qualidade</label>
         <div class="segmento" id="cfg-qualidade">
           <button data-valor="auto" class="ativo">AUTO</button><button data-valor="alta">ALTA</button><button data-valor="baixa">BAIXA</button>
         </div>
       </div>
-      <div class="config-linha"><label>Vibração</label>
+      <div class="config-linha"><label>📳 Vibração</label>
         <div class="segmento" id="cfg-vibracao"><button data-valor="1" class="ativo">LIGADA</button><button data-valor="0">DESLIGADA</button></div>
       </div>
-      <div class="config-linha"><label>Mostrar FPS</label>
+      <div class="config-linha"><label>📊 Mostrar FPS</label>
         <div class="segmento" id="cfg-fps"><button data-valor="1">SIM</button><button data-valor="0" class="ativo">NÃO</button></div>
       </div>
-      <div class="config-linha"><label>Botão atacar</label>
+      <div class="config-linha"><label>📐 HUD</label>
+        <div class="segmento" id="cfg-hud"><button data-valor="normal" class="ativo">NORMAL</button><button data-valor="grande">GRANDE</button></div>
+      </div>
+      <div class="config-linha"><label>🔤 Texto</label>
+        <div class="segmento" id="cfg-texto"><button data-valor="normal" class="ativo">NORMAL</button><button data-valor="grande">GRANDE</button></div>
+      </div>
+      <div class="config-linha"><label>🕹 Joystick</label>
+        <div class="segmento" id="cfg-joystick"><button data-valor="flutuante" class="ativo">FLUTUANTE</button><button data-valor="fixo">FIXO</button></div>
+      </div>
+      <div class="config-linha"><label>⏱ Ritmo</label>
+        <div class="segmento" id="cfg-dific"><button data-valor="tranquilo">TRANQUILO</button><button data-valor="normal" class="ativo">NORMAL</button><button data-valor="dificil">DIFÍCIL</button></div>
+      </div>
+      <div class="config-linha"><label>🤜 Botão atacar</label>
         <div class="segmento" id="cfg-mao"><button data-valor="direita" class="ativo">DIREITA</button><button data-valor="esquerda">ESQUERDA</button></div>
       </div>
     </div>
@@ -177,7 +184,7 @@
       <p><b>1934.</b> Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um <b>relógio de bolso</b> náufrago — o último que ainda anda.</p>
       <p>Sobreviva à ilha: coma, beba, forje ferramentas, domestiche a fauna bizarra e <b>dê corda no grande relógio da praça</b> para o meio-dia voltar.</p>
       <p class="sobre-nota">Inspiração livre em jogos de sobrevivência mobile e nos cartoons de borracha dos anos 30. Todos os gráficos e sons são gerados em tempo real.</p>
-      <p class="sobre-nota">V1.2.0 — Edição de Coleção</p>
+      <p class="sobre-nota">V1.2.1 — Edição de Coleção</p>
     </div>
     <footer class="modal-pe"><button class="btn-deco primario pequeno" data-fecha="modal-sobre">FECHAR</button></footer>
   </div>
