@@ -40,6 +40,9 @@ jobs:
       - name: Testes (dados, inventário, crafting, missões)
         run: npm test
 
+      - name: Teste de layout (Playwright/Chromium)
+        run: npm run test:layout
+
       - name: Sincroniza web → Android
         run: npx cap sync android
 
