@@ -150,11 +150,6 @@ img { -webkit-user-drag: none; }
   color: var(--ouro);
   -webkit-text-stroke: 1.5px var(--tinta);
 }
-.menu-subtitulo {
-  margin-top: 10px; font-size: clamp(11px, 3.6dvh, 14px); letter-spacing: 3px;
-  color: var(--creme); background: rgba(29,21,9,.72);
-  display: inline-block; padding: 5px 14px; border: 2px solid var(--ouro);
-}
 .menu-botoes {
   grid-area: botoes; justify-self: center; align-self: center;
   display: flex; flex-direction: column;
@@ -192,7 +187,6 @@ img { -webkit-user-drag: none; }
 .btn-deco.primario:active { box-shadow: 0 1px 0 #4a120f; }
 .btn-deco.pequeno { font-size: 14px; padding: 9px 14px; }
 .btn-deco:disabled { opacity: .45; filter: grayscale(.7); }
-.menu-rodape { grid-area: rodape; font-size: 10px; letter-spacing: 2px; color: var(--creme-esc); opacity: .85; text-align: center; }
 
 /* ═══════════ JOGO / 3D ═══════════ */
 #tela-jogo { z-index: 10; background: #0d0b06; }
@@ -209,7 +203,7 @@ img { -webkit-user-drag: none; }
   box-shadow: 0 3px 10px rgba(0,0,0,.4);
 }
 .vital { display: flex; align-items: center; gap: 6px; }
-.v-icone { font-size: 11px; width: 16px; text-align: center; filter: drop-shadow(0 1px 0 #000); }
+.v-icone { font-size: 12px; width: 16px; text-align: center; filter: drop-shadow(0 1px 0 #000); }
 .v-barra {
   flex: 1; height: 9px; background: #0c0904;
   border: 1.5px solid var(--tinta); border-radius: 3px; overflow: hidden;
@@ -223,7 +217,7 @@ img { -webkit-user-drag: none; }
 @keyframes blinkAviso { 50% { filter: brightness(2.1); } }
 #hud-xp { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
 #hud-nivel {
-  font-family: 'Limelight', serif; font-size: 10px; letter-spacing: 1px;
+  font-family: 'Limelight', serif; font-size: 12px; letter-spacing: 1px;
   background: var(--ouro); color: var(--tinta); padding: 1px 6px; border-radius: 3px; border: 1.5px solid var(--tinta);
 }
 .xp-barra { flex: 1; height: 6px; background: #0c0904; border: 1.5px solid var(--tinta); border-radius: 3px; overflow: hidden; }
@@ -240,7 +234,7 @@ img { -webkit-user-drag: none; }
 }
 .chip-icone { line-height: 1; margin-top: 4px; }
 #chip-missao:active { transform: translateX(-50%) scale(.92); }
-#quest-seta { position: absolute; top: -10px; left: 0; width: 100%; text-align: center; color: var(--ouro); font-size: 11px; transform-origin: center; transition: transform .2s linear; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+#quest-seta { position: absolute; top: -10px; left: 0; width: 100%; text-align: center; color: var(--ouro); font-size: 12px; transform-origin: center; transition: transform .2s linear; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
 
 /* — relógio — */
 #hud-topo-dir {
@@ -274,10 +268,10 @@ img { -webkit-user-drag: none; }
 .slot:active { transform: translateY(2px); }
 .slot.ativo { border-color: var(--ouro); box-shadow: 0 0 12px rgba(217,164,65,.65), inset 0 0 12px rgba(0,0,0,.6); transform: translateY(-4px); }
 .slot .qtd {
-  position: absolute; bottom: 1px; right: 3px; font-size: 10px; color: var(--creme);
+  position: absolute; bottom: 1px; right: 3px; font-size: 12px; color: var(--creme);
   text-shadow: 1px 1px 0 #000; font-family: 'Special Elite', monospace;
 }
-.slot .tecla { position: absolute; top: 1px; left: 4px; font-size: 8px; color: rgba(239,227,200,.55); }
+.slot .tecla { position: absolute; top: 1px; left: 4px; font-size: 12px; color: rgba(239,227,200,.55); }
 .slot .dur { position: absolute; bottom: 3px; left: 3px; right: 3px; height: 3px; background: #0006; border-radius: 2px; overflow: hidden; }
 .slot .dur i { display: block; height: 100%; background: var(--verde); }
 
@@ -319,7 +313,7 @@ img { -webkit-user-drag: none; }
 .btn-acao.interagir {
   width: auto; height: auto; min-width: 76px; min-height: 48px;
   padding: 12px 18px; border-radius: 26px;
-  font-size: 13px; line-height: 1.15;
+  font-size: 14px; line-height: 1.15;
   background: radial-gradient(circle at 35% 30%, #f6e7b8, var(--ouro) 72%); color: var(--tinta);
 }
 .btn-acao.menor {
@@ -346,7 +340,7 @@ body.jsk-flutuante #hud-joystick.ativo #joystick-base { opacity: 1; }
 /* — fps / dicas / notificações — */
 #hud-fps {
   position: absolute; top: calc(48px + var(--sat)); right: calc(12px + var(--sar));
-  font-size: 10px; color: #9fe08a; background: #0009; padding: 2px 6px; border-radius: 4px;
+  font-size: 12px; color: #9fe08a; background: #0009; padding: 2px 6px; border-radius: 4px;
 }
 #hud-notificacoes {
   position: absolute; top: calc(86px + var(--sat)); left: 50%; transform: translateX(-50%);
@@ -410,7 +404,7 @@ body.jsk-flutuante #hud-joystick.ativo #joystick-base { opacity: 1; }
 .abas { display: flex; border-bottom: 3px solid var(--tinta); }
 .aba {
   flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center;
-  padding: 8px 4px; font-family: 'Limelight', serif; font-size: clamp(12px, 3.6dvh, 13px);
+  padding: 8px 4px; font-family: 'Limelight', serif; font-size: clamp(13px, 4dvh, 14px);
   letter-spacing: 1px; color: #6b5735; background: #ddcda3; border-right: 2px solid var(--tinta);
 }
 .aba:last-child { border-right: none; }
@@ -429,7 +423,7 @@ body.jsk-flutuante #hud-joystick.ativo #joystick-base { opacity: 1; }
   box-shadow: inset 0 2px 6px rgba(0,0,0,.18); pointer-events: auto;
 }
 .inv-slot.selecionado { border-color: var(--vermelho); box-shadow: 0 0 0 2px var(--vermelho); }
-.inv-slot .qtd { position: absolute; bottom: 1px; right: 3px; font-size: 10px; text-shadow: 1px 1px 0 #fff8; }
+.inv-slot .qtd { position: absolute; bottom: 1px; right: 3px; font-size: 12px; text-shadow: 1px 1px 0 #fff8; }
 #inv-detalhe {
   flex: 1; background: #dfd0a6; border: 2.5px dashed var(--tinta); border-radius: 6px;
   padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; min-width: 130px;
@@ -456,9 +450,9 @@ body.jsk-flutuante #hud-joystick.ativo #joystick-base { opacity: 1; }
 .receita .r-icone { font-size: 24px; width: 34px; text-align: center; }
 .receita .r-info { flex: 1; min-width: 0; }
 .receita .r-nome { font-family: 'Rye', serif; font-size: 13px; }
-.receita .r-custo { font-size: 11px; color: #5a4a2c; margin-top: 2px; }
+.receita .r-custo { font-size: 12px; color: #5a4a2c; margin-top: 2px; }
 .receita .r-custo .falta { color: var(--vermelho); }
-.receita .r-nv { font-size: 10px; color: var(--vermelho); }
+.receita .r-nv { font-size: 12px; color: var(--vermelho); }
 .r-craft {
   border: 2.5px solid var(--tinta); background: var(--verde); color: #fff;
   font-family: 'Rye', serif; font-size: 12px; min-height: 44px; padding: 8px 10px; border-radius: 5px;
@@ -486,13 +480,13 @@ body.jsk-flutuante #hud-joystick.ativo #joystick-base { opacity: 1; }
 .segmento button { min-height: 44px; padding: 7px 12px; font-size: 12px; background: #dfd0a6; color: var(--tinta); border-right: 2px solid var(--tinta); }
 .segmento button:last-child { border-right: none; }
 .segmento button:active { transform: translateY(2px); }
-.segmento button.ativo { background: var(--vermelho); color: var(--creme); }
+.segmento button.ativo { background: var(--vermelho); color: var(--creme); box-shadow: inset 0 0 0 2.5px var(--tinta); }
 .modal-pe { flex-shrink: 0; padding: 12px 16px; border-top: 3px solid var(--tinta); display: flex; justify-content: center; }
 
 /* — sobre — */
 .sobre-texto { flex: 1 1 auto; min-height: 0; padding: 16px 22px; font-size: 14px; line-height: 1.6; overflow-y: auto; }
 .sobre-texto p { margin-bottom: 12px; }
-.sobre-nota { font-size: 11.5px; color: #6b5735; font-style: italic; }
+.sobre-nota { font-size: 12px; color: #6b5735; font-style: italic; }
 
 /* ═══════════ MORTE / FINAL ═══════════ */
 #tela-morte, #tela-final { z-index: 60; background: rgba(20,8,6,.82); }
