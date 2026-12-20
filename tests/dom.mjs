@@ -136,6 +136,14 @@ const pev = (tipo, x, y, id) => {
   Object.defineProperty(e, 'clientY', { value: y });
   return e;
 };
+// clique nos botões novos do HUD (p regressão: handler sem import quebrava)
+document.getElementById('chip-missao').click();
+ok(!document.getElementById('modal-inv').classList.contains('oculta'), 'chip da missão abre o dossiê');
+document.querySelector('#modal-inv .btn-x').click();
+document.getElementById('btn-mochila').click();
+ok(!document.getElementById('modal-inv').classList.contains('oculta'), 'MOCHILA abre o dossiê');
+document.querySelector('#modal-inv .btn-x').click();
+
 canvasFake.dispatchEvent(pev('pointerdown', 10, 10, 7));
 canvasFake.dispatchEvent(pev('pointerup', 12, 11, 7));
 ok(toques === 1, 'toque curto chama onToqueMundo');

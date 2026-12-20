@@ -2,6 +2,7 @@
 // morte, final, botões de construção.
 
 import { CFG, ITENS, RECEITAS } from '../game/data.js';
+import { Input } from '../core/input.js';
 import { bus } from '../core/events.js';
 import { Audio } from '../core/audio.js';
 import { Config, temPartida } from '../core/save.js';
