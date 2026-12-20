@@ -8,7 +8,9 @@
     "start": "python3 -m http.server 8080 -d www",
     "sync": "npx cap sync android",
     "apk": "npx cap sync android && cd android && ./gradlew assembleRelease",
-    "test": "node tests/contract.mjs && node tests/smoke.mjs && node tests/dom.mjs"
+    "test": "node tests/contract.mjs && node tests/smoke.mjs && node tests/dom.mjs",
+    "test:layout": "node tests/layout.mjs",
+    "test:all": "npm test && npm run test:layout"
   },
   "dependencies": {
     "@capacitor/android": "8.7.1",
@@ -20,6 +22,8 @@
     "@fontsource/limelight": "5.3.1",
     "@fontsource/rye": "5.3.1",
     "@fontsource/special-elite": "5.3.1",
-    "jsdom": "^31.3.0"
+    "@sparticuz/chromium": "^158.0.1",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.1"
   }
 }
