@@ -10,14 +10,14 @@ import { Config } from '../core/save.js';
 const $ = (id) => document.getElementById(id);
 
 export const HUD = {
-  _notifCd: 0, _fps: 60, _fpsT: 0, _fpsN: 0, _labelCd: 0,
+  _notifCd: 0, _fps: 60, _fpsT: 0, _fpsN: 0, _labelCd: 0, _repousoT: 0,
   _dicaIdx: 0, _dicaT: 0, _dicasMostradas: new Set(),
   dicas: [
-    'Arraste o joystick para andar · arraste a tela para girar a câmera',
-    'Use ATAQUE perto de árvores e pedras para colher materiais',
-    'Beba na lagoa e coma frutas — a fome não espera',
-    'Aprenda receitas em MOCHILA › RECEITAS usando pontos de engrama',
-    'À noite, a ilha fica perigosa. Uma fogueira acende o escuro.',
+    'Joystick à esquerda · arraste a tela para a câmera',
+    'ATAQUE perto de árvores e pedras colhe materiais',
+    'Beba na lagoa · coma frutas antes da fome bater',
+    'Receitas ficam em MOCHILA › RECEITAS',
+    'À noite, uma fogueira acende o escuro',
   ],
 
   init() {
@@ -42,6 +42,14 @@ export const HUD = {
 
     // fps toggle
     $('hud-fps').classList.toggle('oculta', !Config.dados.fps);
+
+    // repouso do HUD (Regra 3): qualquer toque/tecla acorda
+    const acorda = () => {
+      this._repousoT = 0;
+      $('hud').classList.remove('repouso');
+    };
+    for (const ev of ['pointerdown', 'keydown', 'wheel'])
+      window.addEventListener(ev, acorda, { passive: true, capture: true });
   },
 
   notificar(txt, tipo = '') {
@@ -51,7 +59,7 @@ export const HUD = {
     n.textContent = txt;
     box.appendChild(n);
     while (box.children.length > 3) box.removeChild(box.firstChild);
-    setTimeout(() => n.remove(), 3200);
+    setTimeout(() => n.remove(), 1700); /* aviso curto: 1 linha, ~1,6 s (Regra 3) */
   },
 
   mostrarDica(txt) {
@@ -59,7 +67,7 @@ export const HUD = {
     d.textContent = txt;
     d.classList.remove('oculta');
     clearTimeout(this._dicaTo);
-    this._dicaTo = setTimeout(() => d.classList.add('oculta'), 5200);
+    this._dicaTo = setTimeout(() => d.classList.add('oculta'), 3600);
   },
 
   renderHotbar() {
@@ -123,8 +131,9 @@ export const HUD = {
         if (d < dm) { dm = d; alvo = { x: c.grupo.position.x, z: c.grupo.position.z }; }
       }
     }
-    const qt = $('quest-texto');
-    if (qt.textContent !== obj.texto) qt.textContent = obj.texto;
+    // chip "!" (Regra 3): rótulo acessível = texto da missão; seta = direção
+    const chip = $('chip-missao');
+    if (chip.getAttribute('aria-label') !== obj.texto) chip.setAttribute('aria-label', obj.texto);
     if (alvo) {
       const fAng = Math.atan2(-Math.sin(ctx.yaw), -Math.cos(ctx.yaw));
       const tAng = Math.atan2(alvo.x - ctx.px, alvo.z - ctx.pz);
@@ -132,19 +141,36 @@ export const HUD = {
       while (rel > Math.PI) rel -= Math.PI * 2;
       while (rel < -Math.PI) rel += Math.PI * 2;
       $('quest-seta').style.transform = `rotate(${rel * 180 / Math.PI}deg)`;
-      $('quest-bussola').style.opacity = 1;
-    } else $('quest-bussola').style.opacity = 0.25;
+      $('quest-seta').style.opacity = 1;
+    } else $('quest-seta').style.opacity = 0.25;
 
-    // botão interagir (label contextual)
+    // botão de ação único contextual (Regra 3): colher/beber/abrir… ou ATAQUE
     this._labelCd -= dt;
     if (this._labelCd <= 0) {
       this._labelCd = 0.18;
       const it = ctx.labelInteracao?.();
-      const b = $('btn-interagir');
+      const b = $('btn-acao');
       if (it && !Jogo.morto) {
-        b.classList.remove('oculta');
+        if (b.dataset.modo !== 'interagir') {
+          b.dataset.modo = 'interagir';
+          b.classList.add('interagir');
+          b.classList.remove('atacar');
+          b._rot = null;
+        }
         if (b._rot !== it.rotulo) { b._rot = it.rotulo; b.textContent = it.rotulo; }
-      } else b.classList.add('oculta');
+      } else if (b.dataset.modo !== 'atacar') {
+        b.dataset.modo = 'atacar';
+        b.classList.remove('interagir');
+        b.classList.add('atacar');
+        b._rot = 'ATAQUE';
+        b.textContent = 'ATAQUE';
+      }
+    }
+
+    // repouso: recolhe o HUD após 4,5 s sem toque (Regra 3)
+    if (ctx.emJogo && !Jogo.morto) {
+      this._repousoT += dt;
+      if (this._repousoT > 4.5) $('hud').classList.add('repouso');
     }
 
     // fps
@@ -162,7 +188,8 @@ export const HUD = {
     // dicas de tutorial
     if (ctx.emJogo && !Jogo.morto) {
       this._dicaT += dt;
-      if (this._dicaT > 14 && this._dicaIdx < this.dicas.length) {
+      const espera = this._dicaIdx === 0 ? 2.5 : 20; // 1ª dica cedo, 1 linha, some sozinha
+      if (this._dicaT > espera && this._dicaIdx < this.dicas.length) {
         this._dicaT = 0;
         const d = this.dicas[this._dicaIdx++];
         this.mostrarDica(d);

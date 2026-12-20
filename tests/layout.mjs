@@ -170,6 +170,42 @@ const run = async () => {
       if (vw === 800) await foto(page, 'regra1-final-800x360.png');
       await page.evaluate(() => document.getElementById('tela-final').classList.add('oculta'));
 
+      // ── HUD EM JOGO (Regra 3 — tela limpa, 1 ação principal) ──
+      await page.evaluate(() => {
+        document.getElementById('tela-menu').classList.add('oculta');
+        document.getElementById('tela-jogo').classList.remove('oculta');
+        document.getElementById('hud').classList.remove('oculta');
+      });
+      for (const [rot, sel] of [
+        ['chip', '#chip-missao'], ['acao', '#btn-acao'], ['mochila', '#btn-mochila'],
+        ['pause', '#btn-pause'], ['joia', '#joystick-base'], ['slot', '#hud-hotbar .slot'],
+      ]) medir(`hud ${vw}x${vh} ${rot}`, await caixa(page, sel), vp);
+      const nB = await page.locator('#hud button:visible').count();
+      if (nB > 4) erros.push(`hud ${vw}x${vh}: ${nB} botões visíveis no HUD (esperado <= 4: chip, mochila, ação, pausa)`);
+      if (await page.locator('#btn-interagir, #btn-atacar').count())
+        erros.push('hud: botões antigos (#btn-interagir/#btn-atacar) ainda existem no DOM');
+      // repouso some com a classe, acorda com qualquer toque
+      await page.evaluate(() => document.getElementById('hud').classList.add('repouso'));
+      await page.waitForFunction(
+        () => parseFloat(getComputedStyle(document.getElementById('hud-hotbar')).opacity) < 0.5,
+        null, { timeout: 4000 }).catch(() => erros.push(`hud ${vw}x${vh}: repouso não escondeu a hotbar`));
+      await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown')));
+      await page.waitForFunction(
+        () => parseFloat(getComputedStyle(document.getElementById('hud-hotbar')).opacity) > 0.99,
+        null, { timeout: 4000 }).catch(() => erros.push(`hud ${vw}x${vh}: toque não acordou o HUD`));
+      // cliques novos: chip da missão e MOCHILA abrem o dossiê
+      await page.click('#chip-missao');
+      await page.waitForFunction(() => !document.getElementById('modal-inv').classList.contains('oculta'));
+      if (!await page.locator('.aba[data-aba="missao"].ativa').count().catch(() => 0))
+        erros.push(`hud ${vw}x${vh}: chip não abriu na aba missão`);
+      await page.click('#modal-inv .btn-x');
+      await page.waitForFunction(() => document.getElementById('modal-inv').classList.contains('oculta'));
+      await page.click('#btn-mochila');
+      await page.waitForFunction(() => !document.getElementById('modal-inv').classList.contains('oculta'));
+      await page.click('#modal-inv .btn-x');
+      await page.waitForFunction(() => document.getElementById('modal-inv').classList.contains('oculta'));
+      if (vw === 800) await foto(page, 'regra3-hud-800x360.png');
+
       console.log(`  ✓ ${vw}x${vh}: ${checks.length} verificações parciais`);
       await ctx.close();
     }

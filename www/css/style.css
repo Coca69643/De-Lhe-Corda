@@ -230,15 +230,16 @@ img { -webkit-user-drag: none; }
 #xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ouro), #f0c96a); transition: width .3s; }
 
 /* — missão — */
-#hud-quest {
+/* Missão = chip "!" (Regra 3) — toque abre o dossiê na aba MISSÃO */
+#chip-missao {
   position: absolute; top: calc(8px + var(--sat)); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px;
-  background: rgba(29,21,9,.78); border: 2px solid var(--ouro);
-  padding: 5px 12px; border-radius: 20px; max-width: 46vw;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(29,21,9,.85); border: 2.5px solid var(--ouro);
+  color: var(--ouro); font-family: 'Rye', serif; font-size: 21px;
+  display: grid; place-items: center; pointer-events: auto;
 }
-#quest-bussola { width: 26px; height: 26px; display: grid; place-items: center; }
-#quest-seta { color: var(--ouro); font-size: 17px; transform-origin: center; transition: transform .2s linear; text-shadow: 0 0 6px rgba(217,164,65,.7); }
-#quest-texto { font-size: 11px; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-icone { line-height: 1; margin-top: 4px; }
+#quest-seta { position: absolute; top: -10px; left: 0; width: 100%; text-align: center; color: var(--ouro); font-size: 11px; transform-origin: center; transition: transform .2s linear; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
 
 /* — relógio — */
 #hud-topo-dir {
@@ -253,7 +254,7 @@ img { -webkit-user-drag: none; }
 #relogio-icone { color: var(--ouro); }
 .btn-mini {
   background: rgba(29,21,9,.72); border: 2px solid var(--creme-esc);
-  width: 34px; height: 34px; border-radius: 6px; font-size: 14px;
+  width: 48px; height: 48px; border-radius: 8px; font-size: 18px;
 }
 .btn-mini:active { background: rgba(217,164,65,.35); }
 
@@ -311,15 +312,28 @@ img { -webkit-user-drag: none; }
   background: radial-gradient(circle at 35% 30%, #f3e7c9, #cbb17a);
 }
 .btn-acao:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--tinta); }
-.btn-acao.atacar { width: clamp(74px, 18vw, 92px); height: clamp(74px, 18vw, 92px); font-size: clamp(12px, 3vw, 15px); }
+.btn-acao.atacar { width: clamp(74px, 18vw, 92px); height: clamp(74px, 18vw, 92px); font-size: clamp(13px, 3vw, 15px); }
 .btn-acao.interagir {
-  width: clamp(58px, 14vw, 70px); height: clamp(58px, 14vw, 70px); font-size: clamp(9px, 2.4vw, 12px);
-  background: radial-gradient(circle at 35% 30%, #8fd0c8, #2e7f7f); color: var(--tinta);
+  width: auto; height: auto; min-width: 76px; min-height: 48px;
+  padding: 12px 18px; border-radius: 26px;
+  font-size: 13px; line-height: 1.15;
+  background: radial-gradient(circle at 35% 30%, #f6e7b8, var(--ouro) 72%); color: var(--tinta);
 }
 .btn-acao.menor {
-  width: auto; height: auto; border-radius: 14px; padding: 8px 13px;
-  font-size: 11px; background: linear-gradient(180deg, #f3e7c9, #dfcea0);
+  width: auto; min-height: 44px; border-radius: 14px; padding: 11px 16px;
+  font-size: 14px; background: linear-gradient(180deg, #f3e7c9, #dfcea0);
 }
+
+/* HUD recolhe em repouso (Regra 3) — acorda com qualquer toque */
+#hud-vitais, #hud-hotbar, #btn-mochila, #chip-missao, #hud-topo-dir {
+  transition: opacity .7s ease;
+}
+#hud.repouso #hud-vitais,
+#hud.repouso #hud-hotbar,
+#hud.repouso #btn-mochila,
+#hud.repouso #chip-missao,
+#hud.repouso #hud-topo-dir { opacity: .3; }
+#hud.repouso #btn-acao { opacity: .6; }
 
 /* — fps / dicas / notificações — */
 #hud-fps {
@@ -332,8 +346,9 @@ img { -webkit-user-drag: none; }
 }
 .notificacao {
   background: rgba(29,21,9,.9); border: 2px solid var(--ouro); color: var(--creme);
-  padding: 7px 16px; border-radius: 6px; font-size: 12.5px; letter-spacing: .5px;
-  animation: notifIn .25s ease, notifOut .4s ease 2.6s forwards;
+  padding: 7px 16px; border-radius: 6px; font-size: 14px; letter-spacing: .3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 86vw;
+  animation: notifIn .25s ease, notifOut .4s ease 1.2s forwards; /* ~1,6 s (Regra 3) */
   text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.5);
 }
 .notificacao.ruim { border-color: var(--vermelho); }
@@ -341,9 +356,10 @@ img { -webkit-user-drag: none; }
 @keyframes notifIn { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes notifOut { to { opacity: 0; transform: translateY(-8px); } }
 #hud-dica {
-  position: absolute; bottom: calc(150px + var(--sab)); left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: calc(92px + var(--sab)); left: 50%; transform: translateX(-50%);
   background: rgba(233,219,184,.95); color: var(--tinta); border: 3px solid var(--tinta);
-  padding: 9px 16px; border-radius: 6px; font-size: 13px; max-width: 74vw; text-align: center;
+  padding: 9px 16px; border-radius: 6px; font-size: 13px; max-width: 86vw; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 0 6px 18px rgba(0,0,0,.5); animation: notifIn .3s ease;
 }
 
