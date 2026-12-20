@@ -57,6 +57,7 @@ export const Jogador = {
     bus.on('respawn', ({ x, z }) => {
       this.x = x; this.z = z; this.morteAnim = 0;
       this.grupo.position.set(x, World.deckY(x, z), z);
+      this.grupo.userData.baseY = World.deckY(x, z);
       this.grupo.rotation.z = 0;
       this.grupo.visible = true;
     });
@@ -111,6 +112,7 @@ export const Jogador = {
     // deck / altura
     this.y = World.deckY(this.x, this.z);
     this.grupo.position.set(this.x, this.y, this.z);
+    this.grupo.userData.baseY = this.y;
 
     // vitais
     this._vitais(dt, andou);
@@ -197,7 +199,8 @@ export const Jogador = {
   _animMorte(dt) {
     this.morteAnim = Math.min(1, this.morteAnim + dt * 2.2);
     this.grupo.rotation.z = (Math.PI / 2.2) * this.morteAnim;
-    this.grupo.position.y = this.y + Math.sin(this.morteAnim * Math.PI) * 0.4;
+    this.grupo.userData.baseY = this.y + Math.sin(this.morteAnim * Math.PI) * 0.4;
+    this.grupo.position.y = this.grupo.userData.baseY;
   },
 
   // ───────── CÂMERA ─────────
@@ -206,7 +209,7 @@ export const Jogador = {
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const off = new THREE.Vector3(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp).multiplyScalar(this.dist);
     const pos = alvo.clone().add(off);
-    pos.y = Math.max(pos.y, this.y + 1.4);
+    pos.y = Math.max(pos.y, this.y + 1.4, World.alturaEm(pos.x, pos.z) + 1.3);
     // tremor
     const tr = VFX.tremor();
     if (tr > 0.001) {

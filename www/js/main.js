@@ -63,6 +63,8 @@ export const App = {
     Jogador.init(this.scene, this.camera);
     VFX.init(this.scene);
 
+    window.__mundo = { App: this, World, Jogador };
+
     fase(78, 'Afinando a banda…');
     HUD.init();
     Screens.init();
@@ -220,11 +222,16 @@ export const App = {
     Jogo.seed = this.seed;
     Criaturas.limpar();
     this.gerarMundo(this.seed);
-    Jogador.x = 0; Jogador.z = 172; Jogador.y = 0;
-    Jogador.grupo.position.set(0, 0, 172);
-    Jogador.grupo.rotation.set(0, Math.PI, 0);
-    Jogador.yaw = Math.PI;
-    Criaturas.spawnInicial(0, 172);
+    const sp = World.layout?.spawn ?? { x: CFG.MUNDO / 2, z: CFG.MUNDO / 2 };
+    Jogador.x = sp.x; Jogador.z = sp.z;
+    Jogador.y = World.deckY(sp.x, sp.z);
+    Jogador.grupo.position.set(sp.x, Jogador.y, sp.z);
+    Jogador.grupo.userData.baseY = Jogador.y;
+    // olha p/ o píer (costa mais próxima)
+    const pi = World.layout?.pois?.pier;
+    Jogador.yaw = pi ? Math.atan2(-(pi.x - sp.x), -(pi.z - sp.z)) : Math.PI;
+    Jogador.grupo.rotation.set(0, Jogador.yaw + Math.PI, 0);
+    Criaturas.spawnInicial(sp.x, sp.z);
     this.iniciarPartida();
     HUD.notificar('Um novo caso começa na praia…', 'bom');
     HUD.mostrarDica(HUD.dicas[0]);
@@ -242,12 +249,22 @@ export const App = {
     Criaturas.restaurar(s.cri);
     Ciclo.tempo = s.tempo ?? 60;
     Ciclo.dia = s.dia ?? 1;
-    Jogador.x = s.px ?? 0; Jogador.z = s.pz ?? 172;
+    // gate: save de outra versão do mundo não carrega posição antiga
+    if ((s.wg ?? 0) !== (World.layout?.versao ?? 0)) this._migrarMundoAntigo(s);
+    Jogador.x = s.px ?? World.layout.spawn.x; Jogador.z = s.pz ?? World.layout.spawn.z;
     Jogador.y = World.deckY(Jogador.x, Jogador.z);
     Jogador.grupo.position.set(Jogador.x, Jogador.y, Jogador.z);
+    Jogador.grupo.userData.baseY = Jogador.y;
     Jogador.yaw = s.yaw ?? Math.PI;
     this.iniciarPartida();
     HUD.notificar('Caso retomado!', 'bom');
+  },
+
+  // save de worldgen antigo (ou sem `wg`): o layout mudou — reposiciona no spawn
+  _migrarMundoAntigo(s) {
+    const sp = World.layout?.spawn;
+    if (sp) { s.px = sp.x; s.pz = sp.z; s.yaw = Jogador.yaw; }
+    HUD.notificar?.('Mundo regenerado — o caso continua.', 'bom');
   },
 
   iniciarPartida() {
@@ -284,6 +301,7 @@ export const App = {
     if (this.estado !== 'jogo' && this.estado !== 'morte') return;
     const dados = {
       v: 1,
+      wg: World.layout?.versao ?? 0,
       seed: this.seed,
       sys: Jogo.serializar(),
       cri: Criaturas.serializar(),

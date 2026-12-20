@@ -10,6 +10,23 @@ relógio** para o meio-dia voltar. Grátis e sem anúncios.
 
 ## Changelog
 
+### [1.3.0] - 2026-12-20
+
+#### Adicionado
+
+- **Ilha nova a cada caso:** relevo, praias, pântanos, colinas, vila, píer,
+  naufrágio e quatro guardiões mudam com a semente do mundo.
+- **Caminhos e ruas** ligam a vila aos pontos do mapa; dá pra ir a pé sem virar.
+- **Água em volta de tudo:** o píer agora avança sobre o mar de verdade — dá pra
+  pescar e olhar o horizonte de cima das tábuas.
+- Marcos de missão (toco, caixa submersa) aparecem onde o mundo manda.
+
+#### Alterado
+
+- **O terreno ondula:** praia sobe, colina desce — a câmera nunca mais entra
+  debaixo do chão e o personagem acompanha o relevo.
+- **Spawn novo:** você acorda na praia mais bonita da ilha, olhando pro píer.
+
 ### [1.2.1] - 2026-12-20
 
 Sem mudanças no jogo.

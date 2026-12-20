@@ -3,10 +3,10 @@
 // Sem DOM/three: testável em Node puro.
 // ═══════════════════════════════════════════════════════
 
-export const VERSAO = '1.2.1';
+export const VERSAO = '1.3.0';
 
 export const CFG = {
-  MUNDO: 480,              // lado do mundo (unidades ≈ metros)
+  MUNDO: 640,              // lado do mundo (unidades ≈ metros)
   DIA_S: 480,              // duração do dia
   NOITE_S: 240,            // duração da noite
   VEL_ANDAR: 6.2,
