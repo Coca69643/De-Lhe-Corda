@@ -1,6 +1,6 @@
 {
   "name": "de-lhe-corda",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Dê-lhe Corda — sobrevivência 3D premium estilo 1930s inkblot, inspirada em Ark Mobile. Mobile-first, WebView + Capacitor.",
   "private": true,
   "type": "module",
