@@ -43,6 +43,9 @@ jobs:
       - name: Teste de layout (Playwright/Chromium)
         run: npm run test:layout
 
+      - name: Teste da noite (luminância x pitch)
+        run: node tests/noite.mjs
+
       - name: Sincroniza web → Android
         run: npx cap sync android
 
