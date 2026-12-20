@@ -15,8 +15,14 @@ export const CFG = {
   FOME_MAX: 100,
   SEDE_MAX: 100,
   VIGOR_MAX: 100,
-  DRA_FOME_S: 100 / 540,   // fome zera em ~9 min de esforço
-  DRA_SEDE_S: 100 / 400,   // sede zera em ~6.6 min
+  DRA_FOME_S: 100 / 675,   // fome zera em ~11 min (ritmo gentil — Regra 8)
+  DRA_SEDE_S: 100 / 500,   // sede zera em ~8,3 min
+  // Regra 8: Tranquilo/Normal/Difícil — drenagem de vitais e dano recebido
+  DIFIC: {
+    tranquilo: { dano: 0.6, drenagem: 0.6 },
+    normal: { dano: 1, drenagem: 1 },
+    dificil: { dano: 1.5, drenagem: 1.4 },
+  },
   DRA_VIGOR_CORRIDA: 16,   // por segundo
   REGEN_VIGOR: 12,         // por segundo parado/andando
   REGEN_VIDA_FOME: 0.9,    // vida regen com fome+sede ok

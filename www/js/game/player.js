@@ -8,6 +8,7 @@ import { CFG, ITENS } from './data.js';
 import { bus } from '../core/events.js';
 import { Audio } from '../core/audio.js';
 import { Input } from '../core/input.js';
+import { Config } from '../core/save.js';
 import { World } from '../world/worldgen.js';
 import { Ciclo } from '../world/daynight.js';
 import { Criaturas } from './creatures.js';
@@ -85,7 +86,9 @@ export const Jogador = {
     const mv = Input.moveRelativo(this.yaw);
     const forca = mv.forca;
     const movendo = forca > 0.08;
-    const querCorrer = forca > 0.82 && Jogo.vigor > 1;
+    // correr automático (Regra 8): segurado firme já liga; mantém com
+    // o polegar mais suave (0,5) até soltar — sem botão extra
+    const querCorrer = ((forca > 0.82) || (this.correndo && forca > 0.5)) && Jogo.vigor > 1;
     this.correndo = movendo && querCorrer;
     const velBase = this.correndo ? CFG.VEL_CORRER : CFG.VEL_ANDAR;
     const vel = velBase * Math.max(forca, movendo ? 0.35 : 0);
@@ -141,8 +144,10 @@ export const Jogador = {
 
   _vitais(dt, andou) {
     const j = Jogo;
-    j.fome = Math.max(0, j.fome - CFG.DRA_FOME_S * dt * (this.correndo ? 1.6 : andou ? 1 : 0.75));
-    j.sede = Math.max(0, j.sede - CFG.DRA_SEDE_S * dt * (this.correndo ? 1.7 : andou ? 1 : 0.8));
+    // ritmo por dificuldade (Regra 8): Tranquilo drena 0,6× · Difícil 1,4×
+    const kDren = CFG.DIFIC[Config.dados.dific]?.drenagem ?? 1;
+    j.fome = Math.max(0, j.fome - CFG.DRA_FOME_S * dt * (this.correndo ? 1.6 : andou ? 1 : 0.75) * kDren);
+    j.sede = Math.max(0, j.sede - CFG.DRA_SEDE_S * dt * (this.correndo ? 1.7 : andou ? 1 : 0.8) * kDren);
 
     if (this.correndo) j.vigor = Math.max(0, j.vigor - CFG.DRA_VIGOR_CORRIDA * dt);
     else j.vigor = Math.min(CFG.VIGOR_MAX, j.vigor + CFG.REGEN_VIGOR * dt * (andou ? 0.55 : 1));
@@ -171,6 +176,7 @@ export const Jogador = {
 
   receberDano(dano, de) {
     if (Jogo.morto || this.cdInvuln > 0) return;
+    dano *= CFG.DIFIC[Config.dados.dific]?.dano ?? 1; // Tranquilo 0,6× · Difícil 1,5×
     this.cdInvuln = 0.6;
     Jogo.vida = Math.max(0, Jogo.vida - dano);
     VFX.treme(0.55);

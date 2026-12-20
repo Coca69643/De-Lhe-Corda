@@ -62,6 +62,7 @@ const { HUD } = await import('../www/js/ui/hud.js');
 const { Screens } = await import('../www/js/ui/screens.js');
 const { Input } = await import('../www/js/core/input.js');
 const { Config } = await import('../www/js/core/save.js');
+const { CFG } = await import('../www/js/game/data.js');
 const { Ciclo } = await import('../www/js/world/daynight.js');
 
 console.log('— inicialização da UI —');
@@ -116,6 +117,15 @@ HUD.notificar('Teste de aviso', 'bom');
 ok(document.querySelectorAll('#hud-notificacoes .notificacao').length >= 1, 'notificação inserida');
 HUD.mostrarDica('Dica de teste');
 ok(!document.getElementById('hud-dica').classList.contains('oculta'), 'dica visível');
+
+console.log('— ritmo / dificuldade (Regra 8) —');
+ok(CFG.DIFIC.tranquilo.drenagem < 1 && CFG.DIFIC.dificil.drenagem > 1, 'dificuldade tem extremos de drenagem');
+ok(CFG.DIFIC.tranquilo.dano < 1 && CFG.DIFIC.dificil.dano > 1, 'dificuldade tem extremos de dano');
+ok(CFG.DRA_FOME_S < 100 / 540 && CFG.DRA_SEDE_S < 100 / 400, 'ritmo gentil: fome/sede mais lentos que 9/6,6 min');
+document.querySelector('#cfg-dific button[data-valor="dificil"]').click();
+ok(Config.dados.dific === 'dificil', 'segmento Ritmo aplica DIFÍCIL');
+document.querySelector('#cfg-dific button[data-valor="normal"]').click();
+ok(Config.dados.dific === 'normal', 'segmento Ritmo volta ao NORMAL');
 
 console.log('— config —');
 const seg = document.querySelectorAll('#cfg-qualidade button');
