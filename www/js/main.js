@@ -20,7 +20,7 @@ import { Screens } from './ui/screens.js';
 
 const $ = (id) => document.getElementById(id);
 
-const App = {
+export const App = {
   estado: 'loading',   // loading | menu | jogo | morte | final
   uiAberta: false,
   renderer: null, scene: null, camera: null,
@@ -118,6 +118,7 @@ const App = {
     World.gerar(seed);
     this.scene.add(World.raiz);
     Ciclo.ceuMat = World._ceu?.material || null;
+    Ciclo.nuvens = World._nuvens;
     Ciclo.aguaMats = World._aguaMats;
     Ciclo.ligarLampadas(World.lampadas);
     Ciclo.fontes = [];
