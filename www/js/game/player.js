@@ -300,6 +300,17 @@ export const Jogador = {
     }
 
     // — corpo a corpo / coleta —
+    // mira assistida (Regra 7): encara criatura próxima já quase na mira
+    for (const c of Criaturas.lista) {
+      if (!c.vivo) continue;
+      const dx = c.grupo.position.x - this.x, dz = c.grupo.position.z - this.z;
+      if (Math.hypot(dx, dz) > 6 + (c.esp?.tam ?? 1)) continue;
+      const yawAlvo = Math.atan2(-dx, -dz);
+      let dif = yawAlvo - this.yaw;
+      while (dif > Math.PI) dif -= Math.PI * 2;
+      while (dif < -Math.PI) dif += Math.PI * 2;
+      if (Math.abs(dif) < 0.6) { this.yaw = yawAlvo; break; }
+    }
     const dir = this.dirFrente();
     // 1) nó de recurso na frente?
     const no = this._noNaFrente(dir);

@@ -286,6 +286,13 @@ export const Screens = {
     const aplicaJsk = (v) => document.body.classList.toggle('jsk-flutuante', v === 'flutuante');
     aplicaJsk(Config.dados.joystick);
     seg('cfg-joystick', 'joystick', aplicaJsk);
+    // Regra 7: escala do HUD e tamanho do texto (padrão = normal, sem mexer)
+    const aplicaHud = (v) => document.body.classList.toggle('hud-grande', v === 'grande');
+    const aplicaTexto = (v) => document.body.classList.toggle('texto-grande', v === 'grande');
+    aplicaHud(Config.dados.hud);
+    aplicaTexto(Config.dados.texto);
+    seg('cfg-hud', 'hud', aplicaHud);
+    seg('cfg-texto', 'texto', aplicaTexto);
   },
 
   // ─────────── telas ───────────
