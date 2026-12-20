@@ -2,6 +2,7 @@
 // morte, final, botões de construção.
 
 import { CFG, ITENS, RECEITAS } from '../game/data.js';
+import { Input } from '../core/input.js';
 import { bus } from '../core/events.js';
 import { Audio } from '../core/audio.js';
 import { Config, temPartida } from '../core/save.js';
@@ -21,8 +22,8 @@ export const Screens = {
     $('btn-sobre').addEventListener('click', () => { Audio.init(); Audio.sfx('clicar'); this.abrir('modal-sobre'); });
 
     // chip da missão + botão MOCHILA (Regra 3; MOCHILA antes só funcionava no teclado)
-    $('chip-missao').addEventListener('click', () => { Audio.sfx('clicar', 0.7); this.abrir('modal-inv'); this.abrirAba('missao'); });
-    $('btn-mochila').addEventListener('click', () => { Audio.sfx('clicar', 0.7); this.abrir('modal-inv'); this.abrirAba('mochila'); });
+    $('chip-missao').addEventListener('click', () => { Audio.sfx('clicar', 0.7); Input.vibrar(12); this.abrir('modal-inv'); this.abrirAba('missao'); });
+    $('btn-mochila').addEventListener('click', () => { Audio.sfx('clicar', 0.7); Input.vibrar(12); this.abrir('modal-inv'); this.abrirAba('mochila'); });
 
     // ── fechar modais ──
     document.querySelectorAll('[data-fecha]').forEach(b =>

@@ -14,7 +14,7 @@ export const Input = {
   keys: {},
   _joyId: null, _camId: null,
   _joyBase: { x: 0, y: 0 }, _raio: 46,
-  onHotbar: null, onAtacar: null, onInteragir: null, onAbrirMochila: null, onEsc: null,
+  onHotbar: null, onAtacar: null, onInteragir: null, onAbrirMochila: null, onEsc: null, onToqueMundo: null,
 
   init(palco) {
     const zona = document.getElementById('hud-joystick');
@@ -62,6 +62,7 @@ export const Input = {
     palco.addEventListener('pointerdown', (e) => {
       if (this._camId !== null) return;
       this._camId = e.pointerId; this._camX = e.clientX; this._camY = e.clientY;
+      this._camSX = e.clientX; this._camSY = e.clientY; this._camT = performance.now();
       palco.setPointerCapture(e.pointerId);
     });
     palco.addEventListener('pointermove', (e) => {
@@ -71,7 +72,15 @@ export const Input = {
       this._camDY += (e.clientY - this._camY) * sens;
       this._camX = e.clientX; this._camY = e.clientY;
     });
-    const soltaCam = (e) => { if (e.pointerId === this._camId) this._camId = null; };
+    const soltaCam = (e) => {
+      if (e.pointerId !== this._camId) return;
+      // toque curto e firme no mundo = interagir com o objeto ali perto
+      // (Regra 4: tocar no objeto interage, sem botão extra)
+      const dt = performance.now() - (this._camT || 0);
+      const mov = Math.hypot(e.clientX - (this._camSX ?? e.clientX), e.clientY - (this._camSY ?? e.clientY));
+      if (dt < 280 && mov < 12) this.onToqueMundo?.({ x: e.clientX, y: e.clientY });
+      this._camId = null;
+    };
     palco.addEventListener('pointerup', soltaCam);
     palco.addEventListener('pointercancel', soltaCam);
 

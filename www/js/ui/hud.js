@@ -6,6 +6,7 @@ import { Jogo } from '../game/systems.js';
 import { Ciclo } from '../world/daynight.js';
 import { Criaturas } from '../game/creatures.js';
 import { Config } from '../core/save.js';
+import { Input } from '../core/input.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,7 +30,7 @@ export const HUD = {
       d.className = 'slot' + (i === 0 ? ' ativo' : '');
       d.dataset.i = i;
       d.innerHTML = `<span class="tecla">${i + 1}</span><span class="ico"></span><span class="qtd"></span>`;
-      d.addEventListener('pointerdown', (e) => { e.preventDefault(); Jogo.equipar(i); this.renderHotbar(); });
+      d.addEventListener('pointerdown', (e) => { e.preventDefault(); Input.vibrar(10); Jogo.equipar(i); this.renderHotbar(); });
       hb.appendChild(d);
     }
     this.renderHotbar();
