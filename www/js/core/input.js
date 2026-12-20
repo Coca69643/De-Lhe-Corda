@@ -61,14 +61,16 @@ export const Input = {
     palco.addEventListener('pointerup', soltaCam);
     palco.addEventListener('pointercancel', soltaCam);
 
-    // — botões de ação —
-    const bAtk = document.getElementById('btn-atacar');
-    bAtk.addEventListener('pointerdown', (e) => { e.preventDefault(); this.atacar = true; });
+    // — botão de ação único contextual (Regra 3) —
+    // modo 'interagir' (HUD decide): pede interação; senão: segurar = atacar
+    const bAcao = document.getElementById('btn-acao');
+    bAcao.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (bAcao.dataset.modo === 'interagir') this.interagirReq = true;
+      else this.atacar = true;
+    });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
-      bAtk.addEventListener(ev, () => { this.atacar = false; });
-
-    const bInt = document.getElementById('btn-interagir');
-    bInt.addEventListener('pointerdown', (e) => { e.preventDefault(); this.interagirReq = true; });
+      bAcao.addEventListener(ev, () => { this.atacar = false; });
 
     // — teclado (desktop) —
     window.addEventListener('keydown', (e) => {

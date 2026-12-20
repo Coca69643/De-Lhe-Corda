@@ -66,10 +66,10 @@
     </div>
 
     <!-- MISSÃO + BUSSOLA -->
-    <div id="hud-quest">
-      <div id="quest-bussola"><div id="quest-seta">▲</div></div>
-      <div id="quest-texto">—</div>
-    </div>
+    <button id="chip-missao" aria-label="Missão">
+      <span class="chip-icone">!</span>
+      <div id="quest-seta">▲</div>
+    </button>
 
     <!-- RELÓGIO / PAUSA -->
     <div id="hud-topo-dir">
@@ -86,8 +86,7 @@
     <!-- AÇÕES -->
     <div id="hud-acoes">
       <button id="btn-mochila" class="btn-acao menor">MOCHILA</button>
-      <button id="btn-interagir" class="btn-acao interagir oculta">PEGAR</button>
-      <button id="btn-atacar" class="btn-acao atacar">ATAQUE</button>
+      <button id="btn-acao" class="btn-acao atacar" data-modo="atacar">ATAQUE</button>
     </div>
 
     <div id="hud-fps" class="oculta">60</div>

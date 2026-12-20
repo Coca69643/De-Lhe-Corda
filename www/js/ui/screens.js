@@ -20,6 +20,10 @@ export const Screens = {
     $('btn-config').addEventListener('click', () => { Audio.init(); Audio.sfx('clicar'); this.abrir('modal-config'); });
     $('btn-sobre').addEventListener('click', () => { Audio.init(); Audio.sfx('clicar'); this.abrir('modal-sobre'); });
 
+    // chip da missão + botão MOCHILA (Regra 3; MOCHILA antes só funcionava no teclado)
+    $('chip-missao').addEventListener('click', () => { Audio.sfx('clicar', 0.7); this.abrir('modal-inv'); this.abrirAba('missao'); });
+    $('btn-mochila').addEventListener('click', () => { Audio.sfx('clicar', 0.7); this.abrir('modal-inv'); this.abrirAba('mochila'); });
+
     // ── fechar modais ──
     document.querySelectorAll('[data-fecha]').forEach(b =>
       b.addEventListener('click', () => { Audio.sfx('clicar'); this.fechar(b.dataset.fecha); }));

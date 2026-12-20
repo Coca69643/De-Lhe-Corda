@@ -108,7 +108,7 @@ try {
   HUD.update(0.016, { px: 0, pz: 172, yaw: 0, emJogo: true, labelInteracao: () => null });
 } catch (e) { erroUpd = e; }
 ok(!erroUpd, `HUD.update() sem erro${erroUpd ? ' — ' + erroUpd.message : ''}`);
-ok(document.getElementById('quest-texto').textContent.length > 0, 'texto da missão preenchido');
+ok((document.getElementById('chip-missao')?.getAttribute('aria-label') || '').length > 0, 'chip da missão com rótulo');
 ok(document.getElementById('relogio-hora').textContent.includes(':'), 'relógio formatado');
 
 console.log('— notificações / dicas —');
