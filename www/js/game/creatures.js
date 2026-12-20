@@ -45,6 +45,7 @@ export const Criaturas = {
     const vis = criarBicho(chave);
     const grupo = vis.root;
     grupo.position.set(x, World.deckY(x, z), z);
+    grupo.userData.baseY = World.deckY(x, z);
     grupo.rotation.y = rng.ang();
     const sombra = blobShadow(esp.tam * 1.3);
     grupo.add(sombra);
@@ -500,6 +501,7 @@ export const Criaturas = {
     if (World.bloqueado(nx, nz, c.esp.tam * 0.6)) nz = g.position.z;
     g.position.x = nx; g.position.z = nz;
     g.position.y = World.deckY(nx, nz);
+    g.userData.baseY = World.deckY(nx, nz);
   },
 
   // ───────── save ─────────

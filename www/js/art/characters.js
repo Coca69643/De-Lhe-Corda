@@ -113,7 +113,7 @@ export function criarRelogio() {
     const passo = Math.sin(fase) * andando;
     const bob = Math.abs(Math.sin(t * 3.1)) * 0.045 + Math.abs(Math.sin(fase)) * 0.09 * andando;
 
-    raiz.position.y = bob;
+    raiz.position.y = (raiz.userData.baseY ?? 0) + bob;
     const sq = 1 + Math.sin(fase * 2) * 0.03 * andando;
     corpo.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     corpo.rotation.x = andando * 0.1;
@@ -159,7 +159,7 @@ export function criarRelogio() {
 
     if (st.inconsciente) {
       raiz.rotation.z = Math.PI / 2.4;
-      raiz.position.y = 0.3;
+      raiz.position.y = (raiz.userData.baseY ?? 0) + 0.3;
     } else raiz.rotation.z *= 0.8;
   }
 
@@ -325,7 +325,7 @@ function quadrupede(o) {
     if (piscar > 0) piscar -= dt;
     for (const o of olhos) o.scale.y = piscar > 0 ? 0.15 : 1;
 
-    if (st.inconsciente) { root.rotation.z = Math.PI / 2.3; root.position.y = 0.32 * esc; }
+    if (st.inconsciente) { root.rotation.z = Math.PI / 2.3; root.position.y = (root.userData.baseY ?? 0) + 0.32 * esc; }
     else root.rotation.z *= 0.8;
   }
 

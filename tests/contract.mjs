@@ -125,6 +125,61 @@ for (const f of arquivos) {
     'index.html da raiz ≠ www/index.html — Pages serve a raiz (raiz = www + <base href="www/">)');
 }
 
+// ═══════════ WORLDGEN v1.3.0 (gerador puro + render + save) ═══════════
+{
+  const ger = fs.readFileSync(path.join(ROOT, 'world/gerador.js'), 'utf8');
+  const wg = fs.readFileSync(path.join(ROOT, 'world/worldgen.js'), 'utf8');
+  const data = fs.readFileSync(path.join(ROOT, 'game/data.js'), 'utf8');
+  const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  const player = fs.readFileSync(path.join(ROOT, 'game/player.js'), 'utf8');
+  const chars = fs.readFileSync(path.join(ROOT, 'art/characters.js'), 'utf8');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, '..', '..', 'package.json'), 'utf8'));
+  const readme = fs.readFileSync(path.join(ROOT, '..', '..', 'README.md'), 'utf8');
+  const idx = fs.readFileSync(path.join(ROOT, '..', '..', 'index.html'), 'utf8');
+
+  // exports do gerador puro
+  for (const ex of ['gerarLayout', 'alturaEm', 'profundidade', 'biomaEm', 'inclinacao',
+    'noPier', 'podeBeber', 'hashLayout', 'bloqueado', 'bloqueadoTerreno',
+    'WG_VERSAO', 'LIM_RASO', 'PIER_Y', 'BIOMAS', 'CEL']) {
+    ok(new RegExp('export (function|const) ' + ex + '\\b').test(ger), `gerador exporta ${ex}`);
+  }
+  ok(/export \{[^}]*\baStar\b/.test(ger) || /export function aStar/.test(ger), 'gerador exporta aStar (debug)');
+
+  // API do World (render)
+  for (const m of ['alturaEm', 'profundidade', 'biomaEm', 'inclinacao', 'podeBeber', 'noPier',
+    'deckY', 'aguaPerto', 'bloqueado', 'livreDeRecursos', 'addCirculo', 'addAABB',
+    'gerar', 'criarEstrutura', 'desativarNo', 'ativarNo', 'atualizarRespawns', 'atualizar']) {
+    ok(new RegExp('(?:^|[\\s;,{])' + m + '\\s*[( :]').test(wg), `World.${m}() existe`);
+  }
+  ok(/_chunks\s*:\s*\[/.test(wg), 'World._chunks (chunks de terreno)');
+  ok(/gerarLayout\(/.test(wg), 'worldgen usa o gerador puro');
+  ok(/layout\s*[:=]/.test(wg), 'World.layout expõe o layout');
+
+  // dados e versões
+  ok(/MUNDO:\s*640/.test(data), 'CFG.MUNDO = 640');
+  ok(/VERSAO = '1\.3\.0'/.test(data), "data.VERSAO = '1.3.0'");
+  ok(pkg.version === '1.3.0', `package.json version = 1.3.0 (=${pkg.version})`);
+  ok(/### \[1\.3\.0\]/.test(readme), 'README tem changelog [1.3.0]');
+  ok(/V1\.3\.0/.test(idx), 'index.html mostra V1.3.0');
+  ok(/node tests\/worldgen\.mjs/.test(pkg.scripts.test), 'npm test roda o worldgen');
+
+  // save: gate de versão do mundo
+  ok(/wg:\s*World\.layout/.test(main), 'salvar() grava wg');
+  ok(/s\.wg \?\? 0/.test(main) && /_migrarMundoAntigo/.test(main), 'continuarJogo() tem gate wg + migração');
+  ok(/window\.__mundo\s*=/.test(main), 'hook window.__mundo p/ testes');
+  ok(/World\.layout\?\.spawn/.test(main), 'novoJogo nasce no spawn do layout');
+
+  // terreno sob o personagem e a câmera
+  ok(/World\.alturaEm\(pos\.x, pos\.z\)/.test(player), 'câmera respeita o terreno (alturaEm)');
+  ok(/userData\.baseY/.test(chars), 'rig publica/usa baseY (não afoga o bob)');
+  ok(/userData\.baseY/.test(player) && /userData\.baseY/.test(fs.readFileSync(path.join(ROOT, 'game/creatures.js'), 'utf8')),
+    'player/creatures publicam baseY');
+  ok(/deckY\(x, z\)[\s\S]{0,80}PIER_Y/.test(wg), 'deckY usa o deck do píer');
+
+  // suíte do gerador presente
+  ok(fs.existsSync(path.join(ROOT, '..', '..', 'tests/worldgen.mjs')), 'tests/worldgen.mjs existe');
+}
+
 if (falhas) {
   console.log(`\nRESULTADO: contrato FRÁGIL — ${falhas} falha(s) de ${checks} verificações ✗`);
   process.exit(1);
