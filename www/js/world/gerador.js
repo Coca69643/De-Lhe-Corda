@@ -1080,9 +1080,8 @@ export function bloqueadoTerreno(l, x, z, r = 0.5) {
   return false;
 }
 
-// colisão pura (terreno + estáticas) — é o que os testes usam
-export function bloqueado(l, x, z, r = 0.5) {
-  if (bloqueadoTerreno(l, x, z, r)) return true;
+// só as estáticas (árvores/pedras/estruturas) — compartilhado
+function colideEstaticas(l, x, z, r) {
   for (const c of l.colisoes) {
     if (c.r !== undefined) {
       const dx = x - c.x, dz = z - c.z;
@@ -1097,6 +1096,81 @@ export function bloqueado(l, x, z, r = 0.5) {
   }
   return false;
 }
+
+// colisão pura (terreno + estáticas) — é o que os testes usam
+export function bloqueado(l, x, z, r = 0.5) {
+  if (bloqueadoTerreno(l, x, z, r)) return true;
+  return colideEstaticas(l, x, z, r);
+}
+
+// ═══════════ CONSTRUÇÕES: terreno nivelado ═══════════
+// Aplanar os nós do heightfield até a altura y.
+// · núcleo: d ≤ raio → y (base de construção, exata);
+// · saia:   raio < d ≤ raioSaida → mistura y↔terreno original (sem degrau);
+// · nucleos: [{x,z,r}] já aplanados por OUTRAS construções — nunca sobrescritos.
+export function aplanar(l, x, z, raio, y, raioSaida = 0, nucleos = null) {
+  const { h, cel, lado } = l;
+  const N = Math.round(lado / cel) + 1;
+  const rMax = Math.max(raio, raioSaida);
+  const i0 = Math.max(0, Math.floor((x - rMax) / cel));
+  const i1 = Math.min(N - 1, Math.ceil((x + rMax) / cel));
+  const j0 = Math.max(0, Math.floor((z - rMax) / cel));
+  const j1 = Math.min(N - 1, Math.ceil((z + rMax) / cel));
+  let n = 0;
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const gx = i * cel, gz = j * cel;
+      const dx = gx - x, dz = gz - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > rMax * rMax) continue;
+      if (nucleos) {
+        let protegido = false;
+        for (const c of nucleos) {
+          const px = gx - c.x, pz = gz - c.z;
+          if (px * px + pz * pz <= c.r * c.r) { protegido = true; break; }
+        }
+        if (protegido) continue;
+      }
+      const k = j * N + i;
+      if (d2 <= raio * raio) {
+        h[k] = y;
+      } else {
+        const d = Math.sqrt(d2);
+        let t = (d - raio) / (raioSaida - raio);
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        t = t * t * (3 - 2 * t);                 // smoothstep: sem degrau visível
+        h[k] = y + (h[k] - y) * t;
+      }
+      n++;
+    }
+  }
+  return n;
+}
+
+// ponto andável mais próximo: terra seca, longe do píer e dos obstáculos.
+// Nunca na água; se nada em rMax der certo, devolve o spawn (sempre andável).
+export function pontoAndavel(l, x, z, rMax = 90) {
+  const ok = (px, pz) => {
+    if (px < 6 || pz < 6 || px > l.lado - 6 || pz > l.lado - 6) return false;
+    if (noPier(l, px, pz)) return false;
+    if (alturaEm(l, px, pz) < 0.1) return false;          // seco de verdade
+    if (bloqueadoTerreno(l, px, pz, 0.6)) return false;
+    if (colideEstaticas(l, px, pz, 0.6)) return false;
+    return true;
+  };
+  if (ok(x, z)) return { x, z };
+  for (let r = 2; r <= rMax; r += 2) {
+    const n = Math.max(12, Math.round(r * 1.7));
+    const off = r * 0.37;                                  // desfase p/ cobrir os anéis
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + off;
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (ok(px, pz)) return { x: px, z: pz };
+    }
+  }
+  return { x: l.spawn.x, z: l.spawn.z };
+}
+
 // pode beber em pé? (água rasa ou deck p/ água limpa)
 export function podeBeber(l, x, z) {
   const p = profundidade(l, x, z);

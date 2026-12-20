@@ -157,10 +157,10 @@ for (const f of arquivos) {
 
   // dados e versões
   ok(/MUNDO:\s*640/.test(data), 'CFG.MUNDO = 640');
-  ok(/VERSAO = '1\.3\.0'/.test(data), "data.VERSAO = '1.3.0'");
-  ok(pkg.version === '1.3.0', `package.json version = 1.3.0 (=${pkg.version})`);
-  ok(/### \[1\.3\.0\]/.test(readme), 'README tem changelog [1.3.0]');
-  ok(/V1\.3\.0/.test(idx), 'index.html mostra V1.3.0');
+  ok(/VERSAO = '1\.3\.1'/.test(data), "data.VERSAO = '1.3.1'");
+  ok(pkg.version === '1.3.1', `package.json version = 1.3.1 (=${pkg.version})`);
+  ok(/### \[1\.3\.1\]/.test(readme), 'README tem changelog [1.3.1]');
+  ok(/V1\.3\.1/.test(idx), 'index.html mostra V1.3.1');
   ok(/node tests\/worldgen\.mjs/.test(pkg.scripts.test), 'npm test roda o worldgen');
 
   // save: gate de versão do mundo

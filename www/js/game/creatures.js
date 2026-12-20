@@ -106,16 +106,17 @@ export const Criaturas = {
       const ang = rng.ang();
       const dist = rng.range(CFG.SPAWN_RAIO * 0.62, CFG.SPAWN_RAIO * 0.92);
       const x = px + Math.cos(ang) * dist, z = pz + Math.sin(ang) * dist;
-      if (Math.abs(x) > 232 || Math.abs(z) > 232) continue;
+      const L = CFG.MUNDO;
+      if (x < 8 || x > L - 8 || z < 8 || z > L - 8) continue;
       if (World.bloqueado(x, z, 1.8)) continue;
-      // bioma
+      // bioma do LAYOUT (nada de coordenadas do mapa antigo)
       let chave;
-      const dl = Math.hypot(x - 132, z + 50);
-      const floresta = x < -40;
-      const cidade = x > -82 && x < 82 && z > -124 && z < 28;
-      if (dl < 75) chave = rng.chance(0.75) ? 'jacare' : 'capivara';
-      else if (floresta) chave = rng.pick(noite ? ['lobo', 'lobo', 'tatu', 'peru'] : ['peru', 'tatu', 'capivara', 'capivara']);
-      else if (cidade) chave = rng.pick(['peru', 'tatu', 'capivara']);
+      const bio = World.biomaEm(x, z);
+      const vila = World.layout?.pois?.vila;
+      const pertoVila = !!vila && Math.hypot(x - vila.x, z - vila.z) < 60;
+      if (bio === 'pantano') chave = rng.chance(0.75) ? 'jacare' : 'capivara';
+      else if (bio === 'mata') chave = rng.pick(noite ? ['lobo', 'lobo', 'tatu', 'peru'] : ['peru', 'tatu', 'capivara', 'capivara']);
+      else if (pertoVila) chave = rng.pick(['peru', 'tatu', 'capivara']);
       else chave = rng.pick(noite ? ['lobo', 'tatu', 'peru'] : ['capivara', 'peru', 'tatu']);
       if (noite && chave === 'jacare' && rng.chance(0.5)) chave = 'lobo';
       this.nova(chave, x, z);
@@ -266,16 +267,20 @@ export const Criaturas = {
   // ───────── boss ─────────
   tryBoss(px, pz, etapa, noite) {
     if (this._bossTentou || etapa !== 3 || !noite) return;
-    const d = Math.hypot(px - 0, pz - -86);
-    if (d > 55) return;
+    const vila = World.layout?.pois?.vila;
+    if (!vila) return;
+    if (Math.hypot(px - vila.x, pz - vila.z) > 55) return;
     this._bossTentou = true;
-    const b = this.nova('gato_sombrio', 0, -96);
+    // nasce na praça (offset fixo) — se o sítio não der, no ponto andável mais próximo
+    const alvo = { x: vila.x, z: vila.z - 10 };
+    const pos = World.bloqueado(alvo.x, alvo.z, 1.8) ? World.pontoAndavel(alvo.x, alvo.z, 24) : alvo;
+    const b = this.nova('gato_sombrio', pos.x, pos.z);
     if (b) {
       Audio.sfx('boss');
       Audio.sfx('rugido');
       this.notificarCri('ALGO SE MOVE NA PRAÇA…', 'ruim');
       bus.emit('boss-spawn', b);
-      VFX.estrelas(new THREE.Vector3(0, 2, -86), 10);
+      VFX.estrelas(new THREE.Vector3(vila.x, 2, vila.z), 10);
     }
   },
 
