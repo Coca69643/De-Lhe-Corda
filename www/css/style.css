@@ -260,8 +260,8 @@ img { -webkit-user-drag: none; }
 
 /* — hotbar — */
 #hud-hotbar {
-  position: absolute; bottom: calc(10px + var(--sab)); left: 50%; transform: translateX(-50%);
-  display: flex; gap: 6px;
+  position: absolute; bottom: calc(10px + var(--sab)); left: calc(14px + var(--sal));
+  display: flex; gap: 8px; z-index: 7; /* canto do polegar (Regra 2) + acima da zona do joystick */
 }
 .slot {
   width: clamp(44px, 11vw, 56px); height: clamp(44px, 11vw, 56px);
@@ -286,6 +286,7 @@ img { -webkit-user-drag: none; }
 }
 #joystick-base {
   position: absolute; left: calc(24px + var(--sal)); bottom: calc(78px + var(--sab));
+  transition: opacity .15s ease;
   width: 118px; height: 118px; border-radius: 50%;
   background: radial-gradient(circle, rgba(29,21,9,.5) 0 58%, rgba(29,21,9,.72) 60%);
   border: 3px solid rgba(239,227,200,.55);
@@ -323,6 +324,11 @@ img { -webkit-user-drag: none; }
   width: auto; min-height: 44px; border-radius: 14px; padding: 11px 16px;
   font-size: 14px; background: linear-gradient(180deg, #f3e7c9, #dfcea0);
 }
+
+/* joystick flutuante (Regra 2): nasce onde o dedo toca; some no repouso */
+body.jsk-flutuante #hud-joystick { width: 46vw; height: 100%; }
+body.jsk-flutuante #joystick-base { opacity: 0; }
+body.jsk-flutuante #hud-joystick.ativo #joystick-base { opacity: 1; }
 
 /* HUD recolhe em repouso (Regra 3) — acorda com qualquer toque */
 #hud-vitais, #hud-hotbar, #btn-mochila, #chip-missao, #hud-topo-dir {
@@ -505,9 +511,9 @@ img { -webkit-user-drag: none; }
 
 /* ═══════════ RESPONSIVO / LANDSCAPE ═══════════ */
 @media (max-height: 440px) {
-  #joystick-base { width: 96px; height: 96px; bottom: calc(58px + var(--sab)); }
+  #joystick-base { width: 96px; height: 96px; bottom: calc(76px + var(--sab)); } /* acima da hotbar */
   #joystick-knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
-  #hud-acoes { bottom: calc(48px + var(--sab)); gap: 7px; }
+  #hud-acoes { bottom: calc(48px + var(--sab)); gap: 8px; }
   #hud-vitais { min-width: 128px; padding: 5px 7px; }
   .menu-titulo .linha1 { font-size: clamp(24px, 11.5dvh, 40px); }
   .menu-titulo .linha2 { font-size: clamp(30px, 14.5dvh, 52px); }
@@ -527,3 +533,4 @@ img { -webkit-user-drag: none; }
 body.mao-esquerda #hud-acoes { right: auto; left: calc(14px + var(--sal)); align-items: flex-start; }
 body.mao-esquerda #hud-joystick { left: auto; right: 0; }
 body.mao-esquerda #joystick-base { left: auto; right: calc(24px + var(--sar)); }
+body.mao-esquerda #hud-hotbar { left: auto; right: calc(14px + var(--sar)); } /* espelha p/ mão esquerda */

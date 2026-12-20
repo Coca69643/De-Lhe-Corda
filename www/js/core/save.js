@@ -17,7 +17,7 @@ function migrarChaves() {
 
 export const DEFAULT_CFG = {
   som: 80, musica: 70, camera: 80,
-  qualidade: 'auto', vibracao: 1, fps: 0, mao: 'direita',
+  qualidade: 'auto', vibracao: 1, fps: 0, mao: 'direita', joystick: 'flutuante',
 };
 
 export const Config = {

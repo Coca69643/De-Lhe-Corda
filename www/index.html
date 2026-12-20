@@ -71,8 +71,9 @@
       <div id="quest-seta">▲</div>
     </button>
 
-    <!-- RELÓGIO / PAUSA -->
+    <!-- MOCHILA / RELÓGIO / PAUSA (menus secundários no topo — Regra 2) -->
     <div id="hud-topo-dir">
+      <button id="btn-mochila" class="btn-acao menor">MOCHILA</button>
       <div id="hud-relogio"><span id="relogio-icone">☀</span><span id="relogio-hora">07:00</span></div>
       <button id="btn-pause" class="btn-mini" aria-label="Pausa">⏸</button>
     </div>
@@ -85,7 +86,6 @@
 
     <!-- AÇÕES -->
     <div id="hud-acoes">
-      <button id="btn-mochila" class="btn-acao menor">MOCHILA</button>
       <button id="btn-acao" class="btn-acao atacar" data-modo="atacar">ATAQUE</button>
     </div>
 
@@ -155,6 +155,9 @@
       </div>
       <div class="config-linha"><label>Mostrar FPS</label>
         <div class="segmento" id="cfg-fps"><button data-valor="1">SIM</button><button data-valor="0" class="ativo">NÃO</button></div>
+      </div>
+      <div class="config-linha"><label>Joystick</label>
+        <div class="segmento" id="cfg-joystick"><button data-valor="flutuante" class="ativo">FLUTUANTE</button><button data-valor="fixo">FIXO</button></div>
       </div>
       <div class="config-linha"><label>Botão atacar</label>
         <div class="segmento" id="cfg-mao"><button data-valor="direita" class="ativo">DIREITA</button><button data-valor="esquerda">ESQUERDA</button></div>

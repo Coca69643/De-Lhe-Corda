@@ -282,6 +282,9 @@ export const Screens = {
     seg('cfg-vibracao', 'vibracao');
     seg('cfg-fps', 'fps', () => $('hud-fps').classList.toggle('oculta', !Config.dados.fps));
     seg('cfg-mao', 'mao', (v) => bus.emit('mao', v));
+    const aplicaJsk = (v) => document.body.classList.toggle('jsk-flutuante', v === 'flutuante');
+    aplicaJsk(Config.dados.joystick);
+    seg('cfg-joystick', 'joystick', aplicaJsk);
   },
 
   // ─────────── telas ───────────

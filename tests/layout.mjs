@@ -204,6 +204,37 @@ const run = async () => {
       await page.waitForFunction(() => !document.getElementById('modal-inv').classList.contains('oculta'));
       await page.click('#modal-inv .btn-x');
       await page.waitForFunction(() => document.getElementById('modal-inv').classList.contains('oculta'));
+      // — Regra 2: alvos no alcance do polegar —
+      const bbMoch = await caixa(page, '#btn-mochila');
+      if (bbMoch && !(bbMoch.y < vh * 0.3 && bbMoch.x > vw * 0.5))
+        erros.push(`hud ${vw}x${vh}: MOCHILA fora do topo-direito (${bbMoch.x.toFixed(0)},${bbMoch.y.toFixed(0)})`);
+      const bbSlot = await caixa(page, '#hud-hotbar .slot');
+      if (bbSlot && !(bbSlot.x < vw * 0.5 && bbSlot.y > vh * 0.55))
+        erros.push(`hud ${vw}x${vh}: hotbar fora do canto inferior-esquerdo (${bbSlot.x.toFixed(0)},${bbSlot.y.toFixed(0)})`);
+      const bbAca2 = await caixa(page, '#btn-acao');
+      if (bbAca2 && !(bbAca2.x > vw * 0.6 && bbAca2.y > vh * 0.5))
+        erros.push(`hud ${vw}x${vh}: ATAQUE fora do canto inferior-direito (${bbAca2.x.toFixed(0)},${bbAca2.y.toFixed(0)})`);
+      // gap entre slots >= 8
+      const s0 = await caixa(page, '#hud-hotbar .slot:nth-child(1)');
+      const s1 = await caixa(page, '#hud-hotbar .slot:nth-child(2)');
+      if (s0 && s1 && (s1.x - (s0.x + s0.width)) < 7.5)
+        erros.push(`hud ${vw}x${vh}: gap dos slots = ${(s1.x - (s0.x + s0.width)).toFixed(1)} (< 8)`);
+      // joystick flutuante: nasce onde o dedo toca e some ao soltar
+      await page.mouse.move(Math.round(vw * 0.18), Math.round(vh * 0.47));
+      await page.mouse.down();
+      await page.waitForTimeout(150);
+      const bbJoy = await caixa(page, '#joystick-base');
+      if (bbJoy) {
+        const cx = bbJoy.x + bbJoy.width / 2, cy = bbJoy.y + bbJoy.height / 2;
+        if (Math.abs(cx - vw * 0.18) > 8 || Math.abs(cy - vh * 0.47) > 8)
+          erros.push(`hud ${vw}x${vh}: joystick não nasceu no toque (base em ${cx.toFixed(0)},${cy.toFixed(0)})`);
+      } else erros.push(`hud ${vw}x${vh}: base do joystick invisível durante o toque`);
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const opJoy = await page.evaluate(() => getComputedStyle(document.getElementById('joystick-base')).opacity);
+      if (parseFloat(opJoy) > 0.1)
+        erros.push(`hud ${vw}x${vh}: joystick flutuante não sumiu ao soltar (opacity ${opJoy})`);
+
       if (vw === 800) await foto(page, 'regra3-hud-800x360.png');
 
       console.log(`  ✓ ${vw}x${vh}: ${checks.length} verificações parciais`);
