@@ -22,13 +22,26 @@ export const Input = {
     const base = document.getElementById('joystick-base');
 
     // — joystick —
+    // modo flutuante (Regra 2): a base nasce onde o dedo toca;
+    // modo fixo: base na posição fixa do CSS.
     zona.addEventListener('pointerdown', (e) => {
       if (this._joyId !== null) return;
       this._joyId = e.pointerId;
+      if (Config.dados.joystick !== 'fixo') {
+        const raio = base.offsetWidth / 2 || 59;
+        const zr = zona.getBoundingClientRect();
+        const cx = Math.min(Math.max(e.clientX, zr.left + raio + 4), zr.right - raio - 4);
+        const cy = Math.min(Math.max(e.clientY, zr.top + raio + 56), zr.bottom - raio - 4);
+        base.style.left = (cx - raio) + 'px';
+        base.style.top = (cy - raio) + 'px';
+        base.style.right = 'auto';
+        base.style.bottom = 'auto';
+        zona.classList.add('ativo');
+      }
       const r = base.getBoundingClientRect();
       this._joyBase.x = r.left + r.width / 2;
       this._joyBase.y = r.top + r.height / 2;
-      zona.setPointerCapture(e.pointerId);
+      try { zona.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro sintético */ }
       this._atualiza(e.clientX, e.clientY, knob);
       e.preventDefault();
     });
@@ -40,6 +53,7 @@ export const Input = {
       if (e.pointerId !== this._joyId) return;
       this._joyId = null; this.move.x = 0; this.move.y = 0;
       knob.style.transform = 'translate(0px,0px)';
+      zona.classList.remove('ativo'); // flutuante: some no repouso
     };
     zona.addEventListener('pointerup', solta);
     zona.addEventListener('pointercancel', solta);
