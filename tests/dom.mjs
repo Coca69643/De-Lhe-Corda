@@ -126,6 +126,22 @@ ok(Config.dados.qualidade === 'baixa', 'troca de qualidade aplicada');
 console.log('— interação (teclado) —');
 let teclaI = 0;
 Input.onAbrirMochila = () => { teclaI++; };
+// Regra 4: toque curto e firme no mundo dispara onToqueMundo; arrasto não
+let toques = 0;
+Input.onToqueMundo = () => { toques++; };
+const pev = (tipo, x, y, id) => {
+  const e = new Event(tipo, { bubbles: true });
+  Object.defineProperty(e, 'pointerId', { value: id });
+  Object.defineProperty(e, 'clientX', { value: x });
+  Object.defineProperty(e, 'clientY', { value: y });
+  return e;
+};
+canvasFake.dispatchEvent(pev('pointerdown', 10, 10, 7));
+canvasFake.dispatchEvent(pev('pointerup', 12, 11, 7));
+ok(toques === 1, 'toque curto chama onToqueMundo');
+canvasFake.dispatchEvent(pev('pointerdown', 30, 30, 8));
+canvasFake.dispatchEvent(pev('pointerup', 80, 60, 8));
+ok(toques === 1, 'arrasto de câmera NÃO chama onToqueMundo');
 window.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'KeyI', bubbles: true }));
 ok(teclaI === 1, 'tecla I dispara abrir-mochila');
 let teclaEsc = 0;

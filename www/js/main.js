@@ -146,6 +146,11 @@ export const App = {
       if ($('modal-inv').classList.contains('oculta')) Screens.abrir('modal-inv');
       else Screens.fechar('modal-inv');
     };
+    Input.onToqueMundo = () => {
+      // toque no mundo: interage se houver algo perto (sem botão extra)
+      if (this.estado !== 'jogo' || this.uiAberta || Jogo.morto) return;
+      Jogador.interagir();
+    };
     Input.onEsc = () => {
       const aberto = [...document.querySelectorAll('.modal')].find(m => !m.classList.contains('oculta'));
       if (aberto) Screens.fechar(aberto.id);
