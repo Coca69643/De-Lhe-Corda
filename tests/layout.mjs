@@ -252,6 +252,19 @@ const run = async () => {
       if (parseFloat(opJoy) > 0.1)
         erros.push(`hud ${vw}x${vh}: joystick flutuante não sumiu ao soltar (opacity ${opJoy})`);
 
+      // Regra 7: escala GRANDE não estoura a tela; texto GRANDE mantém modal
+      await page.evaluate(() => { document.body.classList.add('hud-grande', 'texto-grande'); });
+      for (const [rot, sel] of [
+        ['g-chip', '#chip-missao'], ['g-acao', '#btn-acao'], ['g-mochila', '#btn-mochila'],
+        ['g-pause', '#btn-pause'], ['g-joia', '#joystick-base'], ['g-slot', '#hud-hotbar .slot'],
+      ]) medir(`hud-grande ${vw}x${vh} ${rot}`, await caixa(page, sel), vp);
+      await page.click('#btn-pause');
+      await page.waitForFunction(() => !document.getElementById('modal-config').classList.contains('oculta'));
+      medir(`texto-grande ${vw}x${vh} cartão`, await caixa(page, '#modal-config .modal-cartao'), vp);
+      medir(`texto-grande ${vw}x${vh} PRONTO`, await caixa(page, '#modal-config .modal-pe .btn-deco'), vp);
+      await page.click('#modal-config .modal-pe .btn-deco');
+      await page.waitForFunction(() => document.getElementById('modal-config').classList.contains('oculta'));
+      await page.evaluate(() => { document.body.classList.remove('hud-grande', 'texto-grande'); });
       await checarFontes(page, `hud ${vw}x${vh}`, erros);
       if (vw === 800) await foto(page, 'regra3-hud-800x360.png');
 

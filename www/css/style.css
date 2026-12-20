@@ -321,6 +321,23 @@ img { -webkit-user-drag: none; }
   font-size: 14px; background: linear-gradient(180deg, #f3e7c9, #dfcea0);
 }
 
+/* escala do HUD (Regra 7): cada cluster cresce do próprio canto */
+body.hud-grande #hud-vitais { transform: scale(1.15); transform-origin: top left; }
+body.hud-grande #hud-topo-dir { transform: scale(1.15); transform-origin: top right; }
+body.hud-grande #hud-hotbar { transform: scale(1.15); transform-origin: bottom left; }
+body.hud-grande #hud-acoes { transform: scale(1.15); transform-origin: bottom right; }
+
+/* tamanho do texto (Regra 7): blocos de texto crescem; chrome dos modais
+   fica (rodapé fixo/cabçalho) para não estourar a dvh */
+body.texto-grande .config-lista,
+body.texto-grande .sobre-texto,
+body.texto-grande .corpo-aba,
+body.texto-grande .morte-nota,
+body.texto-grande .final-texto,
+body.texto-grande .final-stats { zoom: 1.12; }
+body.texto-grande .notificacao,
+body.texto-grande #hud-dica { zoom: 1.12; max-width: 74vw; }
+
 /* joystick flutuante (Regra 2): nasce onde o dedo toca; some no repouso */
 body.jsk-flutuante #hud-joystick { width: 46vw; height: 100%; }
 body.jsk-flutuante #joystick-base { opacity: 0; }
