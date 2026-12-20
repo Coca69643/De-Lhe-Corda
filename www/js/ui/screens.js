@@ -293,6 +293,8 @@ export const Screens = {
     aplicaTexto(Config.dados.texto);
     seg('cfg-hud', 'hud', aplicaHud);
     seg('cfg-texto', 'texto', aplicaTexto);
+    // Regra 8: ritmo (Tranquilo/Normal/Difícil)
+    seg('cfg-dific', 'dific');
   },
 
   // ─────────── telas ───────────
