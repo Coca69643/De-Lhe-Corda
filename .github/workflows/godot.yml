@@ -118,7 +118,7 @@ jobs:
         run: |
           set -o pipefail
           # gh release download usa a API do GitHub (o signed-URL do CDN falhou com curl)
-          gh release download -R godotengine/godot --tag "${GODOT_VERSAO}" \
+          gh release download -R godotengine/godot "${GODOT_VERSAO}" \
             -p "Godot_${GODOT_VERSAO}_export_templates.tpz" -O /tmp/tpz 2>&1 | tee /tmp/tpz.log \
             || { echo "::error title=Templates::$(tail -n 60 /tmp/tpz.log | tr '\n' '|')"; exit 1; }
           mkdir -p /tmp/tpzdir "$HOME/.local/share/godot/export_templates/4.8.stable"
