@@ -164,6 +164,8 @@ jobs:
         run: |
           set -o pipefail
           echo "::notice::preset-linhas::$(nl -ba godot/export_presets.cfg | sed -n '19,32p' | tr '\n' '|')"
+          $GODOT_BIN --headless --path godot --script res://tests/check_cfg.gd 2>&1 | tee /tmp/cfg.log | sed 's/^/CFG: /'
+          echo "::notice::cfg-hex::$(grep -E 'CFG-LOAD-ERR|L2[0-7] |TOTAL' /tmp/cfg.log | tr '\n' '|')"
           if ! $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log; then
             echo "::error title=Import APK::$(tail -n 60 /tmp/import.log | tr '\n' '|')"
             echo "::error title=cfg::$(nl -ba godot/export_presets.cfg | sed -n '1,40p' | tr '\n' '|')"
