@@ -167,7 +167,10 @@ jobs:
             echo "::error title=Import APK::$(tail -n 60 /tmp/import.log | tr '\n' '|')"
             exit 1
           fi
-          mkdir -p dist
+          mkdir -p godot/dist
+          # min/target SDK só valem com gradle → java_sdk_path obrigatório
+          sed -i "s#^gradle_build/java_sdk_path=.*#gradle_build/java_sdk_path=$JAVA_HOME#" godot/export_presets.cfg
+          grep -E "use_gradle_build|java_sdk_path|export_path" godot/export_presets.cfg
           if ! $GODOT_BIN --headless --path godot --export-release "Android" \
               "dist/DeLheCorda-Godot-v2.0.0-api28.apk" 2>&1 | tee /tmp/export.log; then
             echo "::error title=Export::$(tail -n 80 /tmp/export.log | tr '\n' '|')"
