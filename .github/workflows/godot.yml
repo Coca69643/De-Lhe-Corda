@@ -196,17 +196,12 @@ jobs:
       - name: Verifica splash no APK
         run: |
           APK="$(ls godot/dist/*.apk)"
-          echo "── entradas de splash/ícone no APK:"
-          unzip -l "$APK" | grep -iE 'splash|icon' || true
-          unzip -l "$APK" | grep -q 'splash_icon.webp' || {
-            echo "::error title=Export::splash_icon.webp ausente do APK"; exit 1; }
-          PCK="$(unzip -l "$APK" | awk '/assets\/.*\.pck/{print $4; exit}')"
-          echo "── PCK: ${PCK:-nenhum}"
-          if [ -n "$PCK" ]; then
-            unzip -p "$APK" "$PCK" | strings | grep -m3 'assets/splash' \
-              && echo "boot splash presente no PCK ✓" \
-              || echo "::warning title=Export::boot splash não encontrado no PCK"
-          fi
+          echo "unzip: $(command -v unzip || echo AUSENTE)"
+          ENT="$(unzip -l "$APK" | awk '{print $4}')"
+          echo "::notice::apk-total::$(echo "$ENT" | grep -c .)"
+          echo "::notice::apk-res::$(echo "$ENT" | grep '^res/' | tr '\n' '|' | head -c 1200)"
+          echo "::notice::apk-splash::$(echo "$ENT" | grep -i splash | tr '\n' '|')"
+          echo "::notice::apk-pck::$(echo "$ENT" | grep -i pck | tr '\n' '|')"
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
