@@ -156,7 +156,7 @@ func _montar_jogador(dados: Dictionary) -> void:
 	jogador = Player.new()
 	jogador.nivel_agua = Agua.NIVEL
 	add_child(jogador)
-	var p := dados.get("player", {})
+	var p = dados.get("player", {})
 	if p is Dictionary and (p as Dictionary).has("x"):
 		jogador.restaurar(p)
 	else:

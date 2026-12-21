@@ -41,7 +41,7 @@ func _ready() -> void:
 	esquerda.add_child(l1)
 
 	var l2 := Label.new()
-	l2.text = partes.slice(1).join(" ") if partes.size() > 1 else ""
+	l2.text = " ".join(partes.slice(1)) if partes.size() > 1 else ""
 	l2.add_theme_font_size_override("font_size", 74)
 	l2.add_theme_color_override("font_color", Tema.LATIAO)
 	l2.add_theme_color_override("font_shadow_color", Color(0.05, 0.1, 0.14))

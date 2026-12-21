@@ -111,17 +111,17 @@ func _testar_fsm() -> void:
 # ── gerador da ilha ───────────────────────────────────────────────
 func _testar_gerador() -> void:
 	var g = load("res://scripts/world/world_gen.gd")
-	var a1 := g.altura(12345, 40.0, -80.0)
-	var a2 := g.altura(12345, 40.0, -80.0)
+	var a1 = g.altura(12345, 40.0, -80.0)
+	var a2 = g.altura(12345, 40.0, -80.0)
 	_ok(a1 == a2, "altura determinística (mesmo seed → mesmo valor)")
-	var b := g.altura(99999, 40.0, -80.0)
+	var b = g.altura(99999, 40.0, -80.0)
 	_ok(absf(a1 - b) > 0.0001, "seed diferente → relevo diferente")
 	_ok(g.altura(12345, 300.0, 0.0) < 0.0, "fora da ilha é fundo do mar")
 	_ok(g.altura(12345, 460.0, 0.0) < -10.0, "oceano profundo na borda")
-	var sp := g.spawn(12345)
+	var sp = g.spawn(12345)
 	_ok(sp.y > 1.0, "spawn é terra firme (y > 1)")
 	_ok(Vector2(sp.x, sp.z).length() < g.RAIO, "spawn dentro do raio da ilha")
-	var vi := g.vila(12345)
+	var vi = g.vila(12345)
 	_ok(g.altura(12345, vi.x, vi.z) >= 0.0, "vila construída sobre terra")
 
 
@@ -134,7 +134,7 @@ func _testar_stats() -> void:
 	_ok(s.fome < 100.0 and s.sede < 100.0, "fome/sede escorrem com o tempo")
 	s.fome = 0.0
 	s.sede = 0.0
-	var vida_antes := s.vida
+	var vida_antes = s.vida
 	s.atualizar(5.0, false)
 	_ok(s.vida < vida_antes, "sem vitalidade o dano é contínuo")
 	s.comer()
@@ -145,7 +145,7 @@ func _testar_stats() -> void:
 	_ok(s.morto, "dano letal marca morto")
 	s.renascer()
 	_ok(not s.morto and s.vida == 100.0, "renascer restaura vida")
-	var d := s.serializar()
+	var d = s.serializar()
 	var s2 = stats_sm.new()
 	s2.carregar(d)
 	_ok(is_equal_approx(s2.fome, d["fome"]), "stats roundtrip serializar→carregar")
@@ -196,7 +196,7 @@ func _testar_mundo() -> void:
 	_ok(m.jogador != null, "jogador presente")
 	_ok(m.hud != null, "HUD presente")
 	_ok(m.jogador.global_position.y > 1.0, "jogador nasce em terra firme")
-	var dist_vila := m.jogador.global_position.distance_to(
+	var dist_vila = m.jogador.global_position.distance_to(
 		load("res://scripts/world/world_gen.gd").vila(12345))
 	_ok(dist_vila < 300.0, "vila na mesma ilha que o spawn")
 	# save do mundo roundtrip
