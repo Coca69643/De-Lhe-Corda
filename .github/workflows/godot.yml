@@ -196,12 +196,18 @@ jobs:
       - name: Verifica splash no APK
         run: |
           APK="$(ls godot/dist/*.apk)"
-          echo "unzip: $(command -v unzip || echo AUSENTE)"
           ENT="$(unzip -l "$APK" | awk '{print $4}')"
-          echo "::notice::apk-total::$(echo "$ENT" | grep -c .)"
-          echo "::notice::apk-res::$(echo "$ENT" | grep '^res/' | tr '\n' '|' | head -c 1200)"
-          echo "::notice::apk-splash::$(echo "$ENT" | grep -i splash | tr '\n' '|')"
-          echo "::notice::apk-pck::$(echo "$ENT" | grep -i pck | tr '\n' '|')"
+          echo "::notice::apk-splash::$(echo "$ENT" | grep -i 'splash\|sparsepck' | tr '\n' '|')"
+          # boot splash (imagens da arte) dentro do PCK
+          echo "$ENT" | grep -q 'assets/assets/splash.png' || {
+            echo "::error title=Export::boot splash ausente do APK"; exit 1; }
+          echo "$ENT" | grep -q 'assets/assets/sparsepck' || {
+            echo "::error title=Export::PCK ausente do APK"; exit 1; }
+          # ícone da splash do Android 12+ (o gradle renomeia res/*.webp,
+          # então conferimos pela tabela de recursos)
+          ARSC="$(unzip -p "$APK" resources.arsc | strings | grep -i splash | head -3 | tr '\n' '|')"
+          echo "::notice::arsc-splash::${ARSC:-nenhum}"
+          [ -n "$ARSC" ] || { echo "::error title=Export::splash não registrada em resources.arsc"; exit 1; }
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
