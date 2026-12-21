@@ -196,12 +196,13 @@ jobs:
       - name: Verifica splash no APK
         run: |
           APK="$(ls godot/dist/*.apk)"
-          ENT="$(unzip -l "$APK" | awk '{print $4}')"
-          echo "::notice::apk-splash::$(echo "$ENT" | grep -i 'splash\|sparsepck' | tr '\n' '|')"
+          unzip -Z1 "$APK" > /tmp/nomes.txt
+          echo "::notice::n-total::$(wc -l < /tmp/nomes.txt)"
+          echo "::notice::n-splash::$(grep -i 'splash\|sparsepck' /tmp/nomes.txt | tr '\n' '|')"
           # boot splash (imagens da arte) dentro do PCK
-          echo "$ENT" | grep -q 'assets/assets/splash.png' || {
+          grep -q '^assets/assets/splash.png$' /tmp/nomes.txt || {
             echo "::error title=Export::boot splash ausente do APK"; exit 1; }
-          echo "$ENT" | grep -q 'assets/assets/sparsepck' || {
+          grep -q '^assets/assets.sparsepck$' /tmp/nomes.txt || {
             echo "::error title=Export::PCK ausente do APK"; exit 1; }
           # ícone da splash do Android 12+ (o gradle renomeia res/*.webp,
           # então conferimos pela tabela de recursos)
