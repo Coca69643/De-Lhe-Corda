@@ -1,0 +1,153 @@
+# ═══════════════════════════════════════════════════════
+# GODOT — lint, testes headless e APK (motor novo v2.0.0)
+# O Godot oficial é baixado dos releases no GitHub (CI aberta).
+# ═══════════════════════════════════════════════════════
+name: Godot
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSAO: '4.8-stable'
+  GODOT_BIN: Godot_v4.8-stable_linux.x86_64
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Godot 4.8 (Linux headless)
+        run: |
+          curl -sL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_BIN}.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "/tmp/godot" >> "$GITHUB_PATH"
+
+      - name: Sintaxe GDScript (gdtoolkit)
+        run: |
+          pip install --quiet gdtoolkit
+          find godot -name '*.gd' -print0 | xargs -0 gdparse
+          echo "gdparse ✓ ($(find godot -name '*.gd' | wc -l) arquivos)"
+
+      - name: Importa recursos
+        run: $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log
+             ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/import.log
+
+      - name: Testes headless (FSM, ilha, save, mundo)
+        run: |
+          set -o pipefail
+          $GODOT_BIN --headless --path godot --script res://tests/run_tests.gd 2>&1 | tee /tmp/testes.log
+          ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/testes.log
+
+      - name: Smoke — menu principal
+        run: |
+          set -o pipefail
+          $GODOT_BIN --headless --path godot --quit-after 60 2>&1 | tee /tmp/menu.log
+          ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/menu.log
+
+      - name: Smoke — mundo completo (240 frames)
+        run: |
+          set -o pipefail
+          DELHE_SMOKE=mundo $GODOT_BIN --headless --path godot --quit-after 240 2>&1 | tee /tmp/mundo.log
+          ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/mundo.log
+
+  apk:
+    needs: testes
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Godot 4.8 (Linux)
+        run: |
+          curl -sL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_BIN}.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "/tmp/godot" >> "$GITHUB_PATH"
+
+      - name: Templates de export
+        run: |
+          curl -sL -o /tmp/tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_VERSAO}_export_templates.tpz"
+          mkdir -p /tmp/tpzdir "$HOME/.local/share/godot/export_templates/4.8.stable"
+          unzip -q /tmp/tpz -d /tmp/tpzdir
+          cp -r /tmp/tpzdir/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
+
+      - name: Keystore de debug + configuração do editor
+        run: |
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" 2>/dev/null
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [editor]
+
+          export/android/android_sdk_path="$ANDROID_HOME"
+          export/android/debug_keystore="$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user="androiddebugkey"
+          export/android/debug_keystore_password="android"
+          EOF
+
+      - name: Converte keystore público (p12 → jks)
+        run: bash scripts/sign_convert.sh
+
+      - name: versionCode monotônico
+        run: |
+          VC=$(( ( $(date -u +%s) / 86400 ) * 1000 + ${{ github.run_number }} ))
+          echo "VERSION_CODE=$VC" >> "$GITHUB_ENV"
+          echo "versionCode=$VC"
+
+      - name: Prepara preset (assinatura + versão)
+        run: |
+          sed -i "s|^version/code=1$|version/code=$VERSION_CODE|" godot/export_presets.cfg
+          sed -i "s|^keystore/release=\"\"$|keystore/release=\"$GITHUB_WORKSPACE/android/app/release.jks\"|" godot/export_presets.cfg
+          sed -i "s|^keystore/release_user=\"\"$|keystore/release_user=\"pato-on\"|" godot/export_presets.cfg
+          sed -i "s|^keystore/release_password=\"\"$|keystore/release_password=\"pato1934\"|" godot/export_presets.cfg
+          grep -E "version/code|keystore/release" godot/export_presets.cfg
+
+      - name: Importa e exporta APK
+        run: |
+          set -o pipefail
+          $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log
+          ! grep -qE "SCRIPT ERROR|Parse Error" /tmp/import.log
+          mkdir -p dist
+          $GODOT_BIN --headless --path godot --export-release "Android" \
+            "dist/DeLheCorda-Godot-v2.0.0-api28.apk" 2>&1 | tee /tmp/export.log
+          ! grep -qE "ERROR|Parse Error" /tmp/export.log
+          ls -la dist/
+
+      - name: Envia APK como artefato
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-godot
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Anexa APK à release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            gh release upload "${GITHUB_REF_NAME}" dist/*.apk --clobber && break
+            echo "release ainda não existe (ou conflito) — tentativa $i"
+            sleep 15
+          done

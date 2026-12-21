@@ -11,6 +11,32 @@ meio-dia voltar. Grátis e sem anúncios.
 
 ## Changelog
 
+### [2.0.0] - 2026-12-21
+
+#### Alterado
+
+- **Motor novo: Godot 4.8 + Jolt Physics** — o jogo ganha física rígida de
+  verdade (pedras empurráveis, colisor de terreno, CCD), gravidade avançada
+  (escala por entidade, pulo variável, empuxo na água) e Renderer Mobile
+  (Vulkan) com sombras e ciclo dia/noite dinâmico.
+- **Máquina de estados hierárquica (HFSM)** para o jogador: chão
+  (parado/andar/correr) com sub-máquina, ar (pular/cair), nado e morte —
+  transições com entrada/saída limpas e pedidos que sobem a hierarquia.
+- **Otimização extrema:** malha low-poly com normais por face, colisor
+  trimesh estático (BVH do Jolt), sombra direcional com distância limitada,
+  budget de draw calls e build só para arm64.
+
+#### Adicionado
+
+- Ilha procedural determinística (512 m, biomas por altura/declive), praça
+  com o **Grande Relógio** (dar corda acelera o tempo até o meio-dia),
+  arbustos com frutas, beber água e renascimento.
+- HUD completo (barras, mochila, relógio, pausa, morte), menu com a
+  identidade JOGO (nome/slogan) e controles de toque (joystick dinâmico).
+- Save versionado com migração (`user://partida.json`) e autosave.
+- **Testes headless do motor** (HFSM, gerador, save, mundo) + workflow
+  `Godot` na CI que roda os testes e exporta o APK arm64 assinado.
+
 ### [1.4.0] - 2026-12-20
 
 #### Alterado
@@ -107,7 +133,9 @@ Sem mudanças no jogo.
 
 ## Como baixar
 
-1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)** — o arquivo `DeLheCorda-…-api24.apk`.
+1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)**:
+   - `DeLheCorda-Godot-…-api28.apk` — **motor novo (recomendado)**, requer Android 9+;
+   - `DeLheCorda-…-api24.apk` — build web legado, Android 7+.
 2. Ao abrir, o Android pede permissão para instalar apps **dessa fonte** (Arquivos ou Navegador): toque em **permitir** — a pergunta aparece uma vez.
-3. Toque em **Instalar**. Requer Android 7.0 ou mais recente.
+3. Toque em **Instalar**.
 4. Instala **por cima da versão anterior**, com seu progresso intacto. Para atualizar, baixe a versão nova e instale do mesmo jeito.

@@ -150,3 +150,8 @@ android/local.properties
 
 # artefato local do APK (baixado do branch apk)
 dist-apk/
+
+# Godot (cache do editor + artefatos)
+godot/.godot/
+godot/*.translation
+dist/
