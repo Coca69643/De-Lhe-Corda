@@ -20,6 +20,7 @@ permissions:
 env:
   GODOT_VERSAO: '4.8-stable'
   GODOT_BIN: Godot_v4.8-stable_linux.x86_64
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
   testes:
