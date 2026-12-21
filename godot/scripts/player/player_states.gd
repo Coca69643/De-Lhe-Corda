@@ -83,7 +83,7 @@ class EstadoAndar extends State:
 		pass
 
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = Vector3(p.intent.x, 0.0, p.intent.y) * VEL_ANDAR
+		p.alvo_vel = p.intent * VEL_ANDAR
 
 	func proximo(p: Object) -> String:
 		if p.pediu_pular:
@@ -97,7 +97,7 @@ class EstadoAndar extends State:
 
 class EstadoCorrer extends State:
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = Vector3(p.intent.x, 0.0, p.intent.y) * VEL_CORRER
+		p.alvo_vel = p.intent * VEL_CORRER
 
 	func proximo(p: Object) -> String:
 		if p.pediu_pular:
@@ -116,7 +116,7 @@ class EstadoPular extends State:
 		p.consumir_pulo()
 
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = Vector3(p.intent.x, 0.0, p.intent.y) * VEL_ANDAR * CONTROLE_AR
+		p.alvo_vel = p.intent * VEL_ANDAR * CONTROLE_AR
 
 	func proximo(p: Object) -> String:
 		if p.morto:
@@ -132,7 +132,7 @@ class EstadoPular extends State:
 
 class EstadoCair extends State:
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = Vector3(p.intent.x, 0.0, p.intent.y) * VEL_ANDAR * CONTROLE_AR
+		p.alvo_vel = p.intent * VEL_ANDAR * CONTROLE_AR
 
 	func proximo(p: Object) -> String:
 		if p.morto:
@@ -149,7 +149,7 @@ class EstadoNadar extends State:
 		p.ctrl_vertical = 0.0
 
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = Vector3(p.intent.x, 0.0, p.intent.y) * VEL_NADO
+		p.alvo_vel = p.intent * VEL_NADO
 		var subir := 1.0 if p.pediu_pular else 0.0
 		var descer := 1.0 if p.descer else 0.0
 		p.ctrl_vertical = subir - descer

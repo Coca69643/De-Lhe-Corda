@@ -44,7 +44,7 @@ func _testar_identidade() -> void:
 
 # ── HFSM ──────────────────────────────────────────────────────────
 class Mock extends RefCounted:
-	var intent := Vector2.ZERO
+	var intent := Vector3.ZERO
 	var alvo_vel := Vector3.ZERO
 	var pediu_pular := false
 	var sprint_ativo := false
@@ -76,7 +76,7 @@ func _testar_fsm() -> void:
 	m.passo(mock, 0.016)
 	_ok(m.current.sub.current.id == "parado", "sem input continua parado")
 
-	mock.intent = Vector2(0.6, 0.8)
+	mock.intent = Vector3(0.6, 0.0, 0.8)
 	m.passo(mock, 0.016)
 	_ok(m.current.sub.current.id == "andar", "andar com intent")
 

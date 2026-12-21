@@ -258,12 +258,15 @@ class _Hotbar extends Control:
 
 	func _gui_input(event: InputEvent) -> void:
 		var apertou := false
+		var pos := Vector2.ZERO
 		if event is InputEventMouseButton and event.pressed:
 			apertou = true
+			pos = (event as InputEventMouseButton).position
 		elif event is InputEventScreenTouch and event.pressed:
 			apertou = true
+			pos = (event as InputEventScreenTouch).position
 		if apertou and hud != null and hud.mundo != null:
-			var idx := int((event.position.x) / 70.0)
+			var idx := int(pos.x / 70.0)
 			if idx >= 0 and idx < 6:
 				hud.mundo.usar_item(idx)
 				hud.queue_redraw_barras()

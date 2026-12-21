@@ -19,7 +19,7 @@ const ACEL_ROTACAO := 10.0
 
 var stats := Stats.new()
 var maquina: StateMachine = null
-var intent := Vector2.ZERO
+var intent := Vector3.ZERO   # direção-alvo no espaço do mundo (y=0)
 var alvo_vel := Vector3.ZERO
 var pediu_pular := false
 var sprint_ativo := false
@@ -120,7 +120,8 @@ func _ler_input() -> void:
 	# relativo à câmera: frente da câmera vira -Z do mundo
 	var frente := _rig.frente_plano()
 	var lateral := _rig.lateral_plano()
-	intent = (lateral * i.x + frente * i.y)
+	intent = lateral * i.x + frente * i.y
+	intent.y = 0.0
 	if intent.length() > 1.0:
 		intent = intent.normalized()
 	sprint_ativo = Input.is_action_pressed("correr") or _touch_sprint
