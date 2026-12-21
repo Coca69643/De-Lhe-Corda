@@ -46,6 +46,7 @@ func _testar_identidade() -> void:
 class Mock extends RefCounted:
 	var intent := Vector3.ZERO
 	var alvo_vel := Vector3.ZERO
+	var ctrl_vertical := 0.0
 	var pediu_pular := false
 	var sprint_ativo := false
 	var descer := false
@@ -63,6 +64,9 @@ class Mock extends RefCounted:
 	func pular() -> void:
 		pulos += 1
 		velocity.y = 5.0
+
+	func consumir_pulo() -> bool:
+		return true
 
 
 func _testar_fsm() -> void:
