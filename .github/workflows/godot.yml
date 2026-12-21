@@ -180,10 +180,17 @@ jobs:
             echo "::error title=Export::$(tail -n 80 /tmp/export.log | tr '\n' '|')"
             exit 1
           fi
-          if grep -qE "ERROR|Parse Error" /tmp/export.log; then
+          # erro benigno de headless (EditorSettings) e adb ausente não contam
+          if grep -E "ERROR|Parse Error" /tmp/export.log \
+              | grep -vE "EditorSettings not instantiated|cannot connect to daemon" \
+              | grep -q .; then
             echo "::error title=Export::$(grep -E 'ERROR|Parse Error' /tmp/export.log | head -8 | tr '\n' '|')"
             exit 1
           fi
+          ls -la godot/dist
+          echo "::notice::apk::$(ls -la godot/dist 2>/dev/null | tr '\n' '|')"
+          test -s godot/dist/DeLheCorda-Godot-v2.0.0-api28.apk || {
+            echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
           ls -la dist/
 
       - name: Envia APK como artefato
