@@ -193,6 +193,21 @@ jobs:
             echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
           ls -la godot/dist/
 
+      - name: Verifica splash no APK
+        run: |
+          APK="$(ls godot/dist/*.apk)"
+          echo "── entradas de splash/ícone no APK:"
+          unzip -l "$APK" | grep -iE 'splash|icon' || true
+          unzip -l "$APK" | grep -q 'splash_icon.webp' || {
+            echo "::error title=Export::splash_icon.webp ausente do APK"; exit 1; }
+          PCK="$(unzip -l "$APK" | awk '/assets\/.*\.pck/{print $4; exit}')"
+          echo "── PCK: ${PCK:-nenhum}"
+          if [ -n "$PCK" ]; then
+            unzip -p "$APK" "$PCK" | strings | grep -m3 'assets/splash' \
+              && echo "boot splash presente no PCK ✓" \
+              || echo "::warning title=Export::boot splash não encontrado no PCK"
+          fi
+
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
         with:
