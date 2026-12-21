@@ -195,8 +195,8 @@ func _testar_mundo() -> void:
 	_ok(m.get_node_or_null("Agua") != null, "água presente")
 	_ok(m.jogador != null, "jogador presente")
 	_ok(m.hud != null, "HUD presente")
-	_ok(m.jogador.global_position.y > 1.0, "jogador nasce em terra firme")
-	var dist_vila = m.jogador.global_position.distance_to(
+	_ok(m.jogador.position.y > 1.0, "jogador nasce em terra firme")
+	var dist_vila = m.jogador.position.distance_to(
 		load("res://scripts/world/world_gen.gd").vila(12345))
 	_ok(dist_vila < 300.0, "vila na mesma ilha que o spawn")
 	# save do mundo roundtrip

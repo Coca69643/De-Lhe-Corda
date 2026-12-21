@@ -2,8 +2,8 @@ extends Node
 ## Autoload "Jogo" — identidade única (nome/slogan), versão e input map.
 ## Espelha o JOGO do build web (www/js/game/data.js): fonte única do nome.
 
-const VERSAO := "2.0.0"
-const JOGO := {"nome": "Dê-lhe Corda", "slogan": "Sobreviva. Dê corda ao tempo."}
+const VERSAO := Identidade.VERSAO
+const JOGO := Identidade.JOGO
 
 
 func _enter_tree() -> void:
@@ -11,7 +11,7 @@ func _enter_tree() -> void:
 
 
 func texto_versao() -> String:
-	return "V%s — Motor novo" % VERSAO
+	return Identidade.texto_versao()
 
 
 func _definir_input() -> void:

@@ -260,14 +260,16 @@ func morrer_reset(pos: Vector3) -> void:
 
 
 func serializar() -> Dictionary:
+	# position == global no jogo (Mundo na origem); evita erro fora da árvore
+	var pos := position
 	return {
-		"x": global_position.x, "y": global_position.y, "z": global_position.z,
+		"x": pos.x, "y": pos.y, "z": pos.z,
 		"yaw": _rig.yaw if _rig != null else yaw_inicial,
 	}
 
 
 func restaurar(d: Dictionary) -> void:
-	global_position = Vector3(float(d.get("x", 0.0)), float(d.get("y", 4.0)), float(d.get("z", 0.0)))
+	position = Vector3(float(d.get("x", 0.0)), float(d.get("y", 4.0)), float(d.get("z", 0.0)))
 	var y := float(d.get("yaw", 0.0))
 	if _rig != null:
 		_rig.yaw = y

@@ -160,10 +160,10 @@ func _montar_jogador(dados: Dictionary) -> void:
 	if p is Dictionary and (p as Dictionary).has("x"):
 		jogador.restaurar(p)
 	else:
-		jogador.global_position = spawn
+		jogador.position = spawn
 	# câmera olhando para a vila (aplicada no _ready do jogador)
 	var vpos := Gerador.vila(seed_v)
-	var dir := vpos - jogador.global_position
+	var dir := vpos - jogador.position
 	jogador.yaw_inicial = atan2(-dir.x, -dir.z) - PI
 	if dados.has("stats") and dados["stats"] is Dictionary:
 		jogador.stats.carregar(dados["stats"])

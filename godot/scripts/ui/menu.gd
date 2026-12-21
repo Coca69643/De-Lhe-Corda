@@ -21,7 +21,7 @@ func _ready() -> void:
 	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fundo)
 
-	var nome: String = Jogo.JOGO["nome"]
+	var nome: String = Identidade.JOGO["nome"]
 	var partes := nome.to_upper().split(" ")
 
 	var esquerda := VBoxContainer.new()
@@ -50,7 +50,7 @@ func _ready() -> void:
 	esquerda.add_child(l2)
 
 	var slogan := Label.new()
-	slogan.text = String(Jogo.JOGO["slogan"]).to_upper()
+	slogan.text = String(Identidade.JOGO["slogan"]).to_upper()
 	slogan.add_theme_font_size_override("font_size", 18)
 	slogan.add_theme_color_override("font_color", Tema.AREIA)
 	esquerda.add_child(slogan)
@@ -81,7 +81,7 @@ func _ready() -> void:
 	botoes.add_child(b3)
 
 	var versao := Label.new()
-	versao.text = Jogo.texto_versao()
+	versao.text = Identidade.texto_versao()
 	versao.add_theme_font_size_override("font_size", 14)
 	versao.add_theme_color_override("font_color", Color(0.6, 0.66, 0.7))
 	botoes.add_child(versao)
@@ -127,7 +127,7 @@ func _monte_sobre() -> void:
 	var corpo := Label.new()
 	corpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	corpo.custom_minimum_size = Vector2(500, 0)
-	corpo.text = "Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um relógio de bolso náufrago — o último que ainda anda.\n\nSobreviva à ilha: coma, beba, forge ferramentas e dê corda no Grande Relógio da praça para o meio-dia voltar.\n\n" + Jogo.texto_versao()
+	corpo.text = "Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um relógio de bolso náufrago — o último que ainda anda.\n\nSobreviva à ilha: coma, beba, forge ferramentas e dê corda no Grande Relógio da praça para o meio-dia voltar.\n\n" + Identidade.texto_versao()
 	v.add_child(corpo)
 
 	var fechar := Button.new()
