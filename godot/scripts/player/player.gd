@@ -102,10 +102,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("pular"):
 			_buffer_pulo = 0.14
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_rig.olhar(event.relative)
-	elif event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseMotion:
+		var mov := event as InputEventMouseMotion
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_rig.olhar(mov.relative)
+	elif event is InputEventMouseButton:
+		var botao := event as InputEventMouseButton
+		if botao.pressed:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("pular"):
 		_buffer_pulo = 0.14
 	elif event.is_action_pressed("pausa"):

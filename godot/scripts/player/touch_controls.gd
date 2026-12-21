@@ -51,16 +51,17 @@ func _input(event: InputEvent) -> void:
 		else:
 			_toque_fim(event.index)
 	elif event is InputEventScreenDrag:
-		if event.index == _stick_id:
-			var d := event.position - _stick_origem
+		var arrasto := event as InputEventScreenDrag
+		if arrasto.index == _stick_id:
+			var d := arrasto.position - _stick_origem
 			if d.length() > RAIO_STICK:
 				d = d.normalized() * RAIO_STICK
 			_stick_atual = _stick_origem + d
 			mover.emit((_stick_atual - _stick_origem) / RAIO_STICK)
 			queue_redraw()
-		elif event.index == _look_id:
-			olhar.emit(event.position - _look_ultima)
-			_look_ultima = event.position
+		elif arrasto.index == _look_id:
+			olhar.emit(arrasto.position - _look_ultima)
+			_look_ultima = arrasto.position
 
 
 func _toque_iniciou(idx: int, pos: Vector2) -> void:
@@ -108,7 +109,8 @@ func _draw() -> void:
 		draw_circle(_stick_origem, RAIO_STICK, Color(0.9, 0.85, 0.7, 0.35), false, 3.0)
 		draw_circle(_stick_atual, RAIO_KNOB, Color(0.77, 0.54, 0.23, 0.85))
 	for b in _botoes:
-		var ativo := b["id"] == "correr" and _sprint_on
+		var id := str(b["id"])
+		var ativo := id == "correr" and _sprint_on
 		var cor := Color(0.77, 0.54, 0.23, 0.85) if ativo else Color(0.12, 0.23, 0.3, 0.62)
 		draw_circle(b["c"], b["r"], cor)
 		draw_arc(b["c"], b["r"], 0.0, TAU, 40, Color(0.9, 0.85, 0.75, 0.75), 3.0)
