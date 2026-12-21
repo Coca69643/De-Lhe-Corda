@@ -163,8 +163,10 @@ jobs:
       - name: Importa e exporta APK
         run: |
           set -o pipefail
+          echo "::notice::preset-linhas::$(nl -ba godot/export_presets.cfg | sed -n '19,32p' | tr '\n' '|')"
           if ! $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log; then
             echo "::error title=Import APK::$(tail -n 60 /tmp/import.log | tr '\n' '|')"
+            echo "::error title=cfg::$(nl -ba godot/export_presets.cfg | sed -n '1,40p' | tr '\n' '|')"
             exit 1
           fi
           mkdir -p godot/dist
