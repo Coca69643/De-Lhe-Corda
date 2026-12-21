@@ -191,13 +191,13 @@ jobs:
           echo "::notice::apk::$(ls -la godot/dist 2>/dev/null | tr '\n' '|')"
           test -s godot/dist/DeLheCorda-Godot-v2.0.0-api28.apk || {
             echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
-          ls -la dist/
+          ls -la godot/dist/
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
         with:
           name: apk-godot
-          path: dist/*.apk
+          path: godot/dist/*.apk
           if-no-files-found: error
 
       - name: Anexa APK à release (tags v*)
@@ -206,7 +206,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for i in 1 2 3 4 5 6; do
-            gh release upload "${GITHUB_REF_NAME}" dist/*.apk --clobber && break
+            gh release upload "${GITHUB_REF_NAME}" godot/dist/*.apk --clobber && break
             echo "release ainda não existe (ou conflito) — tentativa $i"
             sleep 15
           done
