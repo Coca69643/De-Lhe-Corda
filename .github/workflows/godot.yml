@@ -1,6 +1,8 @@
 # ═══════════════════════════════════════════════════════
 # GODOT — lint, testes headless e APK (motor novo v2.0.0)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
+# Em falha, o passo emite ::error com o rabo do log (anotação legível
+# via API — os logs cheios ficam só na UI do GitHub).
 # ═══════════════════════════════════════════════════════
 name: Godot
 
@@ -28,38 +30,68 @@ jobs:
 
       - name: Godot 4.8 (Linux headless)
         run: |
-          curl -sL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_BIN}.zip"
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_BIN}.zip" \
+            || { echo "::error title=Download Godot::falhou baixar o binário"; exit 1; }
           unzip -q /tmp/godot.zip -d /tmp/godot
           echo "/tmp/godot" >> "$GITHUB_PATH"
 
       - name: Sintaxe GDScript (gdtoolkit)
         run: |
           pip install --quiet gdtoolkit
-          find godot -name '*.gd' -print0 | xargs -0 gdparse
+          if ! find godot -name '*.gd' -print0 | xargs -0 gdparse > /tmp/gdparse.log 2>&1; then
+            echo "::error title=gdparse::$(tr '\n' '|' < /tmp/gdparse.log)"
+            exit 1
+          fi
           echo "gdparse ✓ ($(find godot -name '*.gd' | wc -l) arquivos)"
 
       - name: Importa recursos
-        run: $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log
-             ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/import.log
+        run: |
+          set -o pipefail
+          if ! $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log; then
+            echo "::error title=Import::$(tail -n 60 /tmp/import.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/import.log; then
+            echo "::error title=Import::erros no log: $(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/import.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
 
       - name: Testes headless (FSM, ilha, save, mundo)
         run: |
           set -o pipefail
-          $GODOT_BIN --headless --path godot --script res://tests/run_tests.gd 2>&1 | tee /tmp/testes.log
-          ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/testes.log
+          if ! $GODOT_BIN --headless --path godot --script res://tests/run_tests.gd 2>&1 | tee /tmp/testes.log; then
+            echo "::error title=Testes::$(tail -n 80 /tmp/testes.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/testes.log; then
+            echo "::error title=Testes::erros no log: $(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/testes.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
 
       - name: Smoke — menu principal
         run: |
           set -o pipefail
-          $GODOT_BIN --headless --path godot --quit-after 60 2>&1 | tee /tmp/menu.log
-          ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/menu.log
+          if ! $GODOT_BIN --headless --path godot --quit-after 60 2>&1 | tee /tmp/menu.log; then
+            echo "::error title=Smoke menu::$(tail -n 60 /tmp/menu.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/menu.log; then
+            echo "::error title=Smoke menu::$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/menu.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
 
       - name: Smoke — mundo completo (240 frames)
         run: |
           set -o pipefail
-          DELHE_SMOKE=mundo $GODOT_BIN --headless --path godot --quit-after 240 2>&1 | tee /tmp/mundo.log
-          ! grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/mundo.log
+          if ! DELHE_SMOKE=mundo $GODOT_BIN --headless --path godot --quit-after 240 2>&1 | tee /tmp/mundo.log; then
+            echo "::error title=Smoke mundo::$(tail -n 80 /tmp/mundo.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/mundo.log; then
+            echo "::error title=Smoke mundo::$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/mundo.log | head -8 | tr '\n' '|')"
+            exit 1
+          fi
 
   apk:
     needs: testes
@@ -77,15 +109,15 @@ jobs:
 
       - name: Godot 4.8 (Linux)
         run: |
-          curl -sL -o /tmp/godot.zip \
+          curl -fsSL -o /tmp/godot.zip \
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_BIN}.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
           echo "/tmp/godot" >> "$GITHUB_PATH"
 
       - name: Templates de export
         run: |
-          curl -sL -o /tmp/tpz \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_VERSAO}_export_templates.tpz"
+          curl -fsSL -o /tmp/tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/Godot_${GODOT_VERSAO}_export_templates.tpz"
           mkdir -p /tmp/tpzdir "$HOME/.local/share/godot/export_templates/4.8.stable"
           unzip -q /tmp/tpz -d /tmp/tpzdir
           cp -r /tmp/tpzdir/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
@@ -126,12 +158,20 @@ jobs:
       - name: Importa e exporta APK
         run: |
           set -o pipefail
-          $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log
-          ! grep -qE "SCRIPT ERROR|Parse Error" /tmp/import.log
+          if ! $GODOT_BIN --headless --path godot --import 2>&1 | tee /tmp/import.log; then
+            echo "::error title=Import APK::$(tail -n 60 /tmp/import.log | tr '\n' '|')"
+            exit 1
+          fi
           mkdir -p dist
-          $GODOT_BIN --headless --path godot --export-release "Android" \
-            "dist/DeLheCorda-Godot-v2.0.0-api28.apk" 2>&1 | tee /tmp/export.log
-          ! grep -qE "ERROR|Parse Error" /tmp/export.log
+          if ! $GODOT_BIN --headless --path godot --export-release "Android" \
+              "dist/DeLheCorda-Godot-v2.0.0-api28.apk" 2>&1 | tee /tmp/export.log; then
+            echo "::error title=Export::$(tail -n 80 /tmp/export.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "ERROR|Parse Error" /tmp/export.log; then
+            echo "::error title=Export::$(grep -E 'ERROR|Parse Error' /tmp/export.log | head -8 | tr '\n' '|')"
+            exit 1
+          fi
           ls -la dist/
 
       - name: Envia APK como artefato
