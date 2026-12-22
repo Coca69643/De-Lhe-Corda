@@ -194,6 +194,13 @@ func _process(_dt: float) -> void:
 	queue_redraw_barras()
 
 
+## Rect global da hotbar — os controles de toque ignoram toques dentro dele.
+func hotbar_rect() -> Rect2:
+	if _hotbar == null:
+		return Rect2()
+	return _hotbar.get_global_rect()
+
+
 func queue_redraw_barras() -> void:
 	if _barras != null:
 		_barras.queue_redraw()
@@ -235,10 +242,13 @@ class _Barras extends Control:
 
 class _Hotbar extends Control:
 	var hud: Hud = null
+	var _ult_toque_ms := -1000000
+	var _ult_toque_idx := -1
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		position = Vector2(14, -92)
+		# embaixo, no centro — ancorado na base da tela
+		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		position = Vector2(-215, -92)
 		size = Vector2(430, 80)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -259,14 +269,24 @@ class _Hotbar extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		var apertou := false
 		var pos := Vector2.ZERO
-		if event is InputEventMouseButton and event.pressed:
+		if event is InputEventMouseButton and event.pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			apertou = true
 			pos = (event as InputEventMouseButton).position
 		elif event is InputEventScreenTouch and event.pressed:
 			apertou = true
 			pos = (event as InputEventScreenTouch).position
-		if apertou and hud != null and hud.mundo != null:
-			var idx := int(pos.x / 70.0)
+		if not apertou:
+			return
+		# com emulate_mouse_from_touch o mesmo toque chega duas vezes
+		# (toque cru + mouse emulado) — só o primeiro vale
+		var idx := int(pos.x / 70.0)
+		var agora := Time.get_ticks_msec()
+		if idx == _ult_toque_idx and agora - _ult_toque_ms < 200:
+			return
+		_ult_toque_ms = agora
+		_ult_toque_idx = idx
+		if hud != null and hud.mundo != null:
 			if idx >= 0 and idx < 6:
 				hud.mundo.usar_item(idx)
 				hud.queue_redraw_barras()

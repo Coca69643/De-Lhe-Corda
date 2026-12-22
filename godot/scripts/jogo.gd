@@ -1,6 +1,6 @@
 extends Node
 ## Autoload "Jogo" — identidade única (nome/slogan), versão e input map.
-## Espelha o JOGO do build web (www/js/game/data.js): fonte única do nome.
+## Fonte única do nome do jogo (ver Identidade).
 
 const VERSAO := Identidade.VERSAO
 const JOGO := Identidade.JOGO

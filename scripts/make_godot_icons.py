@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Gera os ícones do projeto Godot a partir da arte do jogo.
+"""Gera os ícones do projeto Godot com o relógio da identidade v1.4.0.
 
-A arte (`godot/assets/arte.png`) é a imagem de divulgação "Dê-lhe Corda":
-o relógio de bolso náufrago dentro do anel, com o logotipo embaixo. O
-ícone recorta a arte (sem a faixa cinza de rodapé) e a apoia sobre um
-fundo quase preto, igual às bordas da própria arte.
+Fonte: `godot/assets/icone_relogio_simbolo.png` — o relógio de bolso (anel +
+ponteiros) recortado da identidade de 2026-12-20. A arte do pato fica só na
+splash; o ícone do app é sempre o relógio.
+
+  icon-192.png      launcher legado 192x192 (relógio sobre petróleo #1F3A4D)
+  icon-432-fg.png   primeiro plano do adaptivo 432x432 (marca na área segura)
+  icon-432-bg.png   fundo do adaptivo 432x432 (petróleo liso)
+  icon-432-mono.png silhueta monocromática (temas do Android)
 
 Uso: pip install pillow && python3 scripts/make_godot_icons.py
 """
@@ -14,42 +18,42 @@ from PIL import Image
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 GODOT = RAIZ / "godot"
-ARTE = GODOT / "assets" / "arte.png"
+SIMBOLO = GODOT / "assets" / "icone_relogio_simbolo.png"
 
-FUNDO = (10, 10, 12, 255)          # quase preto, igual às bordas da arte
-RECORTE = (106, 0, 1372, 1266)     # arte menos a faixa cinza (1266²)
-TEOR = 264                         # marca preenchendo a área segura do adaptivo
+PETROLEO = (31, 58, 77, 255)          # #1F3A4D
+MARCA_192 = 152                      # diâmetro do relógio no launcher legado
+MARCA_432 = 204                      # diâmetro do relógio na área segura do adaptivo
 
 
-def marca() -> Image.Image:
-    """Arte recortada em quadrado (a marca do jogo)."""
-    arte = Image.open(ARTE).convert("RGBA")
-    return arte.crop(RECORTE)
+def marca(tam: int) -> Image.Image:
+    """Símbolo do relógio com o conteúdo (bbox) ajustado para `tam` pixels."""
+    simb = Image.open(SIMBOLO).convert("RGBA")
+    caixa = simb.getbbox()
+    simb = simb.crop(caixa)
+    return simb.resize((tam, tam), Image.LANCZOS)
 
 
 def main() -> None:
-    m = marca()
+    # launcher legado: relógio sobre petróleo
+    base = Image.new("RGBA", (192, 192), PETROLEO)
+    m = marca(MARCA_192)
+    base.alpha_composite(m, ((192 - MARCA_192) // 2, (192 - MARCA_192) // 2))
+    base.save(GODOT / "icon-192.png")
 
-    # launcher quadrado (legado)
-    m.resize((192, 192), Image.LANCZOS).save(GODOT / "icon-192.png")
+    # adaptivo: primeiro plano (marca transparente) + fundo liso
+    fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+    m = marca(MARCA_432)
+    fg.alpha_composite(m, ((432 - MARCA_432) // 2, (432 - MARCA_432) // 2))
+    fg.save(GODOT / "icon-432-fg.png")
+    Image.new("RGBA", (432, 432), PETROLEO).save(GODOT / "icon-432-bg.png")
 
-    # fundo do adaptivo
-    Image.new("RGBA", (432, 432), FUNDO).save(GODOT / "icon-432-bg.png")
-
-    # primeiro plano: marca centralizada na área segura
-    fg = m.resize((TEOR, TEOR), Image.LANCZOS)
-    tela = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-    tela.paste(fg, ((432 - TEOR) // 2, (432 - TEOR) // 2), fg)
-    tela.save(GODOT / "icon-432-fg.png")
-
-    # monocromático: silhueta branca da marca (para os temas do sistema)
-    mascara = m.convert("L").resize((TEOR, TEOR), Image.LANCZOS)
-    mascara = mascara.point(lambda v: 255 if v > 60 else 0)
+    # monocromático: silhueta branca da marca
+    alfa = marca(MARCA_432).split()[3].point(lambda v: 255 if v > 40 else 0)
     mono = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-    mono.paste(Image.new("RGBA", (TEOR, TEOR), (255, 255, 255, 255)),
-               ((432 - TEOR) // 2, (432 - TEOR) // 2), mascara)
+    mono.paste(Image.new("RGBA", (MARCA_432, MARCA_432), (255, 255, 255, 255)),
+               ((432 - MARCA_432) // 2, (432 - MARCA_432) // 2), alfa)
     mono.save(GODOT / "icon-432-mono.png")
-    print("ícones do Godot gerados ✓")
+    print("ícones do Godot gerados ✓ (relógio v1.4.0)")
 
 
 if __name__ == "__main__":

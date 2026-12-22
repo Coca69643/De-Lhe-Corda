@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 SENHA="pato1934"
 ORIGEM="signing/release.p12"
-DESTINO="android/app/release.jks"
+DESTINO="signing/release.jks"
 
 if [ ! -f "$ORIGEM" ]; then
   echo "✗ $ORIGEM não encontrado — rode: python3 scripts/make_keystore.py" >&2

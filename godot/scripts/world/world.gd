@@ -179,6 +179,9 @@ func _montar_hud() -> void:
 	hud = Hud.criar(jogador, self)
 	add_child(hud)
 	notificar.connect(hud.notificar)
+	# a hotbar consome o toque antes do joystick (senão arrastar nela move o jogador)
+	if jogador != null and jogador._touch != null:
+		jogador._touch.hud = hud
 
 
 ## Texto do prompt contextual ("" quando nada por perto).
