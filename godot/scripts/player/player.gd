@@ -194,7 +194,15 @@ func _mover(dt: float) -> void:
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
 		var rb := col.get_collider() as RigidBody3D
-		if rb != null and absf(antes_vel.y) + Vector2(antes_vel.x, antes_vel.z).length() > 2.0:
+		if rb != null and rb.freeze:
+			# só um empurrão de lado solta a pedra (pisar em cima não)
+			var n := col.get_normal()
+			if absf(n.y) < 0.7 and Vector2(antes_vel.x, antes_vel.z).dot(-Vector2(n.x, n.z)) > 1.0:
+				# parada ela fica meio assentada; sobe até o raio antes de soltar
+				rb.position.y += maxf(float(rb.get_meta("raio", 0.0)) - float(rb.get_meta("assento", 0.0)), 0.0)
+				rb.freeze = false
+		if rb != null and not rb.freeze \
+				and absf(antes_vel.y) + Vector2(antes_vel.x, antes_vel.z).length() > 2.0:
 			var impulso := -col.get_normal() * 2.2 + Vector3.UP * 0.6
 			rb.apply_impulse(impulso * rb.mass * 0.15, col.get_position() - rb.global_position)
 

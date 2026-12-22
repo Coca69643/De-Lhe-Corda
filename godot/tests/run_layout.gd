@@ -86,6 +86,15 @@ func _teste(tam: Vector2i) -> void:
 	_ok(absf((hr.position.x + hr.size.x * 0.5) - tela.x * 0.5) <= 1.0,
 			"hotbar centralizado na base")
 
+	# relógio das horas não pode cobrir o botão de pausa
+	var rel: Rect2 = main.mundo.hud._relogio_lbl.get_global_rect()
+	for bt in touch._botoes:
+		if bt["id"] == "pausar":
+			var raio: float = bt["r"]
+			var pausa := Rect2(touch.global_position + bt["c"] - Vector2(raio, raio),
+					Vector2(raio, raio) * 2.0)
+			_ok(not rel.intersects(pausa), "relógio das horas fora do botão de pausa")
+
 	# toque na hotbar não pode mover o joystick
 	var movidas: Array = []
 	touch.mover.connect(func(v: Vector2) -> void: movidas.append(v))

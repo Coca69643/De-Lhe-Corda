@@ -8,7 +8,17 @@ var falhas := 0
 var total := 0
 
 
-func _init() -> void:
+var _rodou := false
+
+
+func _process(_dt: float) -> bool:
+	if not _rodou:
+		_rodou = true
+		_rodar()
+	return false
+
+
+func _rodar() -> void:
 	print("— testes do motor Godot —")
 	_testar_identidade()
 	_testar_fsm()
@@ -16,6 +26,8 @@ func _init() -> void:
 	_testar_stats()
 	_testar_save()
 	_testar_mundo()
+	_testar_terreno()
+	await _testar_fisica()
 	if falhas == 0:
 		print("RESULTADO: todos os testes passaram ✓ (%d verificações)" % total)
 	else:
@@ -39,7 +51,7 @@ func _testar_identidade() -> void:
 	var jogo: Dictionary = const_map.get("JOGO", {})
 	_ok(jogo.get("nome", "") == "Dê-lhe Corda", "JOGO.nome é 'Dê-lhe Corda'")
 	_ok(jogo.get("slogan", "") == "Sobreviva. Dê corda ao tempo.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.0.2", "VERSAO = 2.0.2")
+	_ok(const_map.get("VERSAO", "") == "2.0.3", "VERSAO = 2.0.3")
 	_ok(ProjectSettings.get_setting("application/config/name") == "Dê-lhe Corda",
 			"project.godot nome é 'Dê-lhe Corda'")
 	_ok(ProjectSettings.get_setting("application/config/description")
@@ -216,3 +228,116 @@ func _testar_mundo() -> void:
 	_ok(int(volta.get("seed", 0)) == 12345, "seed do mundo roundtrip")
 	load("res://scripts/partida.gd").apagar()
 	m.free()
+
+
+# ── chão ──────────────────────────────────────────────────────────
+func _testar_terreno() -> void:
+	var t = load("res://scripts/world/terrain.gd").criar(12345)
+	var arr: Array = (t.get_node("Malha").mesh as ArrayMesh).surface_get_arrays(0)
+	var normais: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var para_baixo := 0
+	for n in normais:
+		if n.y <= 0.0:
+			para_baixo += 1
+	_ok(normais.size() > 0 and para_baixo == 0, "normais do terreno apontam para cima")
+	t.free()
+
+	var g = load("res://scripts/world/world_gen.gd")
+	for seed_v in [12345, 54321, 99999]:
+		var v: Vector3 = g.vila(seed_v)
+		var plano := true
+		for dx in range(-15, 16, 3):
+			for dz in range(-12, 13, 3):
+				if absf(g.altura_malha(seed_v, v.x + dx, v.z + dz) - v.y) > 0.01:
+					plano = false
+		_ok(plano, "chão plano sob a praça (seed %d)" % seed_v)
+
+
+func _quadros(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _testar_fisica() -> void:
+	var mundo_sm = load("res://scripts/world/world.gd")
+	var g = load("res://scripts/world/world_gen.gd")
+	var props = load("res://scripts/world/props.gd")
+	load("res://scripts/partida.gd").apagar()
+
+	var m = mundo_sm.criar(12345, {})
+	root.add_child(m)
+	var pedras: Array = m._pedras.duplicate()
+	var antes: Array = pedras.map(func(p): return p.position)
+	await _quadros(180)
+	var j = m.jogador
+	_ok(j.is_on_floor(), "após 180 quadros o jogador está no chão")
+	var h: float = g.altura_malha(12345, j.position.x, j.position.z)
+	_ok(j.position.y > h and j.position.y < h + 1.2, "jogador apoiado na superfície")
+	var paradas := pedras.size() > 0
+	for i in pedras.size():
+		if not pedras[i].freeze or pedras[i].position.distance_to(antes[i]) > 0.01:
+			paradas = false
+	_ok(paradas, "pedras ficam paradas (%d)" % pedras.size())
+
+	# um raio de cima acha o chão onde a malha é desenhada
+	var espaco: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
+	var corpo = m.get_node("Terreno/Corpo")
+	var acertos := 0
+	for ponto in [Vector2(-150, 10), Vector2(-60, -90), Vector2(3.3, 5.1), Vector2(40, 120), Vector2(130, -40)]:
+		var yc: float = g.altura_malha(12345, ponto.x, ponto.y)
+		var raio := PhysicsRayQueryParameters3D.create(
+				Vector3(ponto.x, 200.0, ponto.y), Vector3(ponto.x, -100.0, ponto.y), 1)
+		# ignora árvores e arbustos no caminho
+		var fora: Array[RID] = []
+		var bateu: Dictionary = espaco.intersect_ray(raio)
+		while not bateu.is_empty() and bateu["collider"] != corpo:
+			fora.append(bateu["rid"])
+			raio.exclude = fora
+			bateu = espaco.intersect_ray(raio)
+		if not bateu.is_empty() and absf(bateu["position"].y - yc) < 0.05 and bateu["normal"].y > 0.0:
+			acertos += 1
+	_ok(acertos == 5, "terreno colide por cima, na altura da malha (%d/5)" % acertos)
+
+	# atravessou o chão em jogo → volta
+	j.position.y = h - 4.0
+	await _quadros(120)
+	_ok(j.position.y > h and j.is_on_floor(), "jogador abaixo do terreno volta em jogo")
+
+	# empurrar solta a pedra (na praça plana e vazia)
+	var v: Vector3 = g.vila(12345)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var x := v.x + 8.0
+	var z := v.z - 4.0
+	var pedra = props.pedra(Vector3(x, v.y + 0.1, z), rng)
+	pedra.position.y += float(pedra.get_meta("assento"))
+	m.add_child(pedra)
+	m._pedras.append(pedra)
+	j.position = Vector3(x, v.y + 0.8, z + 3.0)
+	j.velocity = Vector3.ZERO
+	j._rig.yaw = 0.0            # frente = -Z, direto para a pedra
+	await _quadros(30)
+	_ok(pedra.freeze, "pedra parada antes do empurrão")
+	j._touch_dir = Vector2(0.0, -1.0)
+	await _quadros(90)
+	j._touch_dir = Vector2.ZERO
+	_ok(not pedra.freeze and pedra.position.z < z - 0.05, "empurrar solta e move a pedra")
+
+	# pedra solta abaixo do terreno volta à superfície
+	pedra.sleeping = false
+	pedra.position.y = v.y - 5.0
+	await _quadros(60)
+	_ok(pedra.position.y > g.altura_malha(12345, pedra.position.x, pedra.position.z),
+			"pedra abaixo do terreno volta à superfície")
+	m.free()
+
+	# save antigo com o jogador enterrado
+	var sp: Vector3 = g.spawn(12345)
+	var chao: float = g.altura_malha(12345, sp.x, sp.z)
+	var m2 = mundo_sm.criar(12345, {"player": {"x": sp.x, "y": chao - 6.0, "z": sp.z, "yaw": 0.0}})
+	_ok(is_equal_approx(m2.jogador.position.y, chao + 0.7), "save enterrado volta à superfície (+0.7)")
+	root.add_child(m2)
+	await _quadros(150)
+	_ok(m2.jogador.is_on_floor(), "jogador do save enterrado fica no chão")
+	m2.free()
+	load("res://scripts/partida.gd").apagar()

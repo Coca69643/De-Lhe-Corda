@@ -61,9 +61,10 @@ static func criar(seed_v: int) -> Terreno:
 			var ruido := rng.randf()
 			var cor := cor_bioma(hm, decl, ruido)
 
-			# dois triângulos por célula (antihorário visto de cima)
-			_tri(st, v00, v01, v11, cor)
-			_tri(st, v00, v11, v10, cor)
+			# dois triângulos por célula, em sentido horário visto de cima
+			# (no Godot essa é a face da frente: desenha e colide por cima)
+			_tri(st, v00, v11, v01, cor)
+			_tri(st, v00, v10, v11, cor)
 
 	st.generate_normals()
 	var malha := st.commit()
@@ -73,6 +74,7 @@ static func criar(seed_v: int) -> Terreno:
 	mesh.mesh = malha
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true   # cor_bioma() é sRGB; sem isto o chão desbota
 	mat.roughness = 0.96
 	mat.metallic = 0.0
 	mesh.material_override = mat
@@ -81,7 +83,13 @@ static func criar(seed_v: int) -> Terreno:
 	var col := CollisionShape3D.new()
 	col.shape = malha.create_trimesh_shape()
 	col.name = "Colisor"
-	t.add_child(col)
+	# o colisor só existe para a física se for filho de um corpo
+	var corpo := StaticBody3D.new()
+	corpo.name = "Corpo"
+	corpo.collision_layer = Props.CAMADA_MUNDO
+	corpo.collision_mask = 0
+	corpo.add_child(col)
+	t.add_child(corpo)
 	return t
 
 

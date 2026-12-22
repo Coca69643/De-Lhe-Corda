@@ -23,12 +23,17 @@ static func pedra(pos: Vector3, rng: RandomNumberGenerator) -> RigidBody3D:
 	r.collision_mask = CAMADA_MUNDO | CAMADA_JOGADOR | CAMADA_RIGIDO
 	r.mass = rng.randf_range(30.0, 110.0)
 	r.continuous_cd = true
+	# parada até ser empurrada (senão rola ladeira abaixo até o mar)
+	r.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	r.freeze = true
 	var esc := rng.randf_range(0.5, 1.6)
 	var forma := CollisionShape3D.new()
 	var esfera := SphereShape3D.new()
 	esfera.radius = 0.75 * esc
 	forma.shape = esfera
 	r.add_child(forma)
+	r.set_meta("raio", esfera.radius)
+	r.set_meta("assento", 0.3 * esc)   # centro acima do chão enquanto parada
 
 	var mesh := MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -42,7 +47,7 @@ static func pedra(pos: Vector3, rng: RandomNumberGenerator) -> RigidBody3D:
 	mesh.scale = Vector3(1.0, rng.randf_range(0.6, 0.85), 1.0)
 	r.add_child(mesh)
 	r.position = pos
-	r.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
+	r.rotation.y = rng.randf() * TAU
 	return r
 
 

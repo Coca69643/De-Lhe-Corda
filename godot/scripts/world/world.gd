@@ -24,6 +24,7 @@ var _arbusto_alvo: Node3D = null
 var _arbustos: Dictionary = {}        # Area3D → resta (frutas)
 var _tempo_autosave := 0.0
 var _ponteiros: Node3D = null
+var _pedras: Array[RigidBody3D] = []
 var _velocidade_dia := VELOCIDADE_NORMAL
 
 
@@ -98,10 +99,11 @@ func _montar_props() -> void:
 	pmat.roughness = 0.95
 	pm.material_override = pmat
 	praca.add_child(pm)
-	praca.position = vpos + Vector3(0, -0.35, 0)
+	# topo 10 cm acima do chão plano: dá para subir andando
+	praca.position = vpos + Vector3(0, -0.5, 0)
 	add_child(praca)
 
-	var relogio := Props.relogio_de_praca(vpos + Vector3(0, 0.0, 0))
+	var relogio := Props.relogio_de_praca(vpos + Vector3(0, 0.1, 0))
 	add_child(relogio)
 	_ponteiros = relogio.get_meta("ponteiros")
 	var area_r: Area3D = null
@@ -120,25 +122,28 @@ func _montar_props() -> void:
 		var raio := sqrt(rng.randf()) * (Gerador.RAIO - 24.0)
 		var x := cos(a) * raio
 		var z := sin(a) * raio
-		var h := Gerador.altura(seed_v, x, z)
+		var h := Gerador.altura_malha(seed_v, x, z)
 		var decl := Gerador.declive(seed_v, x, z)
-		if h > 1.4 and h < 24.0 and decl < 0.55:
+		if h > 1.4 and h < 24.0 and decl < 0.55 and not _na_praca(x, z):
 			add_child(Props.arvore(Vector3(x, h - 0.15, z), rng))
 	for i in 70:
 		var a2 := rng.randf() * TAU
 		var raio2 := sqrt(rng.randf()) * (Gerador.RAIO - 12.0)
 		var x2 := cos(a2) * raio2
 		var z2 := sin(a2) * raio2
-		var h2 := Gerador.altura(seed_v, x2, z2)
-		if h2 > 0.4:
-			add_child(Props.pedra(Vector3(x2, h2 + 0.4, z2), rng))
+		var h2 := Gerador.altura_malha(seed_v, x2, z2)
+		if h2 > 0.4 and not _na_praca(x2, z2):
+			var pedra := Props.pedra(Vector3(x2, h2, z2), rng)
+			pedra.position.y += float(pedra.get_meta("assento"))
+			add_child(pedra)
+			_pedras.append(pedra)
 	for i in 26:
 		var a3 := rng.randf() * TAU
 		var raio3 := sqrt(rng.randf()) * (Gerador.RAIO - 40.0)
 		var x3 := cos(a3) * raio3
 		var z3 := sin(a3) * raio3
-		var h3 := Gerador.altura(seed_v, x3, z3)
-		if h3 > 1.4 and h3 < 14.0:
+		var h3 := Gerador.altura_malha(seed_v, x3, z3)
+		if h3 > 1.4 and h3 < 14.0 and not _na_praca(x3, z3):
 			var arbusto := Props.arbusto(Vector3(x3, h3, z3), rng)
 			add_child(arbusto)
 			var area: Area3D = null
@@ -151,6 +156,28 @@ func _montar_props() -> void:
 				area.body_exited.connect(_saiu_arbusto.bind(area))
 
 
+func _na_praca(x: float, z: float) -> bool:
+	var v := Gerador.vila(seed_v)
+	return absf(x - v.x) < 18.0 and absf(z - v.z) < 15.0
+
+
+## Quem atravessou o chão (ou um save antigo enterrado) volta à superfície.
+func _proteger_do_chao() -> void:
+	var p := jogador.position
+	var h := Gerador.altura_malha(seed_v, p.x, p.z)
+	if p.y < h:
+		jogador.position.y = h + 0.7
+		jogador.velocity.y = 0.0
+	for pedra in _pedras:
+		if pedra.freeze or pedra.sleeping:
+			continue
+		var q := pedra.position
+		var hq := Gerador.altura_malha(seed_v, q.x, q.z)
+		if q.y < hq:
+			pedra.position.y = hq + float(pedra.get_meta("raio"))
+			pedra.linear_velocity.y = 0.0
+
+
 func _montar_jogador(dados: Dictionary) -> void:
 	spawn = Gerador.spawn(seed_v)
 	jogador = Player.new()
@@ -159,6 +186,10 @@ func _montar_jogador(dados: Dictionary) -> void:
 	var p = dados.get("player", {})
 	if p is Dictionary and (p as Dictionary).has("x"):
 		jogador.restaurar(p)
+		# em pé, o centro fica a ≥ 0.55 do chão; menos que 0.4 é enterrado
+		var chao := Gerador.altura_malha(seed_v, jogador.position.x, jogador.position.z)
+		if jogador.position.y < chao + 0.4:
+			jogador.position.y = chao + 0.7
 	else:
 		jogador.position = spawn
 	# câmera olhando para a vila (aplicada no _ready do jogador)
@@ -270,6 +301,7 @@ func renascer() -> void:
 
 # ── ciclo ─────────────────────────────────────────────────────────
 func _physics_process(dt: float) -> void:
+	_proteger_do_chao()
 	if hud != null:
 		hud.definir_hora(hora)
 	var antes := hora
