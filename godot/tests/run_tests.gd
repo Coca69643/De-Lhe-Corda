@@ -272,6 +272,19 @@ func _testar_fisica() -> void:
 	var j = m.jogador
 	_ok(j.is_on_floor(), "após 180 quadros o jogador está no chão")
 	var h: float = g.altura_malha(12345, j.position.x, j.position.z)
+	var no_piso := 0
+	for i in 20:
+		await physics_frame
+		no_piso += int(j.is_on_floor())
+		if i % 4 == 0:
+			var cols: Array = []
+			for k in j.get_slide_collision_count():
+				var c = j.get_slide_collision(k)
+				cols.append([c.get_collider().name, c.get_normal(), c.get_depth()])
+			print("DIAG pos=%s dy=%.3f vel=%s piso=%s estado=%s agua=%s cols=%s acoes=%s" % [
+				j.position, j.position.y - h, j.velocity, j.is_on_floor(), j.estado_atual(),
+				j.no_agua, cols, InputMap.has_action("pular")])
+	print("DIAG no_piso=%d/20" % no_piso)
 	_ok(j.position.y > h and j.position.y < h + 1.2, "jogador apoiado na superfície")
 	var paradas := pedras.size() > 0
 	for i in pedras.size():
