@@ -39,7 +39,7 @@ func _testar_identidade() -> void:
 	var jogo: Dictionary = const_map.get("JOGO", {})
 	_ok(jogo.get("nome", "") == "Dê-lhe Corda", "JOGO.nome é 'Dê-lhe Corda'")
 	_ok(jogo.get("slogan", "") == "Sobreviva. Dê corda ao tempo.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.0.0", "VERSAO = 2.0.0")
+	_ok(const_map.get("VERSAO", "") == "2.0.1", "VERSAO = 2.0.1")
 
 
 # ── HFSM ──────────────────────────────────────────────────────────

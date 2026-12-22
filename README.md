@@ -11,6 +11,19 @@ meio-dia voltar. Grátis e sem anúncios.
 
 ## Changelog
 
+### [2.0.1] - 2026-12-22
+
+#### Alterado
+
+- **Splash screen com a arte do jogo** — a imagem de divulgação (o relógio
+  de bolso dentro do anel) virou o boot splash do Godot e o ícone da tela
+  de lançamento do Android 12+, sobre fundo quase preto.
+- **Ícone do launcher novo** — derivado da mesma arte, com camada
+  monocromática para os temas do Android.
+- **Nome do artefato** — o APK passou a se chamar
+  `De-Lhe-Corda-Godot-…` (antes `DeLheCorda-Godot-…`). O nome do app
+  continua **Dê-lhe Corda**.
+
 ### [2.0.0] - 2026-12-21
 
 #### Alterado
@@ -134,7 +147,7 @@ Sem mudanças no jogo.
 ## Como baixar
 
 1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)**:
-   - `DeLheCorda-Godot-…-api28.apk` — **motor novo (recomendado)**, requer Android 9+;
+   - `De-Lhe-Corda-Godot-…-api28.apk` — **motor novo (recomendado)**, requer Android 9+;
    - `DeLheCorda-…-api24.apk` — build web legado, Android 7+.
 2. Ao abrir, o Android pede permissão para instalar apps **dessa fonte** (Arquivos ou Navegador): toque em **permitir** — a pergunta aparece uma vez.
 3. Toque em **Instalar**.
