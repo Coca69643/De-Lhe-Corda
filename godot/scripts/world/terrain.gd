@@ -61,9 +61,10 @@ static func criar(seed_v: int) -> Terreno:
 			var ruido := rng.randf()
 			var cor := cor_bioma(hm, decl, ruido)
 
-			# dois triângulos por célula (antihorário visto de cima)
-			_tri(st, v00, v01, v11, cor)
-			_tri(st, v00, v11, v10, cor)
+			# dois triângulos por célula, em sentido horário visto de cima
+			# (no Godot essa é a face da frente: desenha e colide por cima)
+			_tri(st, v00, v11, v01, cor)
+			_tri(st, v00, v10, v11, cor)
 
 	st.generate_normals()
 	var malha := st.commit()

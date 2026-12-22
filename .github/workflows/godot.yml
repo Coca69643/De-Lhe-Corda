@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless, layout e APK (motor v2.0.2)
+# GODOT — lint, testes headless, layout e APK (motor v2.0.3)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -106,6 +106,62 @@ jobs:
             echo "::error title=Smoke mundo::$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/mundo.log | head -8 | tr '\n' '|')"
             exit 1
           fi
+
+  # roda também em pull request: os prints são vistos antes do merge
+  prints:
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Godot 4.8 (Linux)
+        run: |
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/${GODOT_BIN}.zip" \
+            || { echo "::error title=Download Godot::falhou baixar o binário"; exit 1; }
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          echo "/tmp/godot" >> "$GITHUB_PATH"
+
+      - name: Tela virtual e renderização por software (Mesa)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > /tmp/apt.log 2>&1 \
+            || { echo "::error title=apt::$(tail -n 20 /tmp/apt.log | tr '\n' '|')"; exit 1; }
+
+      - name: Prints do jogo
+        run: |
+          set -o pipefail
+          $GODOT_BIN --headless --path godot --import > /tmp/import.log 2>&1 \
+            || { echo "::error title=Import::$(tail -n 40 /tmp/import.log | tr '\n' '|')"; exit 1; }
+          tirar() {
+            timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" \
+              $GODOT_BIN --path godot --audio-driver Dummy --resolution 1280x720 "$@" \
+              --script res://tests/prints.gd 2>&1 | tee /tmp/prints.log
+          }
+          # mesmo renderer do APK (Mobile/Vulkan via lavapipe); se o driver
+          # não subir, tenta OpenGL por software (llvmpipe)
+          if ! tirar --rendering-driver vulkan; then
+            if grep -q "print salvo" /tmp/prints.log; then
+              echo "::error title=Prints::$(tail -n 40 /tmp/prints.log | grep -v mosaico | tr '\n' '|')"
+              exit 1
+            fi
+            echo "::warning title=Prints::Vulkan não subiu, usando OpenGL"
+            tirar --rendering-method gl_compatibility --rendering-driver opengl3 \
+              || { echo "::error title=Prints::$(tail -n 40 /tmp/prints.log | grep -v mosaico | tr '\n' '|')"; exit 1; }
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/prints.log; then
+            echo "::error title=Prints::$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/prints.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
+
+      - name: Anexa os prints
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: prints-do-jogo
+          path: ~/.local/share/godot/app_userdata/*/prints/*.png
+          if-no-files-found: error
 
   apk:
     needs: testes

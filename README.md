@@ -12,6 +12,18 @@ anúncios.
 
 ## Changelog
 
+### [2.0.3] "Chão" - 2026-12-22
+
+#### Corrigido
+
+- **O chão aparece e segura** — os triângulos do terreno estavam virados para
+  baixo.
+- **Save antigo enterrado** — o jogador volta à superfície; a mesma proteção
+  vale em jogo para o jogador e as pedras.
+- **Pedras paradas** até serem empurradas, sem rolar até o mar.
+- **Praça e Grande Relógio** sobre chão aplainado.
+- **Relógio das horas** não cobre mais o botão de pausa.
+
 ### [2.0.2] - 2026-12-22
 
 #### Corrigido
@@ -84,7 +96,7 @@ A versão de navegador/Capacitor da 1.4.0 continua disponível na tag
 ## Como baixar
 
 1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)**:
-   `De-Lhe-Corda-v2.0.2.apk` — motor Godot, requer Android 9+.
+   `De-Lhe-Corda-v2.0.3.apk` — motor Godot, requer Android 9+.
 2. Ao abrir, o Android pede permissão para instalar apps **dessa fonte**
    (Arquivos ou Navegador): toque em **permitir** — a pergunta aparece uma vez.
 3. Toque em **Instalar**.

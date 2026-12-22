@@ -44,7 +44,8 @@ func _ready() -> void:
 
 	_relogio_lbl = Label.new()
 	_relogio_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_relogio_lbl.position = Vector2(-260, 14)
+	# termina antes do botão de pausa (que ocupa os últimos 80 px)
+	_relogio_lbl.position = Vector2(-336, 14)
 	_relogio_lbl.size = Vector2(240, 44)
 	_relogio_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_relogio_lbl.add_theme_font_size_override("font_size", 30)
