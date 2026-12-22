@@ -67,6 +67,8 @@ func _rodar() -> void:
 
 
 func _assentar(m) -> void:
+	# mostra os botões de toque, como no celular (inclui o de pausa)
+	m.jogador._touch.visible = true
 	for i in 90:
 		await physics_frame
 	m.hora = 0.42   # fim de manhã: luz boa e comparável

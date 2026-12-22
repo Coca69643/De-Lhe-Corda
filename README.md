@@ -17,7 +17,7 @@ anúncios.
 #### Corrigido
 
 - **O chão aparece e segura** — os triângulos do terreno estavam virados para
-  baixo.
+  baixo e o colisor não tinha corpo físico. As cores também saíam desbotadas.
 - **Save antigo enterrado** — o jogador volta à superfície; a mesma proteção
   vale em jogo para o jogador e as pedras.
 - **Pedras paradas** até serem empurradas, sem rolar até o mar.

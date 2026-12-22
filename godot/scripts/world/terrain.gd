@@ -74,6 +74,7 @@ static func criar(seed_v: int) -> Terreno:
 	mesh.mesh = malha
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true   # cor_bioma() é sRGB; sem isto o chão desbota
 	mat.roughness = 0.96
 	mat.metallic = 0.0
 	mesh.material_override = mat
