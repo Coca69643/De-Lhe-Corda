@@ -143,7 +143,6 @@ signing/release.jks
 
 # Godot / gradle (projeto Android gerado no export)
 godot/android/
-godot/.godot/
 
 # artefato local do APK (baixado do branch apk)
 dist-apk/
