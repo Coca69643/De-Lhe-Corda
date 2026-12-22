@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless e APK (motor novo v2.0.0)
+# GODOT — lint, testes headless e APK (motor novo v2.0.1)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -172,11 +172,14 @@ jobs:
             exit 1
           fi
           mkdir -p godot/dist
+          VERSAO="$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)"
+          APK_NOME="De-Lhe-Corda-Godot-v${VERSAO}-api28.apk"
+          echo "::notice::apk-nome::${APK_NOME}"
           # min/target SDK só valem com gradle → java_sdk_path obrigatório
           sed -i "s#^gradle_build/java_sdk_path=.*#gradle_build/java_sdk_path=\"$JAVA_HOME\"#" godot/export_presets.cfg
           echo "::notice::apos-sed::$(grep -E 'use_gradle_build|java_sdk_path' godot/export_presets.cfg | tr '\n' '|')"
           if ! $GODOT_BIN --headless --path godot --export-release "Android" \
-              "dist/DeLheCorda-Godot-v2.0.0-api28.apk" 2>&1 | tee /tmp/export.log; then
+              "dist/${APK_NOME}" 2>&1 | tee /tmp/export.log; then
             echo "::error title=Export::$(tail -n 80 /tmp/export.log | tr '\n' '|')"
             exit 1
           fi
@@ -189,7 +192,7 @@ jobs:
           fi
           ls -la godot/dist
           echo "::notice::apk::$(ls -la godot/dist 2>/dev/null | tr '\n' '|')"
-          test -s godot/dist/DeLheCorda-Godot-v2.0.0-api28.apk || {
+          test -s "godot/dist/${APK_NOME}" || {
             echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
           ls -la godot/dist/
 
