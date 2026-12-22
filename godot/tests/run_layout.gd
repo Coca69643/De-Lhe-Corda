@@ -51,11 +51,6 @@ func _teste(tam: Vector2i) -> void:
 	var menu: Control = main.menu
 	_ok(menu.size.is_equal_approx(tela), "menu preenche o viewport inteiro")
 
-	for c in menu.find_children("*", "VBoxContainer", true, false):
-		print("DIAG vbox ", c.name, " rect=", c.get_global_rect(),
-			" anch=", [c.anchor_left, c.anchor_top, c.anchor_right, c.anchor_bottom],
-			" off=", [c.offset_left, c.offset_top, c.offset_right, c.offset_bottom])
-	print("DIAG menu size=", menu.size, " anch=", [menu.anchor_left, menu.anchor_top, menu.anchor_right, menu.anchor_bottom])
 	var botoes := menu.find_children("*", "Button", true, false)
 	_ok(botoes.size() == 2, "menu tem 2 botões (sem SOBRE)")
 	for b in botoes:
@@ -66,8 +61,6 @@ func _teste(tam: Vector2i) -> void:
 				"botão '%s' inteiro na tela" % bot.text)
 		_ok(r.size.y >= 48.0, "botão '%s' com ≥ 48 dp" % bot.text)
 
-	for b in botoes:
-		print("DIAG btn ", (b as Button).text, " rect=", (b as Control).get_global_rect())
 	# toque em DAR CORDA inicia o mundo
 	var dar: Button = null
 	for b in botoes:
@@ -83,22 +76,16 @@ func _teste(tam: Vector2i) -> void:
 		main.free()
 		return
 
-	var raiz: Control = main.mundo.hud._raiz
-	print("DIAG raiz=", raiz.get_class(), " size=", raiz.size, " rect=", raiz.get_global_rect(),
-		" anch=", [raiz.anchor_left, raiz.anchor_top, raiz.anchor_right, raiz.anchor_bottom])
 	# hotbar: embaixo, no centro, inteira na tela
 	var touch: TouchControls = main.mundo.jogador._touch
 	touch.visible = true
 	var hotbar: Control = main.mundo.hud._hotbar
 	var hr := hotbar.get_global_rect()
-	print("DIAG hotbar rect=", hr, " anch=", [hotbar.anchor_left, hotbar.anchor_top, hotbar.anchor_right, hotbar.anchor_bottom],
-		" off=", [hotbar.offset_left, hotbar.offset_top, hotbar.offset_right, hotbar.offset_bottom])
 	_ok(hr.position.y >= -0.5 and hr.end.y <= tela.y + 0.5, "hotbar inteiro na tela")
 	_ok(hr.size.x >= 48.0 and hr.size.y >= 48.0, "hotbar com ≥ 48 dp")
 	_ok(absf((hr.position.x + hr.size.x * 0.5) - tela.x * 0.5) <= 1.0,
 			"hotbar centralizado na base")
 
-	print("DIAG touch size=", touch.size, " rect=", touch.get_global_rect())
 	# toque na hotbar não pode mover o joystick
 	var movidas: Array = []
 	touch.mover.connect(func(v: Vector2) -> void: movidas.append(v))
