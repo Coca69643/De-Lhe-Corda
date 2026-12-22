@@ -82,7 +82,13 @@ static func criar(seed_v: int) -> Terreno:
 	var col := CollisionShape3D.new()
 	col.shape = malha.create_trimesh_shape()
 	col.name = "Colisor"
-	t.add_child(col)
+	# o colisor só existe para a física se for filho de um corpo
+	var corpo := StaticBody3D.new()
+	corpo.name = "Corpo"
+	corpo.collision_layer = Props.CAMADA_MUNDO
+	corpo.collision_mask = 0
+	corpo.add_child(col)
+	t.add_child(corpo)
 	return t
 
 

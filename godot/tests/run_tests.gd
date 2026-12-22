@@ -272,25 +272,31 @@ func _testar_fisica() -> void:
 	var j = m.jogador
 	_ok(j.is_on_floor(), "após 180 quadros o jogador está no chão")
 	var h: float = g.altura_malha(12345, j.position.x, j.position.z)
-	var no_piso := 0
-	for i in 20:
-		await physics_frame
-		no_piso += int(j.is_on_floor())
-		if i % 4 == 0:
-			var cols: Array = []
-			for k in j.get_slide_collision_count():
-				var c = j.get_slide_collision(k)
-				cols.append([c.get_collider().name, c.get_normal(), c.get_depth()])
-			print("DIAG pos=%s dy=%.3f vel=%s piso=%s estado=%s agua=%s cols=%s acoes=%s" % [
-				j.position, j.position.y - h, j.velocity, j.is_on_floor(), j.estado_atual(),
-				j.no_agua, cols, InputMap.has_action("pular")])
-	print("DIAG no_piso=%d/20" % no_piso)
 	_ok(j.position.y > h and j.position.y < h + 1.2, "jogador apoiado na superfície")
 	var paradas := pedras.size() > 0
 	for i in pedras.size():
 		if not pedras[i].freeze or pedras[i].position.distance_to(antes[i]) > 0.01:
 			paradas = false
 	_ok(paradas, "pedras ficam paradas (%d)" % pedras.size())
+
+	# um raio de cima acha o chão onde a malha é desenhada
+	var espaco: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
+	var corpo = m.get_node("Terreno/Corpo")
+	var acertos := 0
+	for ponto in [Vector2(-150, 10), Vector2(-60, -90), Vector2(3.3, 5.1), Vector2(40, 120), Vector2(130, -40)]:
+		var yc: float = g.altura_malha(12345, ponto.x, ponto.y)
+		var raio := PhysicsRayQueryParameters3D.create(
+				Vector3(ponto.x, 200.0, ponto.y), Vector3(ponto.x, -100.0, ponto.y), 1)
+		# ignora árvores e arbustos no caminho
+		var fora: Array[RID] = []
+		var bateu: Dictionary = espaco.intersect_ray(raio)
+		while not bateu.is_empty() and bateu["collider"] != corpo:
+			fora.append(bateu["rid"])
+			raio.exclude = fora
+			bateu = espaco.intersect_ray(raio)
+		if not bateu.is_empty() and absf(bateu["position"].y - yc) < 0.05 and bateu["normal"].y > 0.0:
+			acertos += 1
+	_ok(acertos == 5, "terreno colide por cima, na altura da malha (%d/5)" % acertos)
 
 	# atravessou o chão em jogo → volta
 	j.position.y = h - 4.0
