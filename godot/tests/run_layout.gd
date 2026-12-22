@@ -83,7 +83,6 @@ func _teste(tam: Vector2i) -> void:
 	var raiz: Control = main.mundo.hud._raiz
 	print("DIAG raiz=", raiz.get_class(), " size=", raiz.size, " rect=", raiz.get_global_rect(),
 		" anch=", [raiz.anchor_left, raiz.anchor_top, raiz.anchor_right, raiz.anchor_bottom])
-	print("DIAG touch size=", touch.size, " rect=", touch.get_global_rect())
 	# hotbar: embaixo, no centro, inteira na tela
 	var touch: TouchControls = main.mundo.jogador._touch
 	touch.visible = true
@@ -96,6 +95,7 @@ func _teste(tam: Vector2i) -> void:
 	_ok(absf((hr.position.x + hr.size.x * 0.5) - tela.x * 0.5) <= 1.0,
 			"hotbar centralizado na base")
 
+	print("DIAG touch size=", touch.size, " rect=", touch.get_global_rect())
 	# toque na hotbar não pode mover o joystick
 	var movidas: Array = []
 	touch.mover.connect(func(v: Vector2) -> void: movidas.append(v))
