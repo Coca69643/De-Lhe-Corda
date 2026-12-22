@@ -196,7 +196,7 @@ jobs:
             echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
           ls -la godot/dist/
 
-      - name: Verifica splash no APK
+      - name: Verifica splash e rótulo no APK
         run: |
           APK="$(ls godot/dist/*.apk)"
           unzip -Z1 "$APK" > /tmp/nomes.txt
@@ -212,6 +212,11 @@ jobs:
           ARSC="$(unzip -p "$APK" resources.arsc | strings | grep -i splash | head -3 | tr '\n' '|')"
           echo "::notice::arsc-splash::${ARSC:-nenhum}"
           [ -n "$ARSC" ] || { echo "::error title=Export::splash não registrada em resources.arsc"; exit 1; }
+          # rótulo do app (nome exibido no launcher) — arsc guarda UTF-8/UTF-16
+          ROTULO="$(unzip -p "$APK" resources.arsc | strings | grep -m1 'lhe Corda' || true)"
+          [ -n "$ROTULO" ] || ROTULO="$(unzip -p "$APK" resources.arsc | strings -e l | grep -m1 'lhe Corda' || true)"
+          echo "::notice::rotulo::${ROTULO:-nao encontrado}"
+          [ -n "$ROTULO" ] || { echo "::error title=Export::rótulo 'Dê-lhe Corda' ausente do APK"; exit 1; }
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
