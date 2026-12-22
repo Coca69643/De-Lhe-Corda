@@ -246,10 +246,14 @@ class _Hotbar extends Control:
 	var _ult_toque_idx := -1
 
 	func _ready() -> void:
-		# embaixo, no centro — ancorado na base da tela
+		# embaixo, no centro — ancorado na base da tela. Os offsets são
+		# relativos à âncora (0.5, 1.0), então a hotbar fica centralizada na
+		# base em qualquer resolução (sem depender do tamanho da tela).
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		position = Vector2(-215, -92)
-		size = Vector2(430, 80)
+		offset_left = -215.0
+		offset_top = -92.0
+		offset_right = 215.0
+		offset_bottom = -12.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	func _draw() -> void:

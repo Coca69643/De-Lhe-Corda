@@ -40,6 +40,9 @@ func _teste(tam: Vector2i) -> void:
 	root.size = tam
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	# dois frames: o segundo garante que os containers já ordenaram os
+	# filhos (o sort é diferido) na hora de medir e clicar
+	await process_frame
 	await process_frame
 	var tela := root.get_visible_rect().size
 	print("▸ tela %s (viewport %s)" % [tam, tela])
