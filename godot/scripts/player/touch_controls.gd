@@ -21,14 +21,22 @@ var _look_ultima := Vector2.ZERO
 var _sprint_on := false
 
 var _botoes: Array[Dictionary] = []
+var hud: Hud = null          # para não roubar o toque da hotbar
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = DisplayServer.is_touchscreen_available()
 	resized.connect(_posicionar_botoes)
 	_posicionar_botoes()
+
+
+## True se o toque cai numa área que a interface (hotbar) consome antes.
+func _consumido_pela_ui(pos: Vector2) -> bool:
+	if hud != null and hud.hotbar_rect().has_point(pos):
+		return true
+	return false
 
 
 func _posicionar_botoes() -> void:
@@ -65,6 +73,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _toque_iniciou(idx: int, pos: Vector2) -> void:
+	if _consumido_pela_ui(pos):
+		return
 	for b in _botoes:
 		if pos.distance_to(b["c"]) <= b["r"]:
 			_apertar(b["id"])

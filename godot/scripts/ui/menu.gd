@@ -1,17 +1,16 @@
 class_name Menu
 extends Control
-## Menu principal: identidade JOGO (nome/slogan do autoload), Dar Corda,
-## Continuar e Sobre — fundo com o anel do relógio desenhado à mão.
+## Menu principal: identidade JOGO (nome/slogan do autoload), Dar Corda e
+## Continuar — fundo com o anel do relógio desenhado à mão.
 
 signal novo_jogo
 signal continuar_jogo
 
 var _btn_continuar: Button = null
-var _sobre: Control = null
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Tema.criar()
 
 	# fundo sólido (o anel vem no _draw por cima)
@@ -74,19 +73,12 @@ func _ready() -> void:
 	_btn_continuar.pressed.connect(func() -> void: continuar_jogo.emit())
 	botoes.add_child(_btn_continuar)
 
-	var b3 := Button.new()
-	b3.text = "SOBRE"
-	b3.custom_minimum_size = Vector2(320, 58)
-	b3.pressed.connect(_abrir_sobre)
-	botoes.add_child(b3)
-
 	var versao := Label.new()
 	versao.text = Identidade.texto_versao()
 	versao.add_theme_font_size_override("font_size", 14)
 	versao.add_theme_color_override("font_color", Color(0.6, 0.66, 0.7))
 	botoes.add_child(versao)
 
-	_monte_sobre()
 	atualizar_continuar()
 	resized.connect(queue_redraw)
 
@@ -96,49 +88,8 @@ func atualizar_continuar() -> void:
 		_btn_continuar.disabled = not Partida.existe()
 
 
-func _abrir_sobre() -> void:
-	_sobre.visible = true
-
-
-func _monte_sobre() -> void:
-	_sobre = Control.new()
-	_sobre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sobre.visible = false
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.03, 0.06, 0.08, 0.8)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sobre.add_child(fundo)
-
-	var painel := PanelContainer.new()
-	painel.set_anchors_preset(Control.PRESET_CENTER)
-	painel.position = Vector2(-280, -160)
-	painel.size = Vector2(560, 320)
-	_sobre.add_child(painel)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	painel.add_child(v)
-
-	var t := Label.new()
-	t.text = "SOBRE O JOGO"
-	t.add_theme_font_size_override("font_size", 28)
-	v.add_child(t)
-
-	var corpo := Label.new()
-	corpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	corpo.custom_minimum_size = Vector2(500, 0)
-	corpo.text = "Uma tempestade sem nome parou o tempo da ilha: os relógios morreram e a noite não quer acabar. Você é um relógio de bolso náufrago — o último que ainda anda.\n\nSobreviva à ilha: coma, beba, forge ferramentas e dê corda no Grande Relógio da praça para o meio-dia voltar.\n\n" + Identidade.texto_versao()
-	v.add_child(corpo)
-
-	var fechar := Button.new()
-	fechar.text = "FECHAR"
-	fechar.pressed.connect(func() -> void: _sobre.visible = false)
-	v.add_child(fechar)
-	add_child(_sobre)
-
-
 func _draw() -> void:
-	# anel gigante do relógio (marca d'água), como o splash do build web
+	# anel gigante do relógio (marca d'água), como o selo do splash
 	var c := Vector2(size.x * 0.28, size.y * 0.42)
 	var r := size.y * 0.55
 	draw_arc(c, r, 0.0, TAU, 72, Color(Tema.LATIAO.r, Tema.LATIAO.g, Tema.LATIAO.b, 0.16), 14.0)

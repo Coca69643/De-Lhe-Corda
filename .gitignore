@@ -139,14 +139,10 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
 # Keystore derivado (o .p12 público fica em signing/)
-android/app/release.jks
+signing/release.jks
 
-# Capacitor / Android build
-android/.gradle/
-android/build/
-android/app/build/
-android/capacitor-cordova-android-plugins/build/
-android/local.properties
+# Godot / gradle (projeto Android gerado no export)
+godot/android/
 
 # artefato local do APK (baixado do branch apk)
 dist-apk/

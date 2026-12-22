@@ -39,7 +39,14 @@ func _testar_identidade() -> void:
 	var jogo: Dictionary = const_map.get("JOGO", {})
 	_ok(jogo.get("nome", "") == "Dê-lhe Corda", "JOGO.nome é 'Dê-lhe Corda'")
 	_ok(jogo.get("slogan", "") == "Sobreviva. Dê corda ao tempo.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.0.1", "VERSAO = 2.0.1")
+	_ok(const_map.get("VERSAO", "") == "2.0.2", "VERSAO = 2.0.2")
+	_ok(ProjectSettings.get_setting("application/config/name") == "Dê-lhe Corda",
+			"project.godot nome é 'Dê-lhe Corda'")
+	_ok(ProjectSettings.get_setting("application/config/description")
+			== "Sobrevivência 3D na ilha onde o tempo parou.",
+			"descrição do projeto é a oficial")
+	_ok(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch") == true,
+			"emulate_mouse_from_touch ligado")
 
 
 # ── HFSM ──────────────────────────────────────────────────────────

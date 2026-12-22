@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless e APK (motor novo v2.0.1)
+# GODOT — lint, testes headless, layout e APK (motor v2.0.2)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -67,6 +67,19 @@ jobs:
           fi
           if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/testes.log; then
             echo "::error title=Testes::erros no log: $(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/testes.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
+
+      - name: Layout e toque (1280x720 e 1600x720)
+        run: |
+          set -o pipefail
+          if ! $GODOT_BIN --headless --path godot --quit-after 600 \
+              --script res://tests/run_layout.gd 2>&1 | tee /tmp/layout.log; then
+            echo "::error title=Layout::$(tail -n 80 /tmp/layout.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/layout.log; then
+            echo "::error title=Layout::erros no log: $(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/layout.log | head -5 | tr '\n' '|')"
             exit 1
           fi
 
@@ -155,7 +168,7 @@ jobs:
       - name: Prepara preset (assinatura + versão)
         run: |
           sed -i "s|^version/code=1$|version/code=$VERSION_CODE|" godot/export_presets.cfg
-          sed -i "s|^keystore/release=\"\"$|keystore/release=\"$GITHUB_WORKSPACE/android/app/release.jks\"|" godot/export_presets.cfg
+          sed -i "s|^keystore/release=\"\"$|keystore/release=\"$GITHUB_WORKSPACE/signing/release.jks\"|" godot/export_presets.cfg
           sed -i "s|^keystore/release_user=\"\"$|keystore/release_user=\"pato-on\"|" godot/export_presets.cfg
           sed -i "s|^keystore/release_password=\"\"$|keystore/release_password=\"pato1934\"|" godot/export_presets.cfg
           grep -E "version/code|keystore/release" godot/export_presets.cfg
@@ -173,7 +186,7 @@ jobs:
           fi
           mkdir -p godot/dist
           VERSAO="$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)"
-          APK_NOME="De-Lhe-Corda-Godot-v${VERSAO}-api28.apk"
+          APK_NOME="De-Lhe-Corda-v${VERSAO}.apk"
           echo "::notice::apk-nome::${APK_NOME}"
           # min/target SDK só valem com gradle → java_sdk_path obrigatório
           sed -i "s#^gradle_build/java_sdk_path=.*#gradle_build/java_sdk_path=\"$JAVA_HOME\"#" godot/export_presets.cfg
@@ -191,18 +204,17 @@ jobs:
             exit 1
           fi
           ls -la godot/dist
-          echo "::notice::apk::$(ls -la godot/dist 2>/dev/null | tr '\n' '|')"
           test -s "godot/dist/${APK_NOME}" || {
             echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
           ls -la godot/dist/
 
-      - name: Verifica splash e rótulo no APK
+      - name: Verifica splash, rótulo e nome no APK
         run: |
           APK="$(ls godot/dist/*.apk)"
           unzip -Z1 "$APK" > /tmp/nomes.txt
           echo "::notice::n-total::$(wc -l < /tmp/nomes.txt)"
           echo "::notice::n-splash::$(grep -i 'splash\|sparsepck' /tmp/nomes.txt | tr '\n' '|')"
-          # boot splash (imagens da arte) dentro do PCK
+          # boot splash (a arte do logo) dentro do PCK
           grep -q '^assets/assets/splash.png$' /tmp/nomes.txt || {
             echo "::error title=Export::boot splash ausente do APK"; exit 1; }
           grep -q '^assets/assets.sparsepck$' /tmp/nomes.txt || {
@@ -217,6 +229,12 @@ jobs:
           [ -n "$ROTULO" ] || ROTULO="$(unzip -p "$APK" resources.arsc | strings -e l | grep -m1 'lhe Corda' || true)"
           echo "::notice::rotulo::${ROTULO:-nao encontrado}"
           [ -n "$ROTULO" ] || { echo "::error title=Export::rótulo 'Dê-lhe Corda' ausente do APK"; exit 1; }
+          # o nome do artefato não pode trair o nome do jogo
+          bn="$(basename "$APK")"
+          echo "::notice::apk::${bn}"
+          case "$bn" in
+            *DeLheCorda*) echo "::error title=Export::nome do APK usa 'DeLheCorda'"; exit 1 ;;
+          esac
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
@@ -225,11 +243,20 @@ jobs:
           path: godot/dist/*.apk
           if-no-files-found: error
 
-      - name: Anexa APK à release (tags v*)
+      - name: Cria a Release e anexa o APK (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" \
+              --title "${GITHUB_REF_NAME} — Dê-lhe Corda" \
+              --notes "**Dê-lhe Corda** — Sobrevivência 3D na ilha onde o tempo parou.
+
+          - Instale por cima de versões anteriores (mesmo keystore).
+          - Requer Android 9 ou mais novo (API 28).
+          - \`versionCode\`: ${VERSION_CODE}"
+          fi
           for i in 1 2 3 4 5 6; do
             gh release upload "${GITHUB_REF_NAME}" godot/dist/*.apk --clobber && break
             echo "release ainda não existe (ou conflito) — tentativa $i"
