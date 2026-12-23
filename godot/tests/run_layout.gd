@@ -20,6 +20,14 @@ func _rodar() -> void:
 	print("— layout 1280x720 e 1600x720 —")
 	for tam in [Vector2i(1280, 720), Vector2i(1600, 720)]:
 		await _teste(tam)
+	# aparelhos: [pixels, dpi, insets do notch em px (esq, topo, dir, base)]
+	for ap in [
+			[Vector2i(2400, 1080), 420, Vector4(110, 0, 0, 0)],
+			[Vector2i(2340, 1080), 440, Vector4(0, 0, 100, 0)],
+			[Vector2i(1280, 720), 320, Vector4(60, 0, 0, 0)],
+			[Vector2i(1600, 720), 280, Vector4(0, 0, 80, 0)],
+			[Vector2i(3200, 1440), 560, Vector4(130, 0, 0, 0)]]:
+		await _teste_dp(ap[0], ap[1], ap[2])
 	if falhas == 0:
 		print("RESULTADO: layout ok ✓ (%d verificações)" % total)
 	else:
@@ -59,7 +67,7 @@ func _teste(tam: Vector2i) -> void:
 		_ok(r.position.x >= -0.5 and r.position.y >= -0.5 \
 				and r.end.x <= tela.x + 0.5 and r.end.y <= tela.y + 0.5,
 				"botão '%s' inteiro na tela" % bot.text)
-		_ok(r.size.y >= 48.0, "botão '%s' com ≥ 48 dp" % bot.text)
+		_ok(r.size.y >= 48.0, "botão '%s' com ≥ 48 unidades" % bot.text)
 
 	# toque em DAR CORDA inicia o mundo
 	var dar: Button = null
@@ -112,6 +120,72 @@ func _teste(tam: Vector2i) -> void:
 
 	main.free()
 	await process_frame
+
+
+## Toques medidos em dp reais (px físicos ÷ dpi/160) e dentro da área segura.
+func _teste_dp(tam: Vector2i, dpi: int, insets: Vector4) -> void:
+	Tela.dpi_forcado = dpi
+	Tela.insets_forcados = insets
+	root.size = tam
+	var main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	for i in 3:
+		await process_frame
+	var tela := root.get_visible_rect().size
+	var dp_por_un := (tam.y / tela.y) / (dpi / 160.0)
+	var m := Tela.margens
+	var segura := Rect2(m.x, m.y, tela.x - m.x - m.z, tela.y - m.y - m.w).grow(0.5)
+	print("▸ aparelho %s @%d dpi (interface %s, %.2f dp/un)" % [tam, dpi, tela, dp_por_un])
+
+	_conferir(main.menu.find_children("*", "Button", true, false), dp_por_un, segura, "menu")
+	main._iniciar_mundo(12345, {})
+	for i in 3:
+		await process_frame
+	var hud = main.mundo.hud
+	var touch: TouchControls = main.mundo.jogador._touch
+	touch.visible = true
+
+	var areas := {}
+	for b in touch._botoes:
+		var r: float = b["r"]
+		areas[b["id"]] = Rect2(touch.global_position + b["c"] - Vector2(r, r), Vector2(r, r) * 2.0)
+	var hr: Rect2 = hud.hotbar_rect()
+	for id in areas:
+		var a: Rect2 = areas[id]
+		_ok(a.size.x * dp_por_un >= 47.9, "%s com %.0f dp" % [id, a.size.x * dp_por_un])
+		_ok(segura.encloses(a), "%s dentro da área segura" % id)
+		_ok(not a.intersects(hr), "%s não cobre a hotbar" % id)
+		for outro in areas:
+			if id < outro:
+				var folga: float = (a.get_center().distance_to(areas[outro].get_center())
+						- (a.size.x + areas[outro].size.x) / 2.0)
+				_ok(folga >= 0.0, "%s e %s não se sobrepõem" % [id, outro])
+	_ok(56.0 * dp_por_un >= 47.9 and segura.encloses(hr),
+			"hotbar: casas de %.0f dp, na área segura" % (56.0 * dp_por_un))
+	_ok(not hud._relogio_lbl.get_global_rect().intersects(areas["pausar"]),
+			"relógio das horas fora do botão de pausa")
+	_ok(segura.encloses(hud._barras.get_global_rect()), "barras na área segura")
+
+	hud.alternar_pausa()
+	for i in 3:
+		await process_frame
+	_conferir(hud._pausa.find_children("*", "Button", true, false), dp_por_un, segura, "pausa")
+	hud.alternar_pausa()
+
+	main.free()
+	Tela.dpi_forcado = 0
+	Tela.insets_forcados = Vector4.ZERO
+	Tela.margens = Vector4.ZERO
+	root.content_scale_factor = 1.0
+	await process_frame
+
+
+func _conferir(botoes: Array, dp_por_un: float, segura: Rect2, onde: String) -> void:
+	_ok(not botoes.is_empty(), "%s tem botões" % onde)
+	for b in botoes:
+		var r: Rect2 = b.get_global_rect()
+		_ok(r.size.y * dp_por_un >= 47.9 and r.size.x * dp_por_un >= 47.9 and segura.encloses(r),
+				"%s '%s': %.0f dp de altura, na área segura" % [onde, b.text, r.size.y * dp_por_un])
 
 
 # ── entrada simulada ──────────────────────────────────────────────

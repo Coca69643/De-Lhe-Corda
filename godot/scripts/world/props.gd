@@ -16,6 +16,25 @@ static func _mat(cor: Color, brilho: float = 0.9, metal: float = 0.0) -> Standar
 	return m
 
 
+const TONS_PEDRA := 4
+
+static var _pedras_malha: Dictionary = {}
+
+
+# uma malha (e material) por tom, compartilhada entre todas as pedras
+static func _malha_pedra(tom: int) -> SphereMesh:
+	if not _pedras_malha.has(tom):
+		var sm := SphereMesh.new()
+		sm.radius = 0.78
+		sm.height = 1.2
+		sm.radial_segments = 7
+		sm.rings = 4
+		sm.material = _mat(Color(0.34, 0.33, 0.31).lerp(
+				Color(0.45, 0.42, 0.38), tom / float(TONS_PEDRA - 1)), 1.0)
+		_pedras_malha[tom] = sm
+	return _pedras_malha[tom]
+
+
 static func pedra(pos: Vector3, rng: RandomNumberGenerator) -> RigidBody3D:
 	var r := RigidBody3D.new()
 	r.name = "Pedra"
@@ -36,22 +55,16 @@ static func pedra(pos: Vector3, rng: RandomNumberGenerator) -> RigidBody3D:
 	r.set_meta("assento", 0.3 * esc)   # centro acima do chão enquanto parada
 
 	var mesh := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.78 * esc
-	sm.height = 1.2 * esc
-	sm.radial_segments = 7
-	sm.rings = 4
-	mesh.mesh = sm
-	var cor := Color(0.34, 0.33, 0.31).lerp(Color(0.45, 0.42, 0.38), rng.randf())
-	mesh.material_override = _mat(cor, 1.0)
-	mesh.scale = Vector3(1.0, rng.randf_range(0.6, 0.85), 1.0)
+	var tom := roundi(rng.randf() * (TONS_PEDRA - 1))
+	mesh.mesh = _malha_pedra(tom)
+	mesh.scale = Vector3(1.0, rng.randf_range(0.6, 0.85), 1.0) * esc
 	r.add_child(mesh)
 	r.position = pos
 	r.rotation.y = rng.randf() * TAU
 	return r
 
 
-static func arvore(pos: Vector3, rng: RandomNumberGenerator) -> StaticBody3D:
+static func arvore(pos: Vector3, rng: RandomNumberGenerator, veg: Vegetacao) -> StaticBody3D:
 	var a := StaticBody3D.new()
 	a.name = "Arvore"
 	a.collision_layer = CAMADA_MUNDO
@@ -66,40 +79,24 @@ static func arvore(pos: Vector3, rng: RandomNumberGenerator) -> StaticBody3D:
 	tronco.position.y = alt / 2.0
 	a.add_child(tronco)
 
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.24
-	cm.bottom_radius = 0.34
-	cm.height = alt
-	cm.radial_segments = 7
-	mi.mesh = cm
-	mi.position.y = alt / 2.0
-	mi.material_override = _mat(Color(0.36, 0.26, 0.17), 1.0)
-	a.add_child(mi)
+	veg.adicionar("tronco", pos, Transform3D(Basis.from_scale(Vector3(1.0, alt, 1.0)),
+			pos + Vector3(0.0, alt / 2.0, 0.0)))
 
 	var verdes := [Color(0.2, 0.36, 0.18), Color(0.26, 0.44, 0.2), Color(0.17, 0.32, 0.16)]
 	for i in 3:
-		var copa := MeshInstance3D.new()
-		var esf := SphereMesh.new()
 		var raio := rng.randf_range(1.2, 2.1)
-		esf.radius = raio
-		esf.height = raio * 1.5
-		esf.radial_segments = 8
-		esf.rings = 5
-		copa.mesh = esf
-		copa.position = Vector3(
+		var onde := pos + Vector3(
 			rng.randf_range(-0.7, 0.7),
 			alt + rng.randf_range(-0.4, 0.9),
 			rng.randf_range(-0.7, 0.7))
-		copa.material_override = _mat(verdes[i], 1.0)
-		a.add_child(copa)
+		veg.adicionar("copa", pos, Transform3D(Basis.from_scale(Vector3.ONE * raio), onde), verdes[i])
 
 	a.position = pos
 	return a
 
 
 ## Arbusto com frutas: Area3D detecta o jogador; interagir colhe.
-static func arbusto(pos: Vector3, rng: RandomNumberGenerator) -> Node3D:
+static func arbusto(pos: Vector3, rng: RandomNumberGenerator, veg: Vegetacao) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Arbusto"
 	raiz.position = pos
@@ -111,30 +108,13 @@ static func arbusto(pos: Vector3, rng: RandomNumberGenerator) -> Node3D:
 	esf.radius = 0.8
 	col.shape = esf
 	corpo.add_child(col)
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.85
-	sm.height = 1.0
-	sm.radial_segments = 8
-	sm.rings = 5
-	mi.mesh = sm
-	mi.position.y = 0.3
-	mi.material_override = _mat(Color(0.24, 0.4, 0.19), 1.0)
-	corpo.add_child(mi)
 	raiz.add_child(corpo)
+	veg.adicionar("moita", pos, Transform3D(Basis(), pos + Vector3(0.0, 0.3, 0.0)))
 
 	for i in 4:
-		var fruta := MeshInstance3D.new()
-		var fs := SphereMesh.new()
-		fs.radius = 0.11
-		fs.height = 0.16
-		fs.radial_segments = 6
-		fs.rings = 4
-		fruta.mesh = fs
 		var a := rng.randf() * TAU
-		fruta.position = Vector3(cos(a) * 0.6, 0.45 + rng.randf() * 0.4, sin(a) * 0.6)
-		fruta.material_override = _mat(Color(0.71, 0.33, 0.24), 0.55)
-		corpo.add_child(fruta)
+		var onde := Vector3(cos(a) * 0.6, 0.45 + rng.randf() * 0.4, sin(a) * 0.6)
+		veg.adicionar("fruta", pos, Transform3D(Basis(), pos + onde))
 
 	var area := Area3D.new()
 	area.name = "Colheita"

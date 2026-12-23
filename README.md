@@ -12,6 +12,22 @@ anúncios.
 
 ## Changelog
 
+### [2.0.4] "Fluidez" - 2026-12-22
+
+#### Corrigido
+
+- **Energia recarrega** andando e mais rápido parado; CORRER apaga quando não dá.
+- **Pulo no toque** — segurar PULAR dá o pulo alto, como no teclado.
+- **Voltar do Android** abre a pausa; o jogo salva ao ir para segundo plano.
+- **Toques de 48 dp reais**, textos maiores e respeito ao notch.
+
+#### Alterado
+
+- Interpolação de física, com a câmera seguindo a posição interpolada.
+- Vegetação em MultiMesh, terreno em blocos, céu atualizado 4x por segundo.
+- Qualidade Baixa/Média/Alta (automática na 1ª vez) e opção de mostrar FPS.
+- APK passa a incluir `armeabi-v7a`.
+
 ### [2.0.3] "Chão" - 2026-12-22
 
 #### Corrigido
@@ -96,7 +112,7 @@ A versão de navegador/Capacitor da 1.4.0 continua disponível na tag
 ## Como baixar
 
 1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)**:
-   `De-Lhe-Corda-v2.0.3.apk` — motor Godot, requer Android 9+.
+   `De-Lhe-Corda-v2.0.4.apk` — motor Godot, requer Android 9+.
 2. Ao abrir, o Android pede permissão para instalar apps **dessa fonte**
    (Arquivos ou Navegador): toque em **permitir** — a pergunta aparece uma vez.
 3. Toque em **Instalar**.

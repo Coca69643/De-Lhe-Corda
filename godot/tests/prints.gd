@@ -23,6 +23,8 @@ func _process(_dt: float) -> bool:
 
 func _rodar() -> void:
 	root.size = Vector2i(1280, 720)
+	load("res://scripts/ajustes.gd").definir_qualidade(2)
+	load("res://scripts/ajustes.gd").definir_mostrar_fps(false)
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	var g = load("res://scripts/world/world_gen.gd")
 	var main = load("res://scenes/main.tscn").instantiate()
@@ -39,6 +41,7 @@ func _rodar() -> void:
 	# 2) praça e Grande Relógio
 	var v: Vector3 = g.vila(12345)
 	var cam := Camera3D.new()
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	m.add_child(cam)
 	cam.position = v + Vector3(17.0, 9.0, -23.0)
 	cam.look_at(v + Vector3(0.0, 3.0, 0.0))
@@ -46,19 +49,42 @@ func _rodar() -> void:
 	await _assentar(m)
 	await _foto("2-praca")
 
-	# 3) pedras e árvores assentadas, visto de cima
+	# 3) vila vista do alto
 	cam.position = v + Vector3(45.0, 40.0, -55.0)
 	cam.look_at(v)
 	await _assentar(m)
 	await _foto("3-vila-do-alto")
 
-	# 4) save antigo com o jogador enterrado
+	# 4) qualidade Baixa
+	m.hud.escolher_qualidade(0)
+	m.jogador._rig._cam.current = true
+	await _assentar(m)
+	await _foto("4-qualidade-baixa")
+	m.hud.escolher_qualidade(2)
+
+	# 5 e 6) celular pequeno com notch: jogo e pausa
+	Tela.dpi_forcado = 320
+	Tela.insets_forcados = Vector4(60, 0, 0, 0)
+	main._ajustar_tela()
+	m.hud.alternar_fps()
+	await _assentar(m)
+	await _foto("5-celular-notch")
+	m.hud.alternar_pausa()
+	for i in 6:
+		await process_frame
+	await _foto("6-celular-pausa")
+	m.hud.alternar_pausa()
+	m.hud.alternar_fps()
+	Tela.dpi_forcado = 0
+	Tela.insets_forcados = Vector4.ZERO
+	main._ajustar_tela()
+
+	# save antigo com o jogador enterrado (só a verificação do chão)
 	var sp: Vector3 = g.spawn(12345)
 	main._iniciar_mundo(12345, {"player": {
 		"x": sp.x, "y": g.altura_malha(12345, sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
 	m = main.mundo
 	await _assentar(m)
-	await _foto("4-save-enterrado")
 	_conferir_chao(await _capturar(), await _sem_terreno(m), "save enterrado")
 
 	_publicar_mosaico()
@@ -112,14 +138,14 @@ func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.08:
 				difere += 1
 	var pct := 100.0 * difere / total
-	print("::notice title=chao::%s: terreno ocupa %.0f%% da metade de baixo" % [onde, pct])
+	print("chão %s: terreno ocupa %.0f%% da metade de baixo" % [onde, pct])
 	if pct < 25.0:
 		_falhou = true
 		print("::error title=chao::o chão não aparece (%s: %.0f%%)" % [onde, pct])
 
 
 func _publicar_mosaico() -> void:
-	var mosaico := Image.create_empty(640, 360, false, Image.FORMAT_RGB8)
+	var mosaico := Image.create_empty(640, 540, false, Image.FORMAT_RGB8)
 	for i in _fotos.size():
 		var mini_img: Image = _fotos[i].duplicate()
 		mini_img.resize(320, 180, Image.INTERPOLATE_LANCZOS)

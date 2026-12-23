@@ -3,6 +3,7 @@ extends Node
 
 var menu: Menu = null
 var mundo: Mundo = null
+var _quadros := 0
 
 
 func _ready() -> void:
@@ -12,10 +13,38 @@ func _ready() -> void:
 	add_child(menu)
 	menu.novo_jogo.connect(_novo_jogo)
 	menu.continuar_jogo.connect(_continuar_jogo)
+	get_tree().root.size_changed.connect(_ajustar_tela)
+	_ajustar_tela()
 
 	var smoke := OS.get_environment("DELHE_SMOKE")
 	if smoke == "mundo":
 		_iniciar_mundo(12345, {})
+
+
+func _ajustar_tela() -> void:
+	if Tela.ajustar(get_tree().root):
+		get_tree().call_group("tela", "ajustar_tela")
+
+
+# virar o aparelho em 180° move o notch sem mudar o tamanho da janela
+func _process(_dt: float) -> void:
+	_quadros += 1
+	if _quadros % 30 == 0:
+		_ajustar_tela()
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			# no jogo, Voltar abre (e fecha) a pausa; no menu, sai do app
+			if mundo != null:
+				mundo.hud.alternar_pausa()
+			else:
+				get_tree().quit()
+		NOTIFICATION_APPLICATION_PAUSED:
+			# o Android pode matar o app em segundo plano sem avisar
+			if mundo != null and not mundo.jogador.stats.morto:
+				mundo.salvar()
 
 
 func _novo_jogo() -> void:

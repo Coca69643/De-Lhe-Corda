@@ -28,6 +28,9 @@ func _rodar() -> void:
 	_testar_mundo()
 	_testar_terreno()
 	await _testar_fisica()
+	_testar_energia()
+	_testar_ajustes()
+	await _testar_pulo_e_android()
 	if falhas == 0:
 		print("RESULTADO: todos os testes passaram ✓ (%d verificações)" % total)
 	else:
@@ -51,7 +54,7 @@ func _testar_identidade() -> void:
 	var jogo: Dictionary = const_map.get("JOGO", {})
 	_ok(jogo.get("nome", "") == "Dê-lhe Corda", "JOGO.nome é 'Dê-lhe Corda'")
 	_ok(jogo.get("slogan", "") == "Sobreviva. Dê corda ao tempo.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.0.3", "VERSAO = 2.0.3")
+	_ok(const_map.get("VERSAO", "") == "2.0.4", "VERSAO = 2.0.4")
 	_ok(ProjectSettings.get_setting("application/config/name") == "Dê-lhe Corda",
 			"project.godot nome é 'Dê-lhe Corda'")
 	_ok(ProjectSettings.get_setting("application/config/description")
@@ -233,8 +236,11 @@ func _testar_mundo() -> void:
 # ── chão ──────────────────────────────────────────────────────────
 func _testar_terreno() -> void:
 	var t = load("res://scripts/world/terrain.gd").criar(12345)
-	var arr: Array = (t.get_node("Malha").mesh as ArrayMesh).surface_get_arrays(0)
-	var normais: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var normais := PackedVector3Array()
+	for bloco in t.get_node("Malha").get_children():
+		normais.append_array((bloco.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL])
+	_ok(t.get_node("Malha").get_child_count() == 16, "terreno em 16 blocos")
+	_ok(normais.size() == 160 * 160 * 6, "blocos cobrem o terreno inteiro")
 	var para_baixo := 0
 	for n in normais:
 		if n.y <= 0.0:
@@ -341,3 +347,127 @@ func _testar_fisica() -> void:
 	_ok(m2.jogador.is_on_floor(), "jogador do save enterrado fica no chão")
 	m2.free()
 	load("res://scripts/partida.gd").apagar()
+
+
+# ── energia (v2.0.4) ──────────────────────────────────────────────
+func _testar_energia() -> void:
+	var sm = load("res://scripts/stats.gd")
+	var andando = sm.new()
+	var parado = sm.new()
+	andando.energia = 40.0
+	parado.energia = 40.0
+	andando.atualizar(3.0, false, false)
+	parado.atualizar(3.0, false, true)
+	_ok(andando.energia > 40.0, "energia recarrega andando")
+	_ok(parado.energia > andando.energia, "parado recarrega mais rápido")
+	var s = sm.new()
+	s.atualizar(2.0, true)
+	_ok(s.energia < 100.0, "correr gasta energia")
+	s.atualizar(100.0, true)
+	_ok(not s.pode_sprintar(), "esgotado não corre")
+	s.atualizar(1.0, false, true)
+	_ok(not s.pode_sprintar(), "esgotado não volta a correr no mesmo instante")
+	s.atualizar(5.0, false, true)
+	_ok(s.pode_sprintar(), "depois de descansar volta a correr")
+	s.atualizar(100.0, false, true)
+	_ok(s.energia == 100.0, "recarga para em 100")
+
+
+func _testar_ajustes() -> void:
+	var a = load("res://scripts/ajustes.gd")
+	var gib := 1073741824
+	_ok(a.escolher(2 * gib, 8, "arm64") == 0, "pouca memória → Baixa")
+	_ok(a.escolher(8 * gib, 8, "arm32") == 0, "arm32 → Baixa")
+	_ok(a.escolher(4 * gib, 8, "arm64") == 1, "intermediário → Média")
+	_ok(a.escolher(12 * gib, 8, "arm64") == 2, "aparelho forte → Alta")
+
+
+# ── pulo no toque e integração com o Android (v2.0.4) ─────────────
+func _botao_toque(touch, id: String) -> Vector2:
+	for b in touch._botoes:
+		if b["id"] == id:
+			return b["c"]
+	return Vector2.ZERO
+
+
+func _altura_do_pulo(j, segurar: bool) -> float:
+	await _quadros(30)
+	var y0: float = j.position.y
+	var onde := _botao_toque(j._touch, "pular")
+	j._touch._toque_iniciou(3, onde)
+	if not segurar:
+		j._touch._toque_fim(3)
+	var topo := y0
+	for i in 60:
+		await physics_frame
+		topo = maxf(topo, j.position.y)
+	if segurar:
+		j._touch._toque_fim(3)
+	await _quadros(30)
+	return topo - y0
+
+
+func _testar_pulo_e_android() -> void:
+	var partida = load("res://scripts/partida.gd")
+	var g = load("res://scripts/world/world_gen.gd")
+	partida.apagar()
+	var main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main._iniciar_mundo(12345, {})
+	var m = main.mundo
+	var j = m.jogador
+	var v: Vector3 = g.vila(12345)
+	j.position = Vector3(v.x - 9.0, v.y + 0.8, v.z + 6.0)   # praça livre
+	j.reset_physics_interpolation()
+	await _quadros(60)
+
+	var alto: float = await _altura_do_pulo(j, true)
+	var baixo: float = await _altura_do_pulo(j, false)
+	print("  pulo: segurando %.2f m · toque curto %.2f m" % [alto, baixo])
+	_ok(alto > 1.25 and alto < 1.6, "segurar PULAR = pulo alto (~1,4 m)")
+	_ok(baixo > 0.25 and baixo < 0.7, "toque curto = pulo baixo")
+
+	# CORRER desliga e apaga sem energia
+	var correr := _botao_toque(j._touch, "correr")
+	j._touch._toque_iniciou(4, correr)
+	_ok(j._touch._sprint_on, "CORRER liga")
+	j.stats.energia = 1.5
+	j._touch_dir = Vector2(0.0, -1.0)
+	await _quadros(90)
+	j._touch_dir = Vector2.ZERO
+	_ok(not j._touch._sprint_on and not j._touch_sprint, "CORRER desliga sem energia")
+	j._touch._toque_iniciou(4, correr)
+	_ok(not j._touch._sprint_on or j.stats.pode_sprintar(), "CORRER não liga sem energia")
+
+	# botão Voltar
+	_ok(ProjectSettings.get_setting("application/config/quit_on_go_back") == false,
+			"Voltar não fecha o app no jogo")
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	_ok(paused and m.hud._pausa.visible, "Voltar abre a pausa")
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	_ok(not paused and not m.hud._pausa.visible, "Voltar de novo fecha a pausa")
+
+	# segundo plano
+	partida.apagar()
+	j.inv["frutas"] = 5
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_ok(partida.existe() and int(partida.carregar()["inv"]["frutas"]) == 5,
+			"salva ao ir para segundo plano")
+
+	# pausa: trocar qualidade e FPS
+	m.hud.escolher_qualidade(0)
+	_ok(is_equal_approx(root.scaling_3d_scale, 0.6) and not m._sol.shadow_enabled,
+			"qualidade Baixa aplicada")
+	m.hud.escolher_qualidade(2)
+	_ok(is_equal_approx(root.scaling_3d_scale, 1.0) and m._sol.shadow_enabled,
+			"qualidade Alta aplicada")
+	var fps_antes: bool = load("res://scripts/ajustes.gd").mostrar_fps()
+	m.hud.alternar_fps()
+	_ok(m.hud._fps_lbl.visible != fps_antes, "mostrar FPS alterna")
+	m.hud.alternar_fps()
+	_ok(ProjectSettings.get_setting("physics/common/physics_interpolation") == true,
+			"interpolação de física ligada")
+	_ok(j._rig.top_level, "câmera segue a posição interpolada")
+	main.free()
+	partida.apagar()

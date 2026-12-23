@@ -15,6 +15,10 @@ var _notif: Label = null
 var _pausa: Control = null
 var _morte: Control = null
 var _notif_tw: Tween = null
+var _fps_lbl: Label = null
+var _tempo_fps := 0.0
+var _btn_qualidade: Array[Button] = []
+var _btn_fps: Button = null
 
 
 static func criar(p: Player, m: Mundo) -> Hud:
@@ -42,96 +46,153 @@ func _ready() -> void:
 	_hotbar.hud = self
 	_raiz.add_child(_hotbar)
 
-	_relogio_lbl = Label.new()
-	_relogio_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	# termina antes do botão de pausa (que ocupa os últimos 80 px)
-	_relogio_lbl.position = Vector2(-336, 14)
-	_relogio_lbl.size = Vector2(240, 44)
-	_relogio_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_relogio_lbl.add_theme_font_size_override("font_size", 30)
-	_relogio_lbl.add_theme_color_override("font_color", Tema.CREME)
+	# os offsets são relativos à âncora, dentro da área segura (_raiz)
+	_relogio_lbl = _rotulo(30, Tema.CREME, HORIZONTAL_ALIGNMENT_RIGHT)
+	# termina antes do botão de pausa (que ocupa os últimos 68 px)
+	_ancorar(_relogio_lbl, Control.PRESET_TOP_RIGHT, Rect2(-320, 14, 240, 44))
 	_relogio_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	_relogio_lbl.text = "06:00"
-	_raiz.add_child(_relogio_lbl)
 
-	_prompt = Label.new()
-	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt.position = Vector2(-260, -150)
-	_prompt.size = Vector2(520, 40)
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.add_theme_font_size_override("font_size", 20)
-	_prompt.add_theme_color_override("font_color", Tema.LATIAO)
-	_prompt.text = ""
-	_raiz.add_child(_prompt)
+	_fps_lbl = _rotulo(18, Tema.CREME, HORIZONTAL_ALIGNMENT_LEFT)
+	_ancorar(_fps_lbl, Control.PRESET_TOP_LEFT, Rect2(14, 150, 120, 28))
+	_fps_lbl.visible = Ajustes.mostrar_fps()
 
-	_notif = Label.new()
-	_notif.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_notif.position = Vector2(-330, 64)
-	_notif.size = Vector2(660, 40)
-	_notif.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_notif.add_theme_font_size_override("font_size", 19)
+	_notif = _rotulo(21, Tema.AREIA, HORIZONTAL_ALIGNMENT_CENTER)
+	_ancorar(_notif, Control.PRESET_CENTER_TOP, Rect2(-170, 60, 340, 56))
+	_notif.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notif.modulate.a = 0.0
-	_raiz.add_child(_notif)
+
+	_prompt = _rotulo(21, Tema.LATIAO, HORIZONTAL_ALIGNMENT_CENTER)
+	_ancorar(_prompt, Control.PRESET_CENTER_TOP, Rect2(-170, 122, 340, 56))
+	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_monte_pausa()
 	_monte_morte()
+	add_to_group("tela")
+	ajustar_tela()
+
+
+func ajustar_tela() -> void:
+	var m := Tela.margens
+	_raiz.offset_left = m.x
+	_raiz.offset_top = m.y
+	_raiz.offset_right = -m.z
+	_raiz.offset_bottom = -m.w
+
+
+func _rotulo(tamanho: int, cor: Color, alinhamento: HorizontalAlignment) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", tamanho)
+	l.add_theme_color_override("font_color", cor)
+	l.horizontal_alignment = alinhamento
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_raiz.add_child(l)
+	return l
+
+
+func _ancorar(c: Control, preset: Control.LayoutPreset, r: Rect2) -> void:
+	c.set_anchors_preset(preset)
+	c.offset_left = r.position.x
+	c.offset_top = r.position.y
+	c.offset_right = r.end.x
+	c.offset_bottom = r.end.y
+
+
+## Véu que cobre a tela toda, inclusive as faixas fora da área segura.
+func _veu(cor: Color) -> ColorRect:
+	var fundo := ColorRect.new()
+	fundo.color = cor
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fundo.offset_left = -400.0
+	fundo.offset_top = -400.0
+	fundo.offset_right = 400.0
+	fundo.offset_bottom = 400.0
+	return fundo
+
+
+func _caixa_central(pai: Control, largura: float) -> VBoxContainer:
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pai.add_child(centro)
+	var caixa := VBoxContainer.new()
+	caixa.custom_minimum_size = Vector2(largura, 0)
+	caixa.add_theme_constant_override("separation", 6)
+	centro.add_child(caixa)
+	return caixa
+
+
+func _botao(txt: String, ao_tocar: Callable) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.custom_minimum_size = Vector2(0, 56)   # ≥ 48 dp (ver Tela)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(ao_tocar)
+	return b
 
 
 func _monte_pausa() -> void:
 	_pausa = Control.new()
-	_pausa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pausa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pausa.visible = false
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.04, 0.08, 0.11, 0.72)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pausa.add_child(fundo)
-
-	var caixa := VBoxContainer.new()
-	caixa.set_anchors_preset(Control.PRESET_CENTER)
-	caixa.position = Vector2(-170, -120)
-	caixa.size = Vector2(340, 260)
-	caixa.add_theme_constant_override("separation", 16)
-	_pausa.add_child(caixa)
+	_pausa.add_child(_veu(Color(0.04, 0.08, 0.11, 0.72)))
+	var caixa := _caixa_central(_pausa, 420.0)
 
 	var titulo := Label.new()
 	titulo.text = "PAUSA"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 34)
+	titulo.add_theme_font_size_override("font_size", 30)
 	caixa.add_child(titulo)
 
-	var b1 := Button.new()
-	b1.text = "CONTINUAR"
-	b1.pressed.connect(alternar_pausa)
-	caixa.add_child(b1)
+	caixa.add_child(_botao("CONTINUAR", alternar_pausa))
 
-	var b2 := Button.new()
-	b2.text = "SALVAR E SAIR"
-	b2.pressed.connect(func() -> void:
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 6)
+	for i in Ajustes.NOMES.size():
+		var bq := _botao(Ajustes.NOMES[i], escolher_qualidade.bind(i))
+		bq.toggle_mode = true
+		_btn_qualidade.append(bq)
+		linha.add_child(bq)
+	caixa.add_child(linha)
+
+	_btn_fps = _botao("", alternar_fps)
+	caixa.add_child(_btn_fps)
+
+	caixa.add_child(_botao("SALVAR E SAIR", func() -> void:
 		mundo.salvar()
 		get_tree().paused = false
-		mundo.sair_para_menu.emit())
-	caixa.add_child(b2)
+		mundo.sair_para_menu.emit()))
 	_raiz.add_child(_pausa)
+	_marcar_opcoes()
+
+
+func escolher_qualidade(q: int) -> void:
+	Ajustes.definir_qualidade(q)
+	mundo.aplicar_qualidade()
+	_marcar_opcoes()
+
+
+func alternar_fps() -> void:
+	Ajustes.definir_mostrar_fps(not Ajustes.mostrar_fps())
+	_fps_lbl.visible = Ajustes.mostrar_fps()
+	_marcar_opcoes()
+
+
+func _marcar_opcoes() -> void:
+	var q := Ajustes.qualidade()
+	for i in _btn_qualidade.size():
+		_btn_qualidade[i].set_pressed_no_signal(i == q)
+	_btn_fps.text = "MOSTRAR FPS: %s" % ("SIM" if Ajustes.mostrar_fps() else "NÃO")
 
 
 func _monte_morte() -> void:
 	_morte = Control.new()
-	_morte.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_morte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_morte.visible = false
-	var fundo := ColorRect.new()
-	fundo.color = Color(0.1, 0.05, 0.04, 0.85)
-	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_morte.add_child(fundo)
-
-	var caixa := VBoxContainer.new()
-	caixa.set_anchors_preset(Control.PRESET_CENTER)
-	caixa.position = Vector2(-190, -110)
-	caixa.size = Vector2(380, 240)
-	caixa.add_theme_constant_override("separation", 18)
-	_morte.add_child(caixa)
+	_morte.add_child(_veu(Color(0.1, 0.05, 0.04, 0.85)))
+	var caixa := _caixa_central(_morte, 420.0)
 
 	var titulo := Label.new()
-	titulo.text = "A ILHA TE ENGOLOU"
+	titulo.text = "A ILHA TE ENGOLIU"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 32)
 	titulo.add_theme_color_override("font_color", Tema.FERRUGEM)
@@ -140,15 +201,12 @@ func _monte_morte() -> void:
 	var sub := Label.new()
 	sub.text = "O tempo não perdoa quem descuida da vida."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 16)
+	sub.add_theme_font_size_override("font_size", 19)
 	caixa.add_child(sub)
 
-	var b := Button.new()
-	b.text = "RENASCER"
-	b.pressed.connect(func() -> void:
+	caixa.add_child(_botao("RENASCER", func() -> void:
 		_morte.visible = false
-		mundo.renascer())
-	caixa.add_child(b)
+		mundo.renascer()))
 	_raiz.add_child(_morte)
 
 
@@ -183,7 +241,11 @@ func alternar_pausa() -> void:
 	_pausa.visible = pausado
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_tempo_fps += dt
+	if _fps_lbl.visible and _tempo_fps >= 0.5:
+		_tempo_fps = 0.0
+		_fps_lbl.text = "%d FPS" % Engine.get_frames_per_second()
 	if jogador == null:
 		return
 	# prompt contextual
@@ -238,7 +300,7 @@ class _Barras extends Control:
 			draw_rect(Rect2(64, y + 4, 176.0 * frac, 18.0), itens[i][2])
 			draw_rect(fundo, Tema.PETROLEO, false, 2.0)
 			draw_string(font, Vector2(0, y + 19), itens[i][0],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Tema.CREME)
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tema.CREME)
 
 
 class _Hotbar extends Control:
@@ -251,25 +313,25 @@ class _Hotbar extends Control:
 		# relativos à âncora (0.5, 1.0), então a hotbar fica centralizada na
 		# base em qualquer resolução (sem depender do tamanho da tela).
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		offset_left = -215.0
-		offset_top = -92.0
-		offset_right = 215.0
-		offset_bottom = -12.0
+		offset_left = -178.0
+		offset_top = -70.0
+		offset_right = 178.0
+		offset_bottom = -10.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	func _draw() -> void:
 		var font := ThemeDB.fallback_font
 		for i in 6:
-			var x := i * 70.0
+			var x := i * 60.0
 			var cor := Tema.LATIAO if i == 0 else Color(0.85, 0.8, 0.68, 0.55)
-			draw_rect(Rect2(x, 4, 62, 62), Color(0.07, 0.13, 0.17, 0.85))
-			draw_rect(Rect2(x, 4, 62, 62), cor, false, 2.0)
-			draw_string(font, Vector2(x + 6, 22), str(i + 1),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.78, 0.7))
+			draw_rect(Rect2(x, 2, 56, 56), Color(0.07, 0.13, 0.17, 0.85))
+			draw_rect(Rect2(x, 2, 56, 56), cor, false, 2.0)
+			draw_string(font, Vector2(x + 5, 18), str(i + 1),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.8, 0.78, 0.7))
 		if hud != null and hud.jogador != null:
 			var n := int(hud.jogador.inv.get("frutas", 0))
-			draw_string(font, Vector2(8, 46), "fruta x%d" % n,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Tema.CREME)
+			draw_string(font, Vector2(5, 44), "fruta %d" % n,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tema.CREME)
 
 	func _gui_input(event: InputEvent) -> void:
 		var apertou := false
@@ -285,7 +347,7 @@ class _Hotbar extends Control:
 			return
 		# com emulate_mouse_from_touch o mesmo toque chega duas vezes
 		# (toque cru + mouse emulado) — só o primeiro vale
-		var idx := int(pos.x / 70.0)
+		var idx := int(pos.x / 60.0)
 		var agora := Time.get_ticks_msec()
 		if idx == _ult_toque_idx and agora - _ult_toque_ms < 200:
 			return

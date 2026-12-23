@@ -71,8 +71,9 @@ func _ready() -> void:
 	add_child(_touch)
 	_touch.mover.connect(func(v: Vector2) -> void: _touch_dir = v)
 	_touch.pular.connect(func() -> void:
-		_touch_pular = true
+		_touch_segurando = true
 		_buffer_pulo = 0.14)
+	_touch.pular_solto.connect(func() -> void: _touch_segurando = false)
 	_touch.sprint.connect(func(v: bool) -> void: _touch_sprint = v)
 	_touch.interagir.connect(func() -> void: interagir_tocado.emit())
 	_touch.pausar.connect(func() -> void: pausar_tocado.emit())
@@ -82,10 +83,11 @@ func _ready() -> void:
 	_rig.rotation.y = yaw_inicial
 	maquina = EstadosJogador.raiz(self)
 	_nivelar()
+	reset_physics_interpolation()
 
 
 var _touch_dir := Vector2.ZERO
-var _touch_pular := false
+var _touch_segurando := false   # botão PULAR ainda apertado
 var _touch_sprint := false
 
 
@@ -138,7 +140,7 @@ func _physics_process(dt: float) -> void:
 		return
 	_ler_input()
 	# segurar o botão mantém o buffer vivo: corte variável + subida no nado
-	if Input.is_action_pressed("pular") or _touch_pular:
+	if _segurando_pulo():
 		_buffer_pulo = maxf(_buffer_pulo, 0.12)
 	pediu_pular = _buffer_pulo > 0.0
 
@@ -152,9 +154,10 @@ func _physics_process(dt: float) -> void:
 
 	submerso = no_agua and global_position.y < nivel_agua - 0.15
 
-	var correndo := sprint_ativo and intent.length() > 0.3 and no_chao
+	var correndo := sprint_ativo and intent.length() > 0.3 and pode_sprintar() and not submerso
 	if not morto:
-		stats.atualizar(dt, correndo)
+		stats.atualizar(dt, correndo, no_chao and intent.length() < 0.1)
+	_touch.definir_pode_correr(pode_sprintar())
 
 	maquina.passo(self, dt)
 	_buffer_pulo = maxf(_buffer_pulo - dt, 0.0)
@@ -184,7 +187,7 @@ func _mover(dt: float) -> void:
 		if velocity.y < -TERMINAL:
 			velocity.y = -TERMINAL
 		# pulo variável: soltar o botão corta a subida
-		if velocity.y > 0.0 and not pediu_pular and not Input.is_action_pressed("pular"):
+		if velocity.y > 0.0 and not pediu_pular and not _segurando_pulo():
 			velocity.y -= 24.0 * dt
 
 	var antes_vel := velocity
@@ -201,6 +204,7 @@ func _mover(dt: float) -> void:
 				# parada ela fica meio assentada; sobe até o raio antes de soltar
 				rb.position.y += maxf(float(rb.get_meta("raio", 0.0)) - float(rb.get_meta("assento", 0.0)), 0.0)
 				rb.freeze = false
+				rb.reset_physics_interpolation()
 		if rb != null and not rb.freeze \
 				and absf(antes_vel.y) + Vector2(antes_vel.x, antes_vel.z).length() > 2.0:
 			var impulso := -col.get_normal() * 2.2 + Vector3.UP * 0.6
@@ -229,7 +233,10 @@ func pular() -> void:
 
 func consumir_pulo() -> void:
 	_buffer_pulo = 0.0
-	_touch_pular = false
+
+
+func _segurando_pulo() -> bool:
+	return _touch_segurando or Input.is_action_pressed("pular")
 
 
 func pode_sprintar() -> bool:
@@ -264,6 +271,7 @@ func morrer_reset(pos: Vector3) -> void:
 	stats.renascer()
 	global_position = pos
 	velocity = Vector3.ZERO
+	reset_physics_interpolation()
 	maquina.solicitar("chao", self)
 
 

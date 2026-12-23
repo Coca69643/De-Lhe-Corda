@@ -5,12 +5,13 @@ extends Control
 
 signal mover(v: Vector2)
 signal pular
+signal pular_solto
 signal sprint(ativo: bool)
 signal olhar(delta: Vector2)
 signal interagir
 signal pausar
 
-const RAIO_STICK := 62.0
+const RAIO_STICK := 62.0      # unidades ≈ dp (ver Tela)
 const RAIO_KNOB := 28.0
 
 var _stick_id := -1
@@ -19,6 +20,8 @@ var _stick_atual := Vector2.ZERO
 var _look_id := -1
 var _look_ultima := Vector2.ZERO
 var _sprint_on := false
+var _pulo_id := -1
+var _pode_correr := true
 
 var _botoes: Array[Dictionary] = []
 var hud: Hud = null          # para não roubar o toque da hotbar
@@ -28,6 +31,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = DisplayServer.is_touchscreen_available()
+	add_to_group("tela")
 	resized.connect(_posicionar_botoes)
 	_posicionar_botoes()
 
@@ -40,14 +44,40 @@ func _consumido_pela_ui(pos: Vector2) -> bool:
 
 
 func _posicionar_botoes() -> void:
-	var s := size
+	# cantos da área segura (notch); tudo acima da hotbar
+	var m := Tela.margens
+	var d := size.x - m.z
+	var b := size.y - m.w
 	_botoes = [
-		{"id": "pular", "c": Vector2(s.x - 92, s.y - 118), "r": 52.0, "rot": "PULAR"},
-		{"id": "correr", "c": Vector2(s.x - 210, s.y - 96), "r": 42.0, "rot": "CORRER"},
-		{"id": "interagir", "c": Vector2(s.x - 96, s.y - 246), "r": 42.0, "rot": "USAR"},
-		{"id": "pausar", "c": Vector2(s.x - 46, 46), "r": 34.0, "rot": "II"},
+		{"id": "pular", "c": Vector2(d - 64, b - 134), "r": 52.0, "rot": "PULAR"},
+		{"id": "correr", "c": Vector2(d - 166, b - 118), "r": 38.0, "rot": "CORRER"},
+		{"id": "interagir", "c": Vector2(d - 64, b - 232), "r": 36.0, "rot": "USAR"},
+		{"id": "pausar", "c": Vector2(d - 40, m.y + 40), "r": 28.0, "rot": "II"},
 	]
 	queue_redraw()
+
+
+func ajustar_tela() -> void:
+	_posicionar_botoes()
+
+
+## Sem energia o CORRER desliga sozinho e fica apagado.
+func definir_pode_correr(pode: bool) -> void:
+	if pode == _pode_correr:
+		return
+	_pode_correr = pode
+	if not pode and _sprint_on:
+		_sprint_on = false
+		sprint.emit(false)
+	queue_redraw()
+
+
+## Ao pausar, a soltura do dedo não chega aqui: larga tudo.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		for id in [_stick_id, _look_id, _pulo_id]:
+			if id >= 0:
+				_toque_fim(id)
 
 
 func _input(event: InputEvent) -> void:
@@ -77,6 +107,8 @@ func _toque_iniciou(idx: int, pos: Vector2) -> void:
 		return
 	for b in _botoes:
 		if pos.distance_to(b["c"]) <= b["r"]:
+			if b["id"] == "pular":
+				_pulo_id = idx
 			_apertar(b["id"])
 			return
 	if pos.x < size.x * 0.45:
@@ -90,7 +122,10 @@ func _toque_iniciou(idx: int, pos: Vector2) -> void:
 
 
 func _toque_fim(idx: int) -> void:
-	if idx == _stick_id:
+	if idx == _pulo_id:
+		_pulo_id = -1
+		pular_solto.emit()
+	elif idx == _stick_id:
 		_stick_id = -1
 		mover.emit(Vector2.ZERO)
 	elif idx == _look_id:
@@ -103,6 +138,8 @@ func _apertar(id: String) -> void:
 		"pular":
 			pular.emit()
 		"correr":
+			if not _pode_correr and not _sprint_on:
+				return
 			_sprint_on = not _sprint_on
 			sprint.emit(_sprint_on)
 		"interagir":
@@ -122,10 +159,13 @@ func _draw() -> void:
 		var id := str(b["id"])
 		var ativo := id == "correr" and _sprint_on
 		var cor := Color(0.77, 0.54, 0.23, 0.85) if ativo else Color(0.12, 0.23, 0.3, 0.62)
+		var apagado := id == "correr" and not _pode_correr
+		if apagado:
+			cor.a = 0.25
 		draw_circle(b["c"], b["r"], cor)
-		draw_arc(b["c"], b["r"], 0.0, TAU, 40, Color(0.9, 0.85, 0.75, 0.75), 3.0)
+		draw_arc(b["c"], b["r"], 0.0, TAU, 40, Color(0.9, 0.85, 0.75, 0.25 if apagado else 0.75), 3.0)
 		var rot: String = b["rot"]
 		var font := ThemeDB.fallback_font
-		var tw := font.get_string_size(rot, HORIZONTAL_ALIGNMENT_CENTER, -1, 16).x
+		var tw := font.get_string_size(rot, HORIZONTAL_ALIGNMENT_CENTER, -1, 18).x
 		draw_string(font, b["c"] + Vector2(-tw / 2.0, 6), rot,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.96, 0.93, 0.85))
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.96, 0.93, 0.85, 0.35 if apagado else 1.0))

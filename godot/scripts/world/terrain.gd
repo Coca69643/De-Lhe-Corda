@@ -1,7 +1,9 @@
 class_name Terreno
 extends Node3D
-## Malha low-poly não-indexada (normais por face = flat shading) + colisor
-## trimesh estático — o Jolt usa BVH para o terreno inteiro.
+## Malha low-poly desenhada em blocos (o que está fora da vista não é
+## processado) + um colisor trimesh estático — o Jolt usa BVH no terreno todo.
+
+const BLOCO := 40   # células por bloco (128 m)
 
 static func cor_bioma(h: float, decl: float, ruido: float) -> Color:
 	if h < 0.9:
@@ -69,16 +71,12 @@ static func criar(seed_v: int) -> Terreno:
 	st.generate_normals()
 	var malha := st.commit()
 
-	var mesh := MeshInstance3D.new()
-	mesh.name = "Malha"
-	mesh.mesh = malha
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true   # cor_bioma() é sRGB; sem isto o chão desbota
 	mat.roughness = 0.96
 	mat.metallic = 0.0
-	mesh.material_override = mat
-	t.add_child(mesh)
+	t.add_child(_em_blocos(malha, mat, g))
 
 	var col := CollisionShape3D.new()
 	col.shape = malha.create_trimesh_shape()
@@ -91,6 +89,40 @@ static func criar(seed_v: int) -> Terreno:
 	corpo.add_child(col)
 	t.add_child(corpo)
 	return t
+
+
+## Recorta a malha pronta (normais já calculadas, sem emendas) em blocos.
+static func _em_blocos(malha: ArrayMesh, mat: Material, g: int) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "Malha"
+	var arr := malha.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var normais: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var cores: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	assert(vertices.size() == g * g * 6, "malha do terreno inesperada")
+	for bz in range(0, g, BLOCO):
+		for bx in range(0, g, BLOCO):
+			var v := PackedVector3Array()
+			var n := PackedVector3Array()
+			var c := PackedColorArray()
+			for iz in range(bz, mini(bz + BLOCO, g)):
+				var a := (iz * g + bx) * 6
+				var b := (iz * g + mini(bx + BLOCO, g)) * 6
+				v.append_array(vertices.slice(a, b))
+				n.append_array(normais.slice(a, b))
+				c.append_array(cores.slice(a, b))
+			var dados := []
+			dados.resize(Mesh.ARRAY_MAX)
+			dados[Mesh.ARRAY_VERTEX] = v
+			dados[Mesh.ARRAY_NORMAL] = n
+			dados[Mesh.ARRAY_COLOR] = c
+			var parte := ArrayMesh.new()
+			parte.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+			var mi := MeshInstance3D.new()
+			mi.mesh = parte
+			mi.material_override = mat
+			raiz.add_child(mi)
+	return raiz
 
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, cor: Color) -> void:

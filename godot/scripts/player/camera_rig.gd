@@ -9,6 +9,8 @@ const SENS_TOQUE := 0.0045
 var yaw := 0.0
 var pitch := -0.22
 var _cam: Camera3D = null
+var _alvo: Node3D = null
+var _altura := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -20,6 +22,22 @@ func _ready() -> void:
 	_cam.current = true
 	_cam.fov = 68.0
 	add_child(_cam)
+	# interpolação de física: o braço fica solto do jogador e segue, a cada
+	# quadro, a posição interpolada dele; o olhar não é interpolado
+	_alvo = get_parent() as Node3D
+	_altura = position
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	top_level = true
+	_seguir()
+
+
+func _process(_dt: float) -> void:
+	_seguir()
+
+
+func _seguir() -> void:
+	if _alvo != null and _alvo.is_inside_tree():
+		global_position = _alvo.get_global_transform_interpolated().origin + _altura
 
 
 func olhar(delta: Vector2) -> void:
