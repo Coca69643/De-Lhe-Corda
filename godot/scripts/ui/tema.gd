@@ -12,7 +12,7 @@ const FERRUGEM := Color("b5543c")
 
 static func criar() -> Theme:
 	var t := Theme.new()
-	t.default_font_size = 17
+	t.default_font_size = 19
 
 	var btn_normal := caixa(PETROLEO, AREIA, 2, 2)
 	var btn_hover := caixa(PETROLEO_ES, LATIAO, 2, 3)

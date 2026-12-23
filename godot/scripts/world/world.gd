@@ -8,6 +8,8 @@ signal sair_para_menu
 
 const DIA_SEGUNDOS := 480.0          # 8 min por ciclo completo
 const VELOCIDADE_NORMAL := 1.0
+const INTERVALO_CEU := 0.25          # céu/sol: 4x por segundo
+const INTERVALO_CEU_ACELERADO := 0.08
 
 var seed_v := 12345
 var hora := 0.30                      # 0 = meia-noite · 0.5 = meio-dia
@@ -26,6 +28,7 @@ var _tempo_autosave := 0.0
 var _ponteiros: Node3D = null
 var _pedras: Array[RigidBody3D] = []
 var _velocidade_dia := VELOCIDADE_NORMAL
+var _tempo_ceu := 0.0
 
 
 static func criar(seed_novo: int, dados: Dictionary = {}) -> Mundo:
@@ -66,6 +69,8 @@ func _montar_ceu() -> void:
 
 	_sol = DirectionalLight3D.new()
 	_sol.name = "Sol"
+	# muda poucas vezes por segundo; interpolar refaria o céu a cada quadro
+	_sol.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_sol.light_color = Color(1.0, 0.95, 0.86)
 	_sol.light_energy = 1.2
 	_sol.shadow_enabled = true
@@ -75,6 +80,7 @@ func _montar_ceu() -> void:
 
 
 func _montar_props() -> void:
+	var veg := Vegetacao.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
 
@@ -125,7 +131,7 @@ func _montar_props() -> void:
 		var h := Gerador.altura_malha(seed_v, x, z)
 		var decl := Gerador.declive(seed_v, x, z)
 		if h > 1.4 and h < 24.0 and decl < 0.55 and not _na_praca(x, z):
-			add_child(Props.arvore(Vector3(x, h - 0.15, z), rng))
+			add_child(Props.arvore(Vector3(x, h - 0.15, z), rng, veg))
 	for i in 70:
 		var a2 := rng.randf() * TAU
 		var raio2 := sqrt(rng.randf()) * (Gerador.RAIO - 12.0)
@@ -144,7 +150,7 @@ func _montar_props() -> void:
 		var z3 := sin(a3) * raio3
 		var h3 := Gerador.altura_malha(seed_v, x3, z3)
 		if h3 > 1.4 and h3 < 14.0 and not _na_praca(x3, z3):
-			var arbusto := Props.arbusto(Vector3(x3, h3, z3), rng)
+			var arbusto := Props.arbusto(Vector3(x3, h3, z3), rng, veg)
 			add_child(arbusto)
 			var area: Area3D = null
 			for n in arbusto.get_children():
@@ -154,6 +160,23 @@ func _montar_props() -> void:
 				_arbustos[area] = 3
 				area.body_entered.connect(_entrou_arbusto.bind(area))
 				area.body_exited.connect(_saiu_arbusto.bind(area))
+	add_child(veg.montar())
+
+
+func _ready() -> void:
+	aplicar_qualidade()
+	reset_physics_interpolation()
+
+
+## Resolução 3D, sombras e distância de visão conforme Ajustes.
+func aplicar_qualidade() -> void:
+	var q: Dictionary = Ajustes.PRESETS[Ajustes.qualidade()]
+	get_viewport().scaling_3d_scale = q["escala"]
+	_sol.shadow_enabled = q["sombras"]
+	_sol.directional_shadow_max_distance = maxf(q["sombra_dist"], 1.0)
+	RenderingServer.directional_shadow_atlas_set_size(q["sombra_mapa"], true)
+	_ambiente.fog_density = q["neblina"]
+	jogador._rig._cam.far = q["distancia"]
 
 
 func _na_praca(x: float, z: float) -> bool:
@@ -168,6 +191,7 @@ func _proteger_do_chao() -> void:
 	if p.y < h:
 		jogador.position.y = h + 0.7
 		jogador.velocity.y = 0.0
+		jogador.reset_physics_interpolation()
 	for pedra in _pedras:
 		if pedra.freeze or pedra.sleeping:
 			continue
@@ -176,6 +200,7 @@ func _proteger_do_chao() -> void:
 		if q.y < hq:
 			pedra.position.y = hq + float(pedra.get_meta("raio"))
 			pedra.linear_velocity.y = 0.0
+			pedra.reset_physics_interpolation()
 
 
 func _montar_jogador(dados: Dictionary) -> void:
@@ -258,7 +283,7 @@ func tentar_interagir() -> void:
 			_velocidade_dia = 26.0
 			notificar.emit("Você deu corda ao Grande Relógio… o tempo acelera!")
 			if _ponteiros != null:
-				var tw := create_tween()
+				var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 				tw.tween_property(_ponteiros, "rotation:z", _ponteiros.rotation.z - TAU * 2.0, 2.4)
 		else:
 			notificar.emit("O relógio já está correndo.")
@@ -310,7 +335,10 @@ func _physics_process(dt: float) -> void:
 		relogio_correndo = false
 		_velocidade_dia = VELOCIDADE_NORMAL
 		notificar.emit("Meio-dia voltou à ilha. O sol está no zênite!")
-	_atualizar_ceu()
+	_tempo_ceu += dt
+	if _tempo_ceu >= (INTERVALO_CEU_ACELERADO if relogio_correndo else INTERVALO_CEU):
+		_tempo_ceu = 0.0
+		_atualizar_ceu()
 
 	_tempo_autosave += dt
 	if _tempo_autosave >= 30.0:

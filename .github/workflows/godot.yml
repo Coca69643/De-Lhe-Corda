@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless, layout e APK (motor v2.0.3)
+# GODOT — lint, testes headless, layout e APK (motor v2.0.4)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -155,6 +155,28 @@ jobs:
             exit 1
           fi
 
+      - name: Draw calls (antes e depois)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          medir() {
+            timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" \
+              $GODOT_BIN --path "$1" --audio-driver Dummy --resolution 1280x720 \
+              --rendering-driver vulkan --script res://tests/medir.gd > /tmp/medir.log 2>&1 \
+              || { echo "::error title=medir::$(tail -n 30 /tmp/medir.log | tr '\n' '|')"; exit 1; }
+            grep '^DRAW' /tmp/medir.log > /tmp/draw.log \
+              || { echo "::error title=medir::$(tail -n 30 /tmp/medir.log | tr '\n' '|')"; exit 1; }
+            while IFS= read -r l; do echo "::notice title=draw-calls $2::$l"; done < /tmp/draw.log
+          }
+          if [ -n "$BASE_SHA" ]; then
+            git fetch -q --depth=1 origin "$BASE_SHA"
+            git worktree add -q /tmp/antes "$BASE_SHA"
+            cp godot/tests/medir.gd /tmp/antes/godot/tests/
+            $GODOT_BIN --headless --path /tmp/antes/godot --import > /tmp/import-antes.log 2>&1
+            medir /tmp/antes/godot "base"
+          fi
+          medir godot "este commit"
+
       - name: Anexa os prints
         if: always()
         uses: actions/upload-artifact@v7
@@ -291,6 +313,16 @@ jobs:
           case "$bn" in
             *DeLheCorda*) echo "::error title=Export::nome do APK usa 'DeLheCorda'"; exit 1 ;;
           esac
+
+      - name: Tamanho e arquiteturas do APK
+        run: |
+          APK="$(ls godot/dist/*.apk)"
+          for abi in arm64-v8a armeabi-v7a; do
+            unzip -Z1 "$APK" | grep -q "^lib/$abi/libgodot_android.so$" \
+              || { echo "::error title=APK::falta lib/$abi"; exit 1; }
+          done
+          POR_ABI="$(unzip -v "$APK" | awk '$8 ~ /^lib\// { split($8, p, "/"); t[p[2]] += $3 } END { for (a in t) printf "%s=%d ", a, t[a] }')"
+          echo "::notice title=apk-tamanho::total=$(stat -c %s "$APK") bytes; libs no zip: ${POR_ABI}"
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
