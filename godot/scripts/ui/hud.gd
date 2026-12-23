@@ -84,6 +84,8 @@ func _rotulo(tamanho: int, cor: Color, alinhamento: HorizontalAlignment) -> Labe
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", tamanho)
 	l.add_theme_color_override("font_color", cor)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.1, 0.14, 0.9))
+	l.add_theme_constant_override("outline_size", 5)
 	l.horizontal_alignment = alinhamento
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_raiz.add_child(l)
@@ -299,6 +301,9 @@ class _Barras extends Control:
 			var frac: float = clampf(itens[i][1], 0.0, 1.0)
 			draw_rect(Rect2(64, y + 4, 176.0 * frac, 18.0), itens[i][2])
 			draw_rect(fundo, Tema.PETROLEO, false, 2.0)
+			# contorno: o rótulo precisa ser lido contra o céu claro
+			draw_string_outline(font, Vector2(0, y + 19), itens[i][0],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.05, 0.1, 0.14, 0.9))
 			draw_string(font, Vector2(0, y + 19), itens[i][0],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tema.CREME)
 

@@ -424,7 +424,7 @@ func _testar_pulo_e_android() -> void:
 
 	var alto: float = await _altura_do_pulo(j, true)
 	var baixo: float = await _altura_do_pulo(j, false)
-	print("  pulo: segurando %.2f m · toque curto %.2f m" % [alto, baixo])
+	print("::notice title=pulo::no toque, segurando %.2f m · toque curto %.2f m" % [alto, baixo])
 	_ok(alto > 1.25 and alto < 1.6, "segurar PULAR = pulo alto (~1,4 m)")
 	_ok(baixo > 0.25 and baixo < 0.7, "toque curto = pulo baixo")
 
