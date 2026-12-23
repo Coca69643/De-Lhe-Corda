@@ -280,7 +280,7 @@ class _Barras extends Control:
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_TOP_LEFT)
 		position = Vector2(14, 14)
-		size = Vector2(250, 132)
+		size = Vector2(266, 132)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -296,10 +296,10 @@ class _Barras extends Control:
 		var font := ThemeDB.fallback_font
 		for i in itens.size():
 			var y := i * 33.0
-			var fundo := Rect2(64, y + 4, 176, 18)
+			var fundo := Rect2(80, y + 4, 176, 18)
 			draw_rect(fundo, Color(0.07, 0.13, 0.17, 0.82))
 			var frac: float = clampf(itens[i][1], 0.0, 1.0)
-			draw_rect(Rect2(64, y + 4, 176.0 * frac, 18.0), itens[i][2])
+			draw_rect(Rect2(80, y + 4, 176.0 * frac, 18.0), itens[i][2])
 			draw_rect(fundo, Tema.PETROLEO, false, 2.0)
 			# contorno: o rótulo precisa ser lido contra o céu claro
 			draw_string_outline(font, Vector2(0, y + 19), itens[i][0],
