@@ -321,7 +321,7 @@ jobs:
             unzip -Z1 "$APK" | grep -q "^lib/$abi/libgodot_android.so$" \
               || { echo "::error title=APK::falta lib/$abi"; exit 1; }
           done
-          POR_ABI="$(unzip -Zv "$APK" | awk '/^Central directory entry/{getline; getline; nome=$1} /compressed size:/{split(nome,p,"/"); if (p[1]=="lib") t[p[2]]+=$3} END{for(a in t) printf "%s=%d ", a, t[a]}')"
+          POR_ABI="$(unzip -v "$APK" | awk '$8 ~ /^lib\// { split($8, p, "/"); t[p[2]] += $3 } END { for (a in t) printf "%s=%d ", a, t[a] }')"
           echo "::notice title=apk-tamanho::total=$(stat -c %s "$APK") bytes; libs no zip: ${POR_ABI}"
 
       - name: Envia APK como artefato
