@@ -145,7 +145,11 @@ func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 
 
 func _publicar_mosaico() -> void:
-	var mosaico := _fotos[4].get_region(Rect2i(0, 0, 640, 360))
+	var mosaico := Image.create_empty(640, 540, false, Image.FORMAT_RGB8)
+	for i in _fotos.size():
+		var mini_img: Image = _fotos[i].duplicate()
+		mini_img.resize(320, 180, Image.INTERPOLATE_LANCZOS)
+		mosaico.blit_rect(mini_img, Rect2i(0, 0, 320, 180), Vector2i((i % 2) * 320, (i / 2) * 180))
 	var b64 := ""
 	for q in [0.7, 0.55, 0.4, 0.3, 0.2]:
 		b64 = Marshalls.raw_to_base64(mosaico.save_jpg_to_buffer(q))
