@@ -183,7 +183,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 				escolher.call(x, z)
 
 	# árvores
-	sortear.call(8.0, func(x: float, z: float) -> void:
+	sortear.call(6.2, func(x: float, z: float) -> void:
 		if not g.tem_mata(x, z) or g.declive(x, z) > 0.55:
 			return
 		var nome := "arvore_a" if rng.randf() < 0.55 else "arvore_b"
@@ -220,7 +220,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 					rng.randf_range(2.0, 6.5), 0.3))
 
 	# moitas (algumas com fruto) e troncos caídos
-	sortear.call(6.8, func(x: float, z: float) -> void:
+	sortear.call(5.6, func(x: float, z: float) -> void:
 		if not g.tem_mata(x, z) or g.declive(x, z) > 0.5 or rng.randf() > 0.55:
 			return
 		var p := Vector3(x, g.altura_malha(x, z) - 0.08, z)
@@ -239,7 +239,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 		if h < 1.5 or rng.randf() > 0.75:
 			return
 		var p := g.pesos(x, z, h, 0.0)
-		if p.g < 0.35 and not (g.tem_mata(x, z) and rng.randf() < 0.25):
+		if p.g < 0.35 and not (g.tem_mata(x, z) and rng.randf() < 0.6):
 			return
 		if p.a > 0.2 or p.b > 0.4:
 			return
@@ -293,8 +293,11 @@ static func criar(d: Dictionary, vista: float) -> Trecho:
 		t._add_oclusor(d["ocl_v"], d["ocl_i"], Transform3D(Basis(), origem))
 
 	var inst: Dictionary = d["instancias"]
+	var b: int = inst.get("arvore_b", []).size()
+	if b > 0 and not inst.has("arvore_a"):
+		inst["arvore_a"] = []
 	for nome in inst:
-		t._montar_modelo(nome, inst[nome], corpo)
+		t._montar_modelo(nome, inst[nome], corpo, b)
 	return t
 
 
@@ -307,14 +310,17 @@ func _add_oclusor(v: PackedVector3Array, i: PackedInt32Array, onde: Transform3D)
 	add_child(no)
 
 
-func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D) -> void:
+func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D, extra: int = 0) -> void:
 	var m := {"t": lista, "nos": [], "sombra": null}
 	var malhas: Array = NIVEIS[nome]
 	for nivel in 3:
 		if malhas[nivel] == "" or (nivel > 0 and malhas[nivel] == malhas[nivel - 1]):
 			m["nos"].append(null)
 			continue
-		var no := _multi(malhas[nivel], lista.size())
+		var vagas := lista.size()
+		if nome == "arvore_a" and nivel == 2:
+			vagas += extra
+		var no := _multi(malhas[nivel], vagas)
 		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		no.name = "%s_%d" % [nome, nivel]
 		no.visibility_range_end = _alcance(nome)
@@ -330,14 +336,16 @@ func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D) -> void:
 	# colisão simples e rochas grandes como oclusoras
 	for tr: Transform3D in lista:
 		var e := tr.basis.get_scale().x
-		var col := CollisionShape3D.new()
+		var col: CollisionShape3D = null
 		if nome.begins_with("arvore"):
+			col = CollisionShape3D.new()
 			var cil := CylinderShape3D.new()
 			cil.radius = 0.28 * e
 			cil.height = 3.0 * e
 			col.shape = cil
 			col.position = tr.origin + Vector3(0.0, 1.5 * e, 0.0)
 		elif nome == "rocha_a" or (nome == "rocha_b" and e > 4.0):
+			col = CollisionShape3D.new()
 			var esf := SphereShape3D.new()
 			esf.radius = 0.75 * e if nome == "rocha_a" else 0.07 * e
 			col.shape = esf
@@ -386,7 +394,7 @@ func _alcance(nome: String) -> float:
 	if nome == "capim":
 		return 70.0
 	if nome in ["moita", "moita_frutos", "tronco_caido", "rocha_b"]:
-		return 90.0
+		return 80.0
 	return _vista + LADO * 0.75
 
 
@@ -401,32 +409,38 @@ func definir_vista(vista: float) -> void:
 ## Distribui as instâncias pelos níveis de detalhe conforme a distância.
 ## `d` = [fim do nível 0, fim do nível 1, fim do capim].
 func distribuir(olho: Vector3, d: Array) -> void:
+	var baldes := {}
 	for nome in _modelos:
 		var m: Dictionary = _modelos[nome]
-		var lista: Array = m["t"]
 		var nos: Array = m["nos"]
-		var baldes: Array = [[], [], []]
+		var niveis: Array = [[], [], []]
 		var sombra: Array = []
 		var malhas: Array = NIVEIS[nome]
-		for tr: Transform3D in lista:
+		for tr: Transform3D in m["t"]:
 			var dist := Vector2(tr.origin.x - olho.x, tr.origin.z - olho.z).length()
 			var nivel := 0 if dist < d[0] else (1 if dist < d[1] else 2)
 			if nome == "capim":
 				if dist < d[2]:
-					baldes[0].append(tr)
+					niveis[0].append(tr)
 				continue
 			if malhas[nivel] == "":
 				continue
 			while nivel > 0 and nos[nivel] == null:
 				nivel -= 1
-			baldes[nivel].append(tr)
-			if dist < 45.0:
+			niveis[nivel].append(tr)
+			if dist < 32.0:
 				sombra.append(tr)
-		for nivel in 3:
-			if nos[nivel] != null:
-				_preencher(nos[nivel], baldes[nivel])
+		baldes[nome] = niveis
 		if m["sombra"] != null:
 			_preencher(m["sombra"], sombra)
+	if baldes.has("arvore_b"):
+		baldes["arvore_a"][2].append_array(baldes["arvore_b"][2])
+		baldes["arvore_b"][2] = []
+	for nome in baldes:
+		var nos: Array = _modelos[nome]["nos"]
+		for nivel in 3:
+			if nos[nivel] != null:
+				_preencher(nos[nivel], baldes[nome][nivel])
 
 
 func _preencher(no: MultiMeshInstance3D, lista: Array) -> void:

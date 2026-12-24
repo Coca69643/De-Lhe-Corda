@@ -73,7 +73,7 @@ func _montar_ceu() -> void:
 	_ambiente.fog_enabled = true
 	_ambiente.fog_sky_affect = 0.0
 	_ambiente.tonemap_mode = Environment.TONE_MAPPER_ACES
-	_ambiente.tonemap_exposure = 1.05
+	_ambiente.tonemap_exposure = 0.95
 	we.environment = _ambiente
 	add_child(we)
 
@@ -396,7 +396,8 @@ func _atualizar_ceu() -> void:
 	var alt := sin((hora - 0.25) * TAU)          # −1 noite · 0 horizonte · 1 zênite
 	var azimute := deg_to_rad(-60.0) + (hora - 0.25) * PI
 	# direção de onde vem o sol; a lua fica do lado oposto
-	var elev := asin(clampf(alt, -1.0, 1.0))
+	# o sol (e a lua) sobem no máximo a 45°: sombras compridas e lua à vista
+	var elev := asin(clampf(alt, -1.0, 1.0)) * 0.5
 	var dir_sol := Vector3(sin(azimute) * cos(elev), sin(elev), cos(azimute) * cos(elev))
 	var dia := smoothstep(-0.10, 0.28, alt)       # 0 noite → 1 dia
 	var quente := clampf(1.0 - absf(alt) * 3.6, 0.0, 1.0) * dia  # laranja no horizonte
@@ -409,9 +410,9 @@ func _atualizar_ceu() -> void:
 	rumo.y = maxf(rumo.y, 0.18)
 	var luz := _lua if lua_acesa else _sol
 	luz.basis = Basis.looking_at(-rumo.normalized())
-	_sol.light_energy = lerpf(0.05, 1.35, dia)
+	_sol.light_energy = lerpf(0.05, 1.05, dia)
 	_sol.light_color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.55, 0.3), quente)
-	_lua.light_energy = 0.45 * (1.0 - dia)
+	_lua.light_energy = 0.55 * (1.0 - dia)
 
 	var hor := Color(0.035, 0.06, 0.13).lerp(Color(0.62, 0.76, 0.85), dia) \
 			.lerp(Color(0.95, 0.55, 0.32), quente)
@@ -420,7 +421,7 @@ func _atualizar_ceu() -> void:
 	_ceu.set_shader_parameter("horizonte", hor)
 	_ceu.set_shader_parameter("dir_sol", dir_sol)
 	_ceu.set_shader_parameter("noite", 1.0 - dia)
-	_ambiente.ambient_light_energy = lerpf(0.4, 0.75, dia)
+	_ambiente.ambient_light_energy = lerpf(0.5, 0.55, dia)
 	_ambiente.ambient_light_color = Color(0.22, 0.3, 0.5).lerp(Color(0.6, 0.66, 0.74), dia)
 	_ambiente.fog_light_color = hor
 	agua.definir_ceu(hor, dia)

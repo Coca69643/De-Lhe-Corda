@@ -6,13 +6,13 @@ const NOMES: Array[String] = ["BAIXA", "MÉDIA", "ALTA"]
 const PRESETS: Array[Dictionary] = [
 	{"escala": 0.6, "sombras": false, "sombra_dist": 0.0, "sombra_mapa": 1024,
 		"distancia": 400.0, "neblina": 0.0105, "vista": 100.0,
-		"lod0": 10.0, "lod1": 40.0, "capim": 18.0},
+		"lod0": 8.0, "lod1": 30.0, "capim": 18.0},
 	{"escala": 0.8, "sombras": true, "sombra_dist": 28.0, "sombra_mapa": 1024,
 		"distancia": 500.0, "neblina": 0.008, "vista": 125.0,
-		"lod0": 14.0, "lod1": 48.0, "capim": 24.0},
+		"lod0": 11.0, "lod1": 36.0, "capim": 24.0},
 	{"escala": 1.0, "sombras": true, "sombra_dist": 36.0, "sombra_mapa": 2048,
 		"distancia": 700.0, "neblina": 0.0065, "vista": 145.0,
-		"lod0": 17.0, "lod1": 55.0, "capim": 28.0},
+		"lod0": 13.0, "lod1": 42.0, "capim": 28.0},
 ]
 
 

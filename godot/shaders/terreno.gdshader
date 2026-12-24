@@ -32,7 +32,7 @@ void fragment() {
 	vec3 lados = abs(normalize(normal_mundo));
 	vec2 uv_rocha = lados.y > 0.75 ? uv * 0.6
 			: (lados.x > lados.z ? mundo.zy : mundo.xy) * 0.18;
-	vec3 cor = texture(sand_d, uv).rgb * p.r * 1.25
+	vec3 cor = texture(sand_d, uv).rgb * p.r
 			+ texture(grass_d, uv * 1.3).rgb * p.g
 			+ texture(forest_d, uv).rgb * mata
 			+ texture(mud_d, uv).rgb * p.a

@@ -176,8 +176,10 @@ def simplificar(malha, alvo):
 
 
 # ── texturas ──────────────────────────────────────────────────────
-def jpg(origem, nome, lado, ganho=1.0):
+def jpg(origem, nome, lado, ganho=1.0, cinza=0.0):
     im = Image.open(os.path.join(ORIG, origem)).convert("RGB").resize((lado, lado), Image.LANCZOS)
+    if cinza:
+        im = Image.blend(im, im.convert("L").convert("RGB"), cinza)
     if ganho != 1.0:
         im = im.point(lambda v: min(255, int(v * ganho)))
     im.save(os.path.join(SAIDA, nome), quality=90)
@@ -299,6 +301,19 @@ def salvar_modelo(nome, malha, folha=False):
     print("%-18s %5d triângulos" % (nome, tris))
 
 
+def tronco_cartoes(altura):
+    pos, nor, uv, idx = [], [], [], []
+    for k in range(2):
+        u = np.array([1.0, 0, 0] if k == 0 else [0, 0, 1.0]) * 0.17
+        base = len(pos)
+        for du, dv in ((-1, 0), (1, 0), (1, 1), (-1, 1)):
+            pos.append(u * du + [0, dv * altura, 0])
+            nor.append([0, 0, 1] if k == 0 else [1, 0, 0])
+            uv.append(((du + 1) / 2, (1 - dv) * 3))
+        idx += [base, base + 1, base + 2, base, base + 2, base + 3]
+    return (np.array(pos), np.array(nor, float), np.array(uv, float), np.array(idx))
+
+
 def arvore(nome, modelo, mat_tronco, mat_folhas, lods):
     base = os.path.join(ORIG, modelo, "1k", modelo + "_1k.gltf")
     tronco = juntar(primitivas(base, mat_tronco))
@@ -306,7 +321,8 @@ def arvore(nome, modelo, mat_tronco, mat_folhas, lods):
     pontos = pf[rng.choice(len(pf), 12000, replace=False)]
     miolo = pontos.mean(0)
     for lod, (t_tronco, n_cartoes, lado) in enumerate(lods):
-        t = simplificar(tronco, t_tronco)
+        # de longe o tronco são dois cartões cruzados com a casca
+        t = tronco_cartoes(miolo[1]) if t_tronco == 0 else simplificar(tronco, t_tronco)
         c = cartoes(grupos(pontos, n_cartoes), lado, miolo)
         junto = juntar([t, c])
         marca = np.concatenate([np.zeros(len(t[0])), np.ones(len(c[0]))])
@@ -348,7 +364,9 @@ def main():
     os.makedirs(SAIDA, exist_ok=True)
 
     for n in ("sand", "grass", "forest", "mud", "rock"):
-        jpg("tex/%s_d.jpg" % n, "chao_%s_d.jpg" % n, 1024)
+        ganho, cinza = {"rock": (0.8, 0.6), "forest": (0.72, 0.15),
+                        "sand": (0.92, 0.0)}.get(n, (1.0, 0.0))
+        jpg("tex/%s_d.jpg" % n, "chao_%s_d.jpg" % n, 1024, ganho, cinza)
         jpg("tex/%s_n.jpg" % n, "chao_%s_n.jpg" % n, 512)
 
     # árvores
@@ -365,9 +383,9 @@ def main():
     ramo(folhas_b).save(os.path.join(SAIDA, "arvore_b_folhas.png"), optimize=True)
     ramo(folhas_b, 256, 40, 16).save(os.path.join(SAIDA, "arbusto_frutos.png"), optimize=True)
     arvore("arvore_a", "island_tree_01", "island_tree_01", "island_tree_01_leaves",
-           [(2400, 650, 0.85), (260, 110, 1.6), (150, 30, 2.6)])
+           [(2400, 650, 0.85), (260, 110, 1.6), (0, 30, 2.6)])
     arvore("arvore_b", "tree_small_02", "tree_small_02_trunk", "tree_small_02_leaves",
-           [(2400, 600, 0.75), (260, 100, 1.45), (450, 28, 2.3)])
+           [(2400, 600, 0.75), (260, 100, 1.45), (0, 28, 2.3)])
 
     moita("moita", 70, 0.55, 0.75, 1.1)
     moita("moita_frutos", 80, 0.5, 0.65, 1.05)

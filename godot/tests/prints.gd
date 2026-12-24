@@ -58,7 +58,7 @@ func _rodar() -> void:
 	# 4) noite de lua na praia, olhando para a lua
 	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 0.9, -0.05, 0.0)
 	var luar: Vector3 = m._lua.global_basis.z
-	await _ir(m, Vector2(sp.x, sp.z), atan2(-luar.x, -luar.z), 0.12, 0.0)
+	await _ir(m, Vector2(sp.x, sp.z), atan2(-luar.x, -luar.z), 0.38, 0.0)
 	await _foto("4-noite")
 	var noite := _brilho(_fotos[3])
 	print("::notice title=luz::brilho de dia %.3f · de noite %.3f" % [dia, noite])

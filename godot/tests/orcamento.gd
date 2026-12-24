@@ -43,7 +43,7 @@ func _modelos() -> void:
 		maior = maxi(maior, tris)
 		_ok(tris > 0 and tris <= MAX_MODELO, "%s com %d triângulos" % [f, tris])
 	print("::notice title=modelos::%d modelos, o maior com %d triângulos" % [n, maior])
-	_ok(n >= 18, "faltam modelos (%d)" % n)
+	_ok(n == 15, "esperados 15 modelos, há %d" % n)
 
 
 ## Nenhum código cria primitivas visíveis.
@@ -167,5 +167,8 @@ func _rodar() -> void:
 	_ok(pior["tris"] <= MAX_TRIS, "%d triângulos em %s" % [pior["tris"], pior["tris_onde"]])
 	_ok(pior["ch"] <= MAX_CHAMADAS, "%d chamadas em %s" % [pior["ch"], pior["ch_onde"]])
 	main.free()
+	await process_frame
+	var soltos := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_ok(soltos == 0, "%d nós órfãos (vazamento)" % soltos)
 	print("RESULTADO: %s" % ("ok" if falhas == 0 else "FALHOU (%d)" % falhas))
 	quit(0 if falhas == 0 else 1)

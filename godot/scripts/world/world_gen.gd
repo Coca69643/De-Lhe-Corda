@@ -141,7 +141,7 @@ func declive(x: float, z: float) -> float:
 ## Pesos do chão: (areia, grama, rocha, lama); o que sobra é folhagem de mata.
 func pesos(x: float, z: float, h: float, inclin: float) -> Color:
 	var areia := 1.0 - smoothstep(1.1, 2.1, h)
-	var rocha := maxf(smoothstep(0.42, 0.75, inclin), rochoso(x, z) * 0.85)
+	var rocha := maxf(smoothstep(0.42, 0.75, inclin), rochoso(x, z) * 0.7)
 	var grama := smoothstep(0.05, -0.3, _mata.get_noise_2d(x, z))
 	var r := sqrt(x * x + z * z)
 	var lama := 0.0
