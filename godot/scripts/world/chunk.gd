@@ -183,7 +183,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 				escolher.call(x, z)
 
 	# árvores
-	sortear.call(5.3, func(x: float, z: float) -> void:
+	sortear.call(5.8, func(x: float, z: float) -> void:
 		if not g.tem_mata(x, z) or g.declive(x, z) > 0.55:
 			return
 		var nome := "arvore_a" if rng.randf() < 0.55 else "arvore_b"
@@ -433,7 +433,7 @@ func distribuir(olho: Vector3, d: Array) -> void:
 			while nivel > 0 and nos[nivel] == null:
 				nivel -= 1
 			niveis[nivel].append(tr)
-			if dist < 32.0:
+			if dist < 29.0:
 				sombra.append(tr)
 		baldes[nome] = niveis
 		if m["sombra"] != null:
