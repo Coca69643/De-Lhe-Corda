@@ -183,7 +183,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 				escolher.call(x, z)
 
 	# árvores
-	sortear.call(6.2, func(x: float, z: float) -> void:
+	sortear.call(5.3, func(x: float, z: float) -> void:
 		if not g.tem_mata(x, z) or g.declive(x, z) > 0.55:
 			return
 		var nome := "arvore_a" if rng.randf() < 0.55 else "arvore_b"
@@ -198,7 +198,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 			return
 		var chance := g.rochoso(x, z) * 0.6
 		if g.costa(x, z) < 12.0:
-			chance = maxf(chance, 0.07)
+			chance = maxf(chance, 0.11)
 		if g.declive(x, z) > 0.5:
 			chance = maxf(chance, 0.45)
 		if rng.randf() < chance:
@@ -213,6 +213,8 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 		if h < -0.8:
 			return
 		var chance := 0.04 + g.rochoso(x, z) * 0.2
+		if g.costa(x, z) < 20.0:
+			chance = maxf(chance, 0.12)    # pedras soltas na areia
 		if absf(margem) < 2.0 and g.costa(x, z) > 10.0:
 			chance = 0.5
 		if rng.randf() < chance:
@@ -221,7 +223,8 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 
 	# moitas (algumas com fruto) e troncos caídos
 	sortear.call(5.6, func(x: float, z: float) -> void:
-		if not g.tem_mata(x, z) or g.declive(x, z) > 0.5 or rng.randf() > 0.55:
+		var beira := g.costa(x, z) > 19.0 and g.costa(x, z) < 30.0 and rng.randf() < 0.5
+		if (not beira and not g.tem_mata(x, z)) or g.declive(x, z) > 0.5 or rng.randf() > 0.55:
 			return
 		var p := Vector3(x, g.altura_malha(x, z) - 0.08, z)
 		if rng.randf() < 0.18:
@@ -229,17 +232,19 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 		else:
 			por_tipo.call("moita", p, rng.randf_range(0.6, 1.25), 0.05))
 	sortear.call(16.0, func(x: float, z: float) -> void:
-		if g.tem_mata(x, z) and g.declive(x, z) < 0.2 and rng.randf() < 0.35:
+		var praia := g.costa(x, z) > 9.0 and g.costa(x, z) < 26.0      # madeira trazida
+		if (g.tem_mata(x, z) or praia) and g.declive(x, z) < 0.2 and rng.randf() < 0.35:
 			por_tipo.call("tronco_caido", Vector3(x, g.altura_malha(x, z) - 0.04, z),
 					rng.randf_range(0.8, 1.3), 0.0))
 
 	# capim
 	sortear.call(1.7, func(x: float, z: float) -> void:
 		var h := g.altura(x, z)
-		if h < 1.5 or rng.randf() > 0.75:
+		if h < 1.25 or rng.randf() > 0.75:
 			return
 		var p := g.pesos(x, z, h, 0.0)
-		if p.g < 0.35 and not (g.tem_mata(x, z) and rng.randf() < 0.6):
+		var duna := g.costa(x, z) < 30.0 and rng.randf() < 0.35
+		if p.g < 0.35 and not duna and not (g.tem_mata(x, z) and rng.randf() < 0.6):
 			return
 		if p.a > 0.2 or p.b > 0.4:
 			return

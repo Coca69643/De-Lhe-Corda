@@ -365,7 +365,7 @@ def main():
 
     for n in ("sand", "grass", "forest", "mud", "rock"):
         ganho, cinza = {"rock": (0.8, 0.6), "forest": (0.72, 0.15),
-                        "sand": (0.92, 0.0)}.get(n, (1.0, 0.0))
+                        "sand": (1.18, 0.0)}.get(n, (1.0, 0.0))
         jpg("tex/%s_d.jpg" % n, "chao_%s_d.jpg" % n, 1024, ganho, cinza)
         jpg("tex/%s_n.jpg" % n, "chao_%s_n.jpg" % n, 512)
 

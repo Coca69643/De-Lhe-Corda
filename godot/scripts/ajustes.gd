@@ -12,7 +12,7 @@ const PRESETS: Array[Dictionary] = [
 		"lod0": 11.0, "lod1": 36.0, "capim": 24.0},
 	{"escala": 1.0, "sombras": true, "sombra_dist": 36.0, "sombra_mapa": 2048,
 		"distancia": 700.0, "neblina": 0.0065, "vista": 145.0,
-		"lod0": 13.0, "lod1": 42.0, "capim": 28.0},
+		"lod0": 15.0, "lod1": 45.0, "capim": 28.0},
 ]
 
 

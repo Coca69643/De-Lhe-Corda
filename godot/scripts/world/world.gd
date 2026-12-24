@@ -410,9 +410,9 @@ func _atualizar_ceu() -> void:
 	rumo.y = maxf(rumo.y, 0.18)
 	var luz := _lua if lua_acesa else _sol
 	luz.basis = Basis.looking_at(-rumo.normalized())
-	_sol.light_energy = lerpf(0.05, 1.05, dia)
+	_sol.light_energy = lerpf(0.05, 1.25, dia)
 	_sol.light_color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.55, 0.3), quente)
-	_lua.light_energy = 0.55 * (1.0 - dia)
+	_lua.light_energy = 0.85 * (1.0 - dia)
 
 	var hor := Color(0.035, 0.06, 0.13).lerp(Color(0.62, 0.76, 0.85), dia) \
 			.lerp(Color(0.95, 0.55, 0.32), quente)
@@ -421,7 +421,7 @@ func _atualizar_ceu() -> void:
 	_ceu.set_shader_parameter("horizonte", hor)
 	_ceu.set_shader_parameter("dir_sol", dir_sol)
 	_ceu.set_shader_parameter("noite", 1.0 - dia)
-	_ambiente.ambient_light_energy = lerpf(0.5, 0.55, dia)
+	_ambiente.ambient_light_energy = lerpf(0.8, 0.6, dia)
 	_ambiente.ambient_light_color = Color(0.22, 0.3, 0.5).lerp(Color(0.6, 0.66, 0.74), dia)
 	_ambiente.fog_light_color = hor
 	agua.definir_ceu(hor, dia)

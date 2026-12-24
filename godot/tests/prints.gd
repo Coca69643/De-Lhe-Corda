@@ -43,7 +43,8 @@ func _rodar() -> void:
 
 	# 2) mata
 	var mata: Vector2 = g.ponto_mata()
-	await _ir(m, mata, atan2(mata.x, mata.y), -0.05, 0.42)
+	var olhar := _rumo_da_mata(g, mata)
+	await _ir(m, mata, olhar, 0.0, 0.42)
 	await _foto("2-mata")
 
 	# 3) rio, da margem, olhando rio abaixo
@@ -90,6 +91,23 @@ func _rodar() -> void:
 	_publicar_mosaico()
 	print("PRINTS: %s" % ("FALHOU" if _falhou else "ok"))
 	quit(1 if _falhou else 0)
+
+
+## Entre 16 rumos, o que tem mais mata pela frente.
+func _rumo_da_mata(g, de: Vector2) -> float:
+	var melhor := 0.0
+	var mais := -1
+	for i in 16:
+		var yaw := i * TAU / 16.0
+		var frente := Vector2(-sin(yaw), -cos(yaw))
+		var n := 0
+		for d in range(4, 48, 4):
+			if g.tem_mata(de.x + frente.x * d, de.y + frente.y * d):
+				n += 1
+		if n > mais:
+			mais = n
+			melhor = yaw
+	return melhor
 
 
 func _ir(m, onde: Vector2, yaw: float, pitch: float, hora: float) -> void:
