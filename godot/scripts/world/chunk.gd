@@ -1,0 +1,444 @@
+class_name Trecho
+extends Node3D
+## Um chunk de 48 m. `gerar()` só produz dados (roda numa thread);
+## `criar()` transforma em nós na thread principal.
+## Modelos repetidos vão em MultiMesh, um por nível de detalhe.
+
+const LADO := Gerador.TRECHO
+const CELULAS := 24                  # 48 m / 2 m
+
+## modelo → malhas do nível 0, 1, 2 ("" = some naquele nível)
+const NIVEIS := {
+	"arvore_a": ["arvore_a_lod0", "arvore_a_lod1", "arvore_a_lod2"],
+	"arvore_b": ["arvore_b_lod0", "arvore_b_lod1", "arvore_a_lod2"],
+	"rocha_a": ["rocha_a_lod0", "rocha_a_lod1", "rocha_a_lod1"],
+	"rocha_b": ["rocha_b_lod0", "rocha_b_lod1", ""],
+	"tronco_caido": ["tronco_caido_lod0", "tronco_caido_lod1", ""],
+	"moita": ["moita", "moita", ""],
+	"moita_frutos": ["moita_frutos", "moita_frutos", ""],
+	"capim": ["capim", "", ""],
+}
+## modelos que projetam sombra, e com qual malha (a mais barata que serve)
+const SOMBRA := {
+	"arvore_a": "arvore_a_lod1", "arvore_b": "arvore_b_lod1",
+	"rocha_a": "rocha_a_lod1", "moita": "moita", "moita_frutos": "moita_frutos",
+}
+
+var coord := Vector2i.ZERO
+var centro := Vector3.ZERO
+var frutos: Array[Vector3] = []
+var _modelos: Dictionary = {}        # nome → {t: Array, nos: Array, sombra}
+var _vista := 160.0
+
+
+static func coord_de(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / LADO), floori(z / LADO))
+
+
+# ── dados (thread) ────────────────────────────────────────────────
+static func gerar(g: Gerador, c: Vector2i) -> Dictionary:
+	var ox := c.x * LADO
+	var oz := c.y * LADO
+	var passo := Gerador.PASSO
+	var n := CELULAS + 1
+	# alturas com uma borda extra, para normais sem emenda entre chunks
+	var alt := PackedFloat32Array()
+	alt.resize((n + 2) * (n + 2))
+	var maior := -100.0
+	for iz in range(-1, n + 1):
+		for ix in range(-1, n + 1):
+			var h := g.altura(ox + ix * passo, oz + iz * passo)
+			alt[(iz + 1) * (n + 2) + ix + 1] = h
+			maior = maxf(maior, h)
+	var d := {"coord": c, "vazio": maior < -4.0, "instancias": {}}
+	if d["vazio"]:
+		return d
+
+	var cores := PackedColorArray()
+	var normais := PackedVector3Array()
+	var verts := PackedVector3Array()
+	for iz in n:
+		for ix in n:
+			var i := (iz + 1) * (n + 2) + ix + 1
+			var h := alt[i]
+			var dx := (alt[i + 1] - alt[i - 1]) / (2.0 * passo)
+			var dz := (alt[i + n + 2] - alt[i - n - 2]) / (2.0 * passo)
+			var x := ox + ix * passo
+			var z := oz + iz * passo
+			verts.append(Vector3(ix * passo, h, iz * passo))
+			normais.append(Vector3(-dx, 1.0, -dz).normalized())
+			cores.append(g.pesos(x, z, h, Vector2(dx, dz).length()))
+	d["lod0"] = _grade(verts, normais, cores, 1)
+	d["lod1"] = _grade(verts, normais, cores, 2)
+
+	var faces := PackedVector3Array()
+	var indices: PackedInt32Array = d["lod0"][Mesh.ARRAY_INDEX]
+	var total_grade := CELULAS * CELULAS * 6      # sem as saias
+	faces.resize(total_grade)
+	var v0: PackedVector3Array = d["lod0"][Mesh.ARRAY_VERTEX]
+	for k in total_grade:
+		faces[k] = v0[indices[k]]
+	d["faces"] = faces
+
+	if maior > 3.0:
+		_oclusor(d, alt, n)
+	d["instancias"] = _semear(g, c)
+	return d
+
+
+## Malha indexada da grade, pulando `salto` vértices, com saia nas bordas
+## (esconde a fresta entre níveis de detalhe diferentes).
+static func _grade(verts: PackedVector3Array, normais: PackedVector3Array,
+		cores: PackedColorArray, salto: int) -> Array:
+	var n := CELULAS + 1
+	var lado := CELULAS / salto
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	for iz in lado + 1:
+		for ix in lado + 1:
+			var i := iz * salto * n + ix * salto
+			v.append(verts[i])
+			nn.append(normais[i])
+			c.append(cores[i])
+	var w := lado + 1
+	for iz in lado:
+		for ix in lado:
+			var a := iz * w + ix
+			# sentido horário visto de cima = face da frente
+			idx.append_array([a, a + w + 1, a + w, a, a + 1, a + w + 1])
+	var bordas: Array = [
+		range(0, w), range(w * lado + lado, w * lado - 1, -1),
+		range(w * lado, -1, -w), range(lado, w * w, w)]
+	for borda in bordas:
+		var ant := -1
+		var ant_b := -1
+		for i in borda:
+			var b := v.size()
+			v.append(v[i] - Vector3(0.0, 1.5, 0.0))
+			nn.append(nn[i])
+			c.append(c[i])
+			if ant >= 0:
+				idx.append_array([ant, ant_b, i, i, ant_b, b])
+			ant = i
+			ant_b = b
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
+
+
+## Oclusor conservador: grade 6×6 sempre abaixo do chão desenhado.
+static func _oclusor(d: Dictionary, alt: PackedFloat32Array, n: int) -> void:
+	const Q := 6
+	var cel := CELULAS / Q
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for iz in Q + 1:
+		for ix in Q + 1:
+			var menor := 1000.0
+			for kz in range(maxi(iz * cel - cel, 0), mini(iz * cel + cel, CELULAS) + 1):
+				for kx in range(maxi(ix * cel - cel, 0), mini(ix * cel + cel, CELULAS) + 1):
+					menor = minf(menor, alt[(kz + 1) * (n + 2) + kx + 1])
+			v.append(Vector3(ix * cel * Gerador.PASSO, menor - 0.3, iz * cel * Gerador.PASSO))
+	for iz in Q:
+		for ix in Q:
+			var a := iz * (Q + 1) + ix
+			idx.append_array([a, a + Q + 2, a + Q + 1, a, a + 1, a + Q + 2])
+	d["ocl_v"] = v
+	d["ocl_i"] = idx
+
+
+## Posições dos modelos: grade com sorteio, só depende da seed e do chunk.
+static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([g.seed_v, c.x, c.y])
+	var saida := {}
+	var ox := c.x * LADO
+	var oz := c.y * LADO
+	var sp := g.spawn()
+
+	# [passo, função de escolha]
+	var por_tipo := func(nome: String, p: Vector3, escala: float, inclina: float) -> void:
+		var b := Basis(Vector3.UP, rng.randf() * TAU)
+		if inclina > 0.0:
+			b = b * Basis(Vector3.RIGHT, rng.randf_range(-inclina, inclina))
+		if not saida.has(nome):
+			saida[nome] = []
+		saida[nome].append(Transform3D(b.scaled(Vector3.ONE * escala), p))
+
+	var sortear := func(passo: float, escolher: Callable) -> void:
+		var qtd := int(LADO / passo)
+		var cel := LADO / qtd
+		for iz in qtd:
+			for ix in qtd:
+				var x := ox + (ix + rng.randf_range(0.12, 0.88)) * cel
+				var z := oz + (iz + rng.randf_range(0.12, 0.88)) * cel
+				if Vector2(x - sp.x, z - sp.z).length() < 6.0:
+					continue
+				escolher.call(x, z)
+
+	# árvores
+	sortear.call(8.0, func(x: float, z: float) -> void:
+		if not g.tem_mata(x, z) or g.declive(x, z) > 0.55:
+			return
+		var nome := "arvore_a" if rng.randf() < 0.55 else "arvore_b"
+		por_tipo.call(nome, Vector3(x, g.altura_malha(x, z) - 0.12, z),
+				rng.randf_range(0.8, 1.35), 0.04))
+
+	# rochedos: encostas, manchas de pedra e alguns na praia
+	sortear.call(9.6, func(x: float, z: float) -> void:
+		var h := g.altura(x, z)
+		var r := sqrt(x * x + z * z)
+		if h < -1.2 or g.rio_dist(x, z) < g.rio_largura(r) + 2.0:
+			return
+		var chance := g.rochoso(x, z) * 0.6
+		if g.costa(x, z) < 12.0:
+			chance = maxf(chance, 0.07)
+		if g.declive(x, z) > 0.5:
+			chance = maxf(chance, 0.45)
+		if rng.randf() < chance:
+			var e := rng.randf_range(0.8, 2.8)
+			por_tipo.call("rocha_a", Vector3(x, g.altura_malha(x, z) - 0.15 * e, z), e, 0.2))
+
+	# pedras menores: margens do rio, praia e mata
+	sortear.call(4.8, func(x: float, z: float) -> void:
+		var r := sqrt(x * x + z * z)
+		var margem := g.rio_dist(x, z) - g.rio_largura(r)
+		var h := g.altura(x, z)
+		if h < -0.8:
+			return
+		var chance := 0.04 + g.rochoso(x, z) * 0.2
+		if absf(margem) < 2.0 and g.costa(x, z) > 10.0:
+			chance = 0.5
+		if rng.randf() < chance:
+			por_tipo.call("rocha_b", Vector3(x, g.altura_malha(x, z) - 0.1, z),
+					rng.randf_range(2.0, 6.5), 0.3))
+
+	# moitas (algumas com fruto) e troncos caídos
+	sortear.call(6.8, func(x: float, z: float) -> void:
+		if not g.tem_mata(x, z) or g.declive(x, z) > 0.5 or rng.randf() > 0.55:
+			return
+		var p := Vector3(x, g.altura_malha(x, z) - 0.08, z)
+		if rng.randf() < 0.18:
+			por_tipo.call("moita_frutos", p, rng.randf_range(0.8, 1.1), 0.05)
+		else:
+			por_tipo.call("moita", p, rng.randf_range(0.6, 1.25), 0.05))
+	sortear.call(16.0, func(x: float, z: float) -> void:
+		if g.tem_mata(x, z) and g.declive(x, z) < 0.2 and rng.randf() < 0.35:
+			por_tipo.call("tronco_caido", Vector3(x, g.altura_malha(x, z) - 0.04, z),
+					rng.randf_range(0.8, 1.3), 0.0))
+
+	# capim
+	sortear.call(1.7, func(x: float, z: float) -> void:
+		var h := g.altura(x, z)
+		if h < 1.5 or rng.randf() > 0.75:
+			return
+		var p := g.pesos(x, z, h, 0.0)
+		if p.g < 0.35 and not (g.tem_mata(x, z) and rng.randf() < 0.25):
+			return
+		if p.a > 0.2 or p.b > 0.4:
+			return
+		por_tipo.call("capim", Vector3(x, g.altura_malha(x, z), z),
+				rng.randf_range(0.7, 1.3), 0.0))
+	return saida
+
+
+# ── nós (thread principal) ────────────────────────────────────────
+static func criar(d: Dictionary, vista: float) -> Trecho:
+	var t := Trecho.new()
+	var c: Vector2i = d["coord"]
+	t.coord = c
+	t.name = "Trecho_%d_%d" % [c.x, c.y]
+	t._vista = vista
+	var origem := Vector3(c.x * LADO, 0.0, c.y * LADO)
+	t.centro = origem + Vector3(LADO / 2.0, 0.0, LADO / 2.0)
+	t.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	if d["vazio"]:
+		return t
+
+	for nivel in 2:
+		var malha := ArrayMesh.new()
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d["lod%d" % nivel])
+		var mi := MeshInstance3D.new()
+		mi.name = "Chao%d" % nivel
+		mi.mesh = malha
+		mi.material_override = Recursos.material_chao()
+		mi.position = origem
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if nivel == 0:
+			mi.visibility_range_end = 70.0
+		else:
+			mi.visibility_range_begin = 70.0
+		t.add_child(mi)
+
+	var corpo := StaticBody3D.new()
+	corpo.name = "Corpo"
+	corpo.collision_layer = Recursos.CAMADA_MUNDO
+	corpo.collision_mask = 0
+	var forma := ConcavePolygonShape3D.new()
+	var faces: PackedVector3Array = d["faces"]
+	forma.set_faces(faces)
+	var col := CollisionShape3D.new()
+	col.shape = forma
+	col.position = origem
+	corpo.add_child(col)
+	t.add_child(corpo)
+
+	if d.has("ocl_v"):
+		t._add_oclusor(d["ocl_v"], d["ocl_i"], Transform3D(Basis(), origem))
+
+	var inst: Dictionary = d["instancias"]
+	for nome in inst:
+		t._montar_modelo(nome, inst[nome], corpo)
+	return t
+
+
+func _add_oclusor(v: PackedVector3Array, i: PackedInt32Array, onde: Transform3D) -> void:
+	var o := ArrayOccluder3D.new()
+	o.set_arrays(v, i)
+	var no := OccluderInstance3D.new()
+	no.occluder = o
+	no.transform = onde
+	add_child(no)
+
+
+func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D) -> void:
+	var m := {"t": lista, "nos": [], "sombra": null}
+	var malhas: Array = NIVEIS[nome]
+	for nivel in 3:
+		if malhas[nivel] == "" or (nivel > 0 and malhas[nivel] == malhas[nivel - 1]):
+			m["nos"].append(null)
+			continue
+		var no := _multi(malhas[nivel], lista.size())
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.name = "%s_%d" % [nome, nivel]
+		no.visibility_range_end = _alcance(nome)
+		m["nos"].append(no)
+	if SOMBRA.has(nome):
+		var s := _multi(SOMBRA[nome], lista.size())
+		s.name = nome + "_sombra"
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		s.visibility_range_end = 85.0
+		m["sombra"] = s
+	_modelos[nome] = m
+
+	# colisão simples e rochas grandes como oclusoras
+	for tr: Transform3D in lista:
+		var e := tr.basis.get_scale().x
+		var col := CollisionShape3D.new()
+		if nome.begins_with("arvore"):
+			var cil := CylinderShape3D.new()
+			cil.radius = 0.28 * e
+			cil.height = 3.0 * e
+			col.shape = cil
+			col.position = tr.origin + Vector3(0.0, 1.5 * e, 0.0)
+		elif nome == "rocha_a" or (nome == "rocha_b" and e > 4.0):
+			var esf := SphereShape3D.new()
+			esf.radius = 0.75 * e if nome == "rocha_a" else 0.07 * e
+			col.shape = esf
+			col.position = tr.origin + Vector3(0.0, 0.2 * e if nome == "rocha_a" else 0.0, 0.0)
+		else:
+			if nome == "moita_frutos":
+				frutos.append(tr.origin)
+			continue
+		corpo.add_child(col)
+		if nome == "rocha_a" and e > 1.6:
+			_oclusor_rocha(tr)
+
+
+## Octaedro menor que a rocha, por dentro dela.
+func _oclusor_rocha(tr: Transform3D) -> void:
+	var caixa := Recursos.malha("rocha_a_lod1").get_aabb()
+	var c := caixa.get_center()
+	var r := caixa.size * 0.3
+	var v := PackedVector3Array([
+		c + Vector3(r.x, 0, 0), c - Vector3(r.x, 0, 0), c + Vector3(0, r.y, 0),
+		c - Vector3(0, r.y, 0), c + Vector3(0, 0, r.z), c - Vector3(0, 0, r.z)])
+	var i := PackedInt32Array([0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0,
+			4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5])
+	_add_oclusor(v, i, tr)
+
+
+func _multi(malha: String, qtd: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Recursos.malha(malha)
+	mm.instance_count = qtd
+	mm.visible_instance_count = 0
+	var no := MultiMeshInstance3D.new()
+	no.multimesh = mm
+	no.visible = false
+	# as instâncias estão em coordenadas do mundo; o nó fica no centro do
+	# chunk, que é o ponto usado pelo visibility range
+	no.position = centro
+	no.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(no)
+	return no
+
+
+## Até onde o modelo aparece (o nó é medido pelo centro do chunk).
+func _alcance(nome: String) -> float:
+	if nome == "capim":
+		return 70.0
+	if nome in ["moita", "moita_frutos", "tronco_caido", "rocha_b"]:
+		return 90.0
+	return _vista + LADO * 0.75
+
+
+func definir_vista(vista: float) -> void:
+	_vista = vista
+	for nome in _modelos:
+		for no in _modelos[nome]["nos"]:
+			if no != null:
+				no.visibility_range_end = _alcance(nome)
+
+
+## Distribui as instâncias pelos níveis de detalhe conforme a distância.
+## `d` = [fim do nível 0, fim do nível 1, fim do capim].
+func distribuir(olho: Vector3, d: Array) -> void:
+	for nome in _modelos:
+		var m: Dictionary = _modelos[nome]
+		var lista: Array = m["t"]
+		var nos: Array = m["nos"]
+		var baldes: Array = [[], [], []]
+		var sombra: Array = []
+		var malhas: Array = NIVEIS[nome]
+		for tr: Transform3D in lista:
+			var dist := Vector2(tr.origin.x - olho.x, tr.origin.z - olho.z).length()
+			var nivel := 0 if dist < d[0] else (1 if dist < d[1] else 2)
+			if nome == "capim":
+				if dist < d[2]:
+					baldes[0].append(tr)
+				continue
+			if malhas[nivel] == "":
+				continue
+			while nivel > 0 and nos[nivel] == null:
+				nivel -= 1
+			baldes[nivel].append(tr)
+			if dist < 45.0:
+				sombra.append(tr)
+		for nivel in 3:
+			if nos[nivel] != null:
+				_preencher(nos[nivel], baldes[nivel])
+		if m["sombra"] != null:
+			_preencher(m["sombra"], sombra)
+
+
+func _preencher(no: MultiMeshInstance3D, lista: Array) -> void:
+	var mm := no.multimesh
+	var desloc := Transform3D(Basis(), -no.position)
+	for i in lista.size():
+		mm.set_instance_transform(i, desloc * lista[i])
+	mm.visible_instance_count = lista.size()
+	no.visible = not lista.is_empty()
+	if no.visible:
+		# caixa real das instâncias visíveis: sem isto o corte por câmera erra
+		var caixa := AABB(desloc * (lista[0] as Transform3D).origin, Vector3.ZERO)
+		for tr: Transform3D in lista:
+			caixa = caixa.expand(desloc * tr.origin)
+		no.custom_aabb = caixa.grow(8.0)

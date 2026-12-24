@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/mundo/arvore_a_casca_d.jpg"
+
+[params]
+
+compress/mode=2
+compress/normal_map=0
+mipmaps/generate=true
+detect_3d/compress_to=0

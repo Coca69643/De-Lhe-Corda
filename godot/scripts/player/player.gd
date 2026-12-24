@@ -15,7 +15,6 @@ const ACEL_CHAO := 30.0
 const ACEL_AR := 16.0
 const ACEL_AGUA := 10.0
 const EMPUXO := 0.55          # quanta gravidade a água anula ao submergir
-const ACEL_ROTACAO := 10.0
 
 var stats := Stats.new()
 var maquina: StateMachine = null
@@ -37,10 +36,8 @@ var inv := {"frutas": 0}
 
 var _buffer_pulo := 0.0
 var _coyote := 0.0
-var _visual: Node3D = null
 var _rig: CameraRig = null
 var _touch: TouchControls = null
-var _angulo_visual := 0.0
 
 
 func _ready() -> void:
@@ -59,10 +56,9 @@ func _ready() -> void:
 	col.shape = caps
 	add_child(col)
 
-	_montar_visual()
-
 	_rig = CameraRig.new()
-	_rig.position = Vector3(0.0, 1.0, 0.0)
+	# primeira pessoa: os olhos ficam ~1,5 m acima dos pés
+	_rig.position = Vector3(0.0, 0.95, 0.0)
 	add_child(_rig)
 
 	_tocavel = DisplayServer.is_touchscreen_available()
@@ -164,7 +160,6 @@ func _physics_process(dt: float) -> void:
 
 	_mover(dt)
 	piso_real = is_on_floor()
-	_girar_visual(dt)
 
 	if not morto and stats.morto:
 		morto = true
@@ -292,72 +287,3 @@ func restaurar(d: Dictionary) -> void:
 		_rig.rotation.y = y
 	else:
 		yaw_inicial = y
-
-
-func _girar_visual(dt: float) -> void:
-	var h := Vector2(velocity.x, velocity.z)
-	if h.length() > 0.4:
-		var alvo := atan2(-velocity.x, -velocity.z)
-		_angulo_visual = lerp_angle(_angulo_visual, alvo, ACEL_ROTACAO * dt)
-		_visual.rotation.y = _angulo_visual
-
-
-func _montar_visual() -> void:
-	_visual = Node3D.new()
-	_visual.name = "Visual"
-	add_child(_visual)
-
-	var mat_corpo := _mat(Tema.PETROLEO, 0.35, 0.85)
-	var mat_areia := _mat(Tema.CREME, 0.9, 0.0)
-	var mat_latao := _mat(Tema.LATIAO, 0.45, 0.65)
-
-	# corpo = relógio de bolso (disco na vertical, mostrador para frente)
-	var disco := MeshInstance3D.new()
-	var dm := CylinderMesh.new()
-	dm.top_radius = 0.34
-	dm.bottom_radius = 0.34
-	dm.height = 0.34
-	dm.radial_segments = 28
-	disco.mesh = dm
-	disco.rotation.x = PI / 2.0
-	disco.material_override = mat_corpo
-	_visual.add_child(disco)
-
-	var mostrador := MeshInstance3D.new()
-	var mm := CylinderMesh.new()
-	mm.top_radius = 0.27
-	mm.bottom_radius = 0.27
-	mm.height = 0.03
-	mm.radial_segments = 28
-	mostrador.mesh = mm
-	mostrador.rotation.x = PI / 2.0
-	mostrador.position = Vector3(0.0, 0.0, -0.18)
-	mostrador.material_override = mat_areia
-	_visual.add_child(mostrador)
-
-	# ponteiros (10:10)
-	for specs in [[0.16, -0.5, -0.2], [0.11, 1.05, -0.2]]:
-		var ponteiro := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.035, specs[0], 0.02)
-		ponteiro.mesh = bm
-		ponteiro.position = Vector3(0.0, specs[0] * 0.3, -0.2)
-		ponteiro.rotation.z = specs[1]
-		ponteiro.material_override = mat_latao
-		_visual.add_child(ponteiro)
-
-	var botao := MeshInstance3D.new()
-	var bm2 := BoxMesh.new()
-	bm2.size = Vector3(0.1, 0.08, 0.1)
-	botao.mesh = bm2
-	botao.position = Vector3(0.0, 0.38, 0.0)
-	botao.material_override = mat_latao
-	_visual.add_child(botao)
-
-
-func _mat(cor: Color, brilho: float, metal: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.roughness = 1.0 - brilho
-	m.metallic = metal
-	return m

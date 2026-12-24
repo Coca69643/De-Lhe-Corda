@@ -1,33 +1,38 @@
 class_name Mundo
 extends Node3D
-## Orquestrador da ilha: terreno, água, céu/dia-noite, props, jogador,
-## HUD, interações (Grande Relógio/frutas) e save automático.
+## Orquestrador da ilha: chunks gerados em thread, níveis de detalhe,
+## céu/dia-noite, água, jogador, HUD, interações e save automático.
 
 signal notificar(txt: String)
 signal sair_para_menu
 
 const DIA_SEGUNDOS := 480.0          # 8 min por ciclo completo
-const VELOCIDADE_NORMAL := 1.0
 const INTERVALO_CEU := 0.25          # céu/sol: 4x por segundo
-const INTERVALO_CEU_ACELERADO := 0.08
+const EM_VOO := 2                    # chunks gerando ao mesmo tempo
 
 var seed_v := 12345
 var hora := 0.30                      # 0 = meia-noite · 0.5 = meio-dia
-var relogio_correndo := false
+var gerador: Gerador = null
 var jogador: Player = null
 var hud: Hud = null
 var spawn := Vector3.ZERO
+var agua: Agua = null
+var trechos: Dictionary = {}          # Vector2i → Trecho
+var lua_acesa := false
 
 var _sol: DirectionalLight3D = null
-var _ceu: ProceduralSkyMaterial = null
+var _lua: DirectionalLight3D = null
+var _ceu: ShaderMaterial = null
 var _ambiente: Environment = null
-var _perto_relogio := false
-var _arbusto_alvo: Node3D = null
-var _arbustos: Dictionary = {}        # Area3D → resta (frutas)
+var _sombras := true
+var _vista := 150.0
+var _lods := [18.0, 60.0, 30.0]
+var _tarefas: Dictionary = {}         # Vector2i → id no WorkerThreadPool
+var _prontos: Dictionary = {}         # Vector2i → dados (protegido pelo mutex)
+var _trava := Mutex.new()
+var _ultimo_olho := Vector3(1e9, 0.0, 0.0)
+var _colhidos: Dictionary = {}        # posição da moita → frutos já colhidos
 var _tempo_autosave := 0.0
-var _ponteiros: Node3D = null
-var _pedras: Array[RigidBody3D] = []
-var _velocidade_dia := VELOCIDADE_NORMAL
 var _tempo_ceu := 0.0
 
 
@@ -36,14 +41,19 @@ static func criar(seed_novo: int, dados: Dictionary = {}) -> Mundo:
 	m.name = "Mundo"
 	m.seed_v = seed_novo
 	m.hora = float(dados.get("hora", 0.30))
-	m.relogio_correndo = bool(dados.get("relogio_correndo", false))
-
-	m.add_child(Terreno.criar(seed_novo))
-	m.add_child(Agua.criar(Gerador.LADO * 2.0))
+	m.gerador = Gerador.new(seed_novo)
+	m._vista = Ajustes.PRESETS[Ajustes.qualidade()]["vista"]
+	m.agua = Agua.criar(m.gerador)
+	m.add_child(m.agua)
 	m._montar_ceu()
-	m._montar_props()
 	m._montar_jogador(dados)
 	m._montar_hud()
+	# o chão debaixo dos pés precisa existir antes do primeiro quadro
+	var c := Trecho.coord_de(m.jogador.position.x, m.jogador.position.z)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := c + Vector2i(dx, dz)
+			m._integrar(Trecho.gerar(m.gerador, k))
 	return m
 
 
@@ -53,174 +63,217 @@ func _montar_ceu() -> void:
 	_ambiente = Environment.new()
 	_ambiente.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	_ceu = ProceduralSkyMaterial.new()
+	_ceu = ShaderMaterial.new()
+	_ceu.shader = load("res://shaders/ceu.gdshader")
 	sky.sky_material = _ceu
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	_ambiente.sky = sky
 	_ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_ambiente.ambient_light_color = Color(0.55, 0.62, 0.72)
-	_ambiente.ambient_light_energy = 0.6
+	_ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_ambiente.fog_enabled = true
-	_ambiente.fog_light_color = Color(0.6, 0.72, 0.8)
-	_ambiente.fog_density = 0.0035
+	_ambiente.fog_sky_affect = 0.0
 	_ambiente.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_ambiente.tonemap_exposure = 1.05
 	we.environment = _ambiente
 	add_child(we)
 
-	_sol = DirectionalLight3D.new()
-	_sol.name = "Sol"
-	# muda poucas vezes por segundo; interpolar refaria o céu a cada quadro
-	_sol.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_sol.light_color = Color(1.0, 0.95, 0.86)
-	_sol.light_energy = 1.2
-	_sol.shadow_enabled = true
-	_sol.directional_shadow_max_distance = 130.0
-	add_child(_sol)
-	_atualizar_ceu()
+	_sol = _luz("Sol", Color(1.0, 0.95, 0.86))
+	_lua = _luz("Lua", Color(0.6, 0.72, 1.0))
 
 
-func _montar_props() -> void:
-	var veg := Vegetacao.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_v
-
-	# praça da vila + Grande Relógio
-	var vpos := Gerador.vila(seed_v)
-	var praca := StaticBody3D.new()
-	praca.name = "Praca"
-	praca.collision_layer = Props.CAMADA_MUNDO
-	var pcol := CollisionShape3D.new()
-	var pbx := BoxShape3D.new()
-	pbx.size = Vector3(30.0, 0.6, 24.0)
-	pcol.shape = pbx
-	pcol.position.y = 0.3
-	praca.add_child(pcol)
-	var pm := MeshInstance3D.new()
-	var pmesh := BoxMesh.new()
-	pmesh.size = Vector3(30.0, 0.6, 24.0)
-	pm.mesh = pmesh
-	pm.position.y = 0.3
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.8, 0.74, 0.58)
-	pmat.roughness = 0.95
-	pm.material_override = pmat
-	praca.add_child(pm)
-	# topo 10 cm acima do chão plano: dá para subir andando
-	praca.position = vpos + Vector3(0, -0.5, 0)
-	add_child(praca)
-
-	var relogio := Props.relogio_de_praca(vpos + Vector3(0, 0.1, 0))
-	add_child(relogio)
-	_ponteiros = relogio.get_meta("ponteiros")
-	var area_r: Area3D = null
-	for filho in relogio.get_children():
-		if filho is StaticBody3D:
-			for n in filho.get_children():
-				if n is Area3D:
-					area_r = n
-	if area_r != null:
-		area_r.body_entered.connect(_entrou_relogio)
-		area_r.body_exited.connect(_saiu_relogio)
-
-	# vegetação e pedras — determinísticas pelo seed
-	for i in 150:
-		var a := rng.randf() * TAU
-		var raio := sqrt(rng.randf()) * (Gerador.RAIO - 24.0)
-		var x := cos(a) * raio
-		var z := sin(a) * raio
-		var h := Gerador.altura_malha(seed_v, x, z)
-		var decl := Gerador.declive(seed_v, x, z)
-		if h > 1.4 and h < 24.0 and decl < 0.55 and not _na_praca(x, z):
-			add_child(Props.arvore(Vector3(x, h - 0.15, z), rng, veg))
-	for i in 70:
-		var a2 := rng.randf() * TAU
-		var raio2 := sqrt(rng.randf()) * (Gerador.RAIO - 12.0)
-		var x2 := cos(a2) * raio2
-		var z2 := sin(a2) * raio2
-		var h2 := Gerador.altura_malha(seed_v, x2, z2)
-		if h2 > 0.4 and not _na_praca(x2, z2):
-			var pedra := Props.pedra(Vector3(x2, h2, z2), rng)
-			pedra.position.y += float(pedra.get_meta("assento"))
-			add_child(pedra)
-			_pedras.append(pedra)
-	for i in 26:
-		var a3 := rng.randf() * TAU
-		var raio3 := sqrt(rng.randf()) * (Gerador.RAIO - 40.0)
-		var x3 := cos(a3) * raio3
-		var z3 := sin(a3) * raio3
-		var h3 := Gerador.altura_malha(seed_v, x3, z3)
-		if h3 > 1.4 and h3 < 14.0 and not _na_praca(x3, z3):
-			var arbusto := Props.arbusto(Vector3(x3, h3, z3), rng, veg)
-			add_child(arbusto)
-			var area: Area3D = null
-			for n in arbusto.get_children():
-				if n is Area3D:
-					area = n
-			if area != null:
-				_arbustos[area] = 3
-				area.body_entered.connect(_entrou_arbusto.bind(area))
-				area.body_exited.connect(_saiu_arbusto.bind(area))
-	add_child(veg.montar())
+func _luz(nome: String, cor: Color) -> DirectionalLight3D:
+	var l := DirectionalLight3D.new()
+	l.name = nome
+	# muda poucas vezes por segundo; interpolar não ajuda
+	l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	l.light_color = cor
+	l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	l.shadow_enabled = true
+	add_child(l)
+	return l
 
 
 func _ready() -> void:
 	aplicar_qualidade()
+	_atualizar_ceu()
+	_distribuir(true)
 	reset_physics_interpolation()
 
 
-## Resolução 3D, sombras e distância de visão conforme Ajustes.
+## Resolução 3D, sombras, distâncias de detalhe e oclusão conforme Ajustes.
 func aplicar_qualidade() -> void:
 	var q: Dictionary = Ajustes.PRESETS[Ajustes.qualidade()]
 	get_viewport().scaling_3d_scale = q["escala"]
-	_sol.shadow_enabled = q["sombras"]
-	_sol.directional_shadow_max_distance = maxf(q["sombra_dist"], 1.0)
+	get_viewport().use_occlusion_culling = Ajustes.oclusao()
+	_sombras = q["sombras"]
+	for l: DirectionalLight3D in [_sol, _lua]:
+		l.shadow_enabled = _sombras
+		l.directional_shadow_max_distance = maxf(q["sombra_dist"], 1.0)
 	RenderingServer.directional_shadow_atlas_set_size(q["sombra_mapa"], true)
+	_vista = q["vista"]
+	_lods = [q["lod0"], q["lod1"], q["capim"]]
 	_ambiente.fog_density = q["neblina"]
 	jogador._rig._cam.far = q["distancia"]
+	for t: Trecho in trechos.values():
+		t.definir_vista(_vista)
+	_distribuir(true)
 
 
-func _na_praca(x: float, z: float) -> bool:
-	var v := Gerador.vila(seed_v)
-	return absf(x - v.x) < 18.0 and absf(z - v.z) < 15.0
+# ── chunks ────────────────────────────────────────────────────────
+func _olho() -> Vector3:
+	if is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			return cam.global_position
+	return jogador.position
 
 
-## Quem atravessou o chão (ou um save antigo enterrado) volta à superfície.
+## Chunks que precisam existir em volta de `p`, do mais perto ao mais longe.
+func necessarios(p: Vector3) -> Array[Vector2i]:
+	var saida: Array[Vector2i] = []
+	var c := Trecho.coord_de(p.x, p.z)
+	var n := ceili(_vista / Trecho.LADO) + 1
+	for dz in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var k := c + Vector2i(dx, dz)
+			var meio := (Vector2(k) + Vector2(0.5, 0.5)) * Trecho.LADO
+			var longe := meio.distance_to(Vector2(p.x, p.z)) > _vista + 24.0
+			# além da costa só há mar
+			if not longe and meio.length() < Gerador.RAIO + 70.0:
+				saida.append(k)
+	saida.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return (a - c).length_squared() < (b - c).length_squared())
+	return saida
+
+
+func _integrar(dados: Dictionary) -> void:
+	var k: Vector2i = dados["coord"]
+	if trechos.has(k):
+		return
+	var t := Trecho.criar(dados, _vista)
+	trechos[k] = t
+	add_child(t)
+	t.distribuir(_olho(), _lods)
+
+
+func _gerar_em_thread(g: Gerador, k: Vector2i) -> void:
+	var dados := Trecho.gerar(g, k)
+	_trava.lock()
+	_prontos[k] = dados
+	_trava.unlock()
+
+
+## Um chunk integrado por quadro; no máximo EM_VOO na fila das threads.
+func _transmitir() -> void:
+	var p := jogador.position
+	var querer := necessarios(p)
+	for k: Vector2i in _tarefas.keys():
+		if WorkerThreadPool.is_task_completed(_tarefas[k]):
+			WorkerThreadPool.wait_for_task_completion(_tarefas[k])
+			_tarefas.erase(k)
+			break
+	_trava.lock()
+	var chegou: Variant = null
+	for k: Vector2i in _prontos.keys():
+		if not _tarefas.has(k):
+			chegou = _prontos[k]
+			_prontos.erase(k)
+			break
+	_trava.unlock()
+	if chegou != null:
+		_integrar(chegou)
+	for k in querer:
+		if _tarefas.size() >= EM_VOO:
+			break
+		if trechos.has(k) or _tarefas.has(k):
+			continue
+		_trava.lock()
+		var feito := _prontos.has(k)
+		_trava.unlock()
+		if not feito:
+			_tarefas[k] = WorkerThreadPool.add_task(_gerar_em_thread.bind(gerador, k))
+	for k: Vector2i in trechos.keys():
+		var meio := (Vector2(k) + Vector2(0.5, 0.5)) * Trecho.LADO
+		if meio.distance_to(Vector2(p.x, p.z)) > _vista + Trecho.LADO * 1.5:
+			trechos[k].queue_free()
+			trechos.erase(k)
+
+
+## Carrega já tudo que a posição pede (prints e medições).
+func carregar_tudo(p: Vector3) -> void:
+	for k in necessarios(p):
+		if not trechos.has(k):
+			_integrar(Trecho.gerar(gerador, k))
+	_distribuir(true)
+
+
+func _distribuir(forcar: bool = false) -> void:
+	var olho := _olho()
+	if not forcar and olho.distance_to(_ultimo_olho) < 2.5:
+		return
+	_ultimo_olho = olho
+	for t: Trecho in trechos.values():
+		# longe de todos os limites de detalhe o chunk não muda
+		if forcar or Vector2(t.centro.x - olho.x, t.centro.z - olho.z).length() < 110.0:
+			t.distribuir(olho, _lods)
+
+
+func _exit_tree() -> void:
+	for id: int in _tarefas.values():
+		WorkerThreadPool.wait_for_task_completion(id)
+	_tarefas.clear()
+
+
+func _process(_dt: float) -> void:
+	_transmitir()
+	_distribuir()
+	agua.seguir(_olho())
+
+
+## Triângulos e chamadas de desenho do último quadro (cena + sombras + UI).
+func estatisticas() -> Dictionary:
+	var tris := 0
+	var chamadas := 0
+	var vp := get_viewport()
+	for tipo in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_SHADOW,
+			Viewport.RENDER_INFO_TYPE_CANVAS]:
+		tris += vp.get_render_info(tipo, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+		chamadas += vp.get_render_info(tipo, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	return {"triangulos": tris, "chamadas": chamadas}
+
+
+# ── jogador ───────────────────────────────────────────────────────
+## Quem atravessou o chão (ou um save enterrado) volta à superfície.
 func _proteger_do_chao() -> void:
 	var p := jogador.position
-	var h := Gerador.altura_malha(seed_v, p.x, p.z)
+	var h := gerador.altura_malha(p.x, p.z)
 	if p.y < h:
 		jogador.position.y = h + 0.7
 		jogador.velocity.y = 0.0
 		jogador.reset_physics_interpolation()
-	for pedra in _pedras:
-		if pedra.freeze or pedra.sleeping:
-			continue
-		var q := pedra.position
-		var hq := Gerador.altura_malha(seed_v, q.x, q.z)
-		if q.y < hq:
-			pedra.position.y = hq + float(pedra.get_meta("raio"))
-			pedra.linear_velocity.y = 0.0
-			pedra.reset_physics_interpolation()
+
+
+func _molhar() -> void:
+	var p := jogador.position
+	var nivel := gerador.nivel_agua(p.x, p.z)
+	jogador.entrar_agua(nivel, p.y - 0.55 < nivel + 0.3)
 
 
 func _montar_jogador(dados: Dictionary) -> void:
-	spawn = Gerador.spawn(seed_v)
+	spawn = gerador.spawn()
 	jogador = Player.new()
-	jogador.nivel_agua = Agua.NIVEL
 	add_child(jogador)
 	var p = dados.get("player", {})
 	if p is Dictionary and (p as Dictionary).has("x"):
 		jogador.restaurar(p)
 		# em pé, o centro fica a ≥ 0.55 do chão; menos que 0.4 é enterrado
-		var chao := Gerador.altura_malha(seed_v, jogador.position.x, jogador.position.z)
+		var chao := gerador.altura_malha(jogador.position.x, jogador.position.z)
 		if jogador.position.y < chao + 0.4:
 			jogador.position.y = chao + 0.7
 	else:
 		jogador.position = spawn
-	# câmera olhando para a vila (aplicada no _ready do jogador)
-	var vpos := Gerador.vila(seed_v)
-	var dir := vpos - jogador.position
-	jogador.yaw_inicial = atan2(-dir.x, -dir.z) - PI
+		jogador.yaw_inicial = atan2(spawn.x, spawn.z)    # olhando terra adentro
 	if dados.has("stats") and dados["stats"] is Dictionary:
 		jogador.stats.carregar(dados["stats"])
 	if dados.has("inv") and dados["inv"] is Dictionary:
@@ -240,67 +293,51 @@ func _montar_hud() -> void:
 		jogador._touch.hud = hud
 
 
+## Moita com frutos ao alcance da mão (ou null).
+func moita_perto() -> Variant:
+	var p := jogador.position
+	var c := Trecho.coord_de(p.x, p.z)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var t: Trecho = trechos.get(c + Vector2i(dx, dz))
+			if t == null:
+				continue
+			for f in t.frutos:
+				if Vector2(f.x - p.x, f.z - p.z).length() < 1.7:
+					return f
+	return null
+
+
 ## Texto do prompt contextual ("" quando nada por perto).
 func prompt_atual() -> String:
 	if jogador == null or jogador.morto:
 		return ""
-	if _perto_relogio:
-		return "o tempo acelera até o meio-dia" if relogio_correndo else "dar corda ao Grande Relógio"
-	if _arbusto_alvo != null:
+	if moita_perto() != null:
 		return "colher fruta"
-	if jogador.no_agua and jogador.submerso:
-		return "beber água da ilha"
+	if jogador.no_agua and gerador.agua_doce(jogador.position.x, jogador.position.z):
+		return "beber água do rio"
 	return ""
-
-
-# ── interações ────────────────────────────────────────────────────
-func _entrou_relogio(b: Node3D) -> void:
-	if b == jogador:
-		_perto_relogio = true
-
-
-func _saiu_relogio(b: Node3D) -> void:
-	if b == jogador:
-		_perto_relogio = false
-
-
-func _entrou_arbusto(b: Node3D, area: Area3D) -> void:
-	if b == jogador:
-		_arbusto_alvo = area
-
-
-func _saiu_arbusto(b: Node3D, area: Area3D) -> void:
-	if b == jogador and _arbusto_alvo == area:
-		_arbusto_alvo = null
 
 
 func tentar_interagir() -> void:
 	if jogador == null or jogador.morto:
 		return
-	if _perto_relogio:
-		if not relogio_correndo:
-			relogio_correndo = true
-			_velocidade_dia = 26.0
-			notificar.emit("Você deu corda ao Grande Relógio… o tempo acelera!")
-			if _ponteiros != null:
-				var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-				tw.tween_property(_ponteiros, "rotation:z", _ponteiros.rotation.z - TAU * 2.0, 2.4)
-		else:
-			notificar.emit("O relógio já está correndo.")
-		return
-	if _arbusto_alvo != null:
-		var resta := int(_arbustos.get(_arbusto_alvo, 0))
-		if resta > 0:
-			_arbustos[_arbusto_alvo] = resta - 1
+	var moita: Variant = moita_perto()
+	if moita != null:
+		var usados := int(_colhidos.get(moita, 0))
+		if usados < 3:
+			_colhidos[moita] = usados + 1
 			jogador.inv["frutas"] = int(jogador.inv.get("frutas", 0)) + 1
 			notificar.emit("Você colheu uma fruta (%d na mochila)." % jogador.inv["frutas"])
 		else:
-			notificar.emit("O arbusto está sem frutas por enquanto.")
+			notificar.emit("Esta moita está sem frutas.")
 		return
 	if jogador.no_agua:
-		jogador.stats.beber()
-		notificar.emit("Você bebeu água da ilha.")
-		return
+		if gerador.agua_doce(jogador.position.x, jogador.position.z):
+			jogador.stats.beber()
+			notificar.emit("Você bebeu água do rio.")
+		else:
+			notificar.emit("Água salgada. Procure o rio.")
 
 
 func usar_item(idx: int) -> void:
@@ -321,22 +358,18 @@ func _ao_morrer() -> void:
 
 func renascer() -> void:
 	jogador.morrer_reset(spawn + Vector3(0, 1.0, 0))
-	notificar.emit("O tempo te devolveu à ilha.")
+	notificar.emit("Você acordou na praia.")
 
 
 # ── ciclo ─────────────────────────────────────────────────────────
 func _physics_process(dt: float) -> void:
 	_proteger_do_chao()
+	_molhar()
 	if hud != null:
 		hud.definir_hora(hora)
-	var antes := hora
-	hora = fposmod(hora + dt / DIA_SEGUNDOS * _velocidade_dia, 1.0)
-	if relogio_correndo and _cruzou_meio_dia(antes, hora):
-		relogio_correndo = false
-		_velocidade_dia = VELOCIDADE_NORMAL
-		notificar.emit("Meio-dia voltou à ilha. O sol está no zênite!")
+	hora = fposmod(hora + dt / DIA_SEGUNDOS, 1.0)
 	_tempo_ceu += dt
-	if _tempo_ceu >= (INTERVALO_CEU_ACELERADO if relogio_correndo else INTERVALO_CEU):
+	if _tempo_ceu >= INTERVALO_CEU:
 		_tempo_ceu = 0.0
 		_atualizar_ceu()
 
@@ -351,33 +384,46 @@ func _physics_process(dt: float) -> void:
 		hud.alternar_pausa()
 
 
-func _cruzou_meio_dia(a: float, b: float) -> bool:
-	return a < 0.5 and b >= 0.5
+## Muda a hora e redesenha o céu na hora (prints e medições).
+func definir_hora_do_dia(h: float) -> void:
+	hora = h
+	_atualizar_ceu()
 
 
 func _atualizar_ceu() -> void:
 	if _sol == null:
 		return
 	var alt := sin((hora - 0.25) * TAU)          # −1 noite · 0 horizonte · 1 zênite
+	var azimute := deg_to_rad(-60.0) + (hora - 0.25) * PI
+	# direção de onde vem o sol; a lua fica do lado oposto
 	var elev := asin(clampf(alt, -1.0, 1.0))
-	_sol.rotation = Vector3(-elev, deg_to_rad(-60.0) + (hora - 0.25) * PI, 0.0)
-
+	var dir_sol := Vector3(sin(azimute) * cos(elev), sin(elev), cos(azimute) * cos(elev))
 	var dia := smoothstep(-0.10, 0.28, alt)       # 0 noite → 1 dia
 	var quente := clampf(1.0 - absf(alt) * 3.6, 0.0, 1.0) * dia  # laranja no horizonte
-	_sol.light_energy = lerpf(0.05, 1.3, dia)
+
+	lua_acesa = alt < -0.04
+	_sol.visible = not lua_acesa
+	_lua.visible = lua_acesa
+	# nunca rasante: sombra de luz no horizonte só faz ruído
+	var rumo := -dir_sol if lua_acesa else dir_sol
+	rumo.y = maxf(rumo.y, 0.18)
+	var luz := _lua if lua_acesa else _sol
+	luz.basis = Basis.looking_at(-rumo.normalized())
+	_sol.light_energy = lerpf(0.05, 1.35, dia)
 	_sol.light_color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.55, 0.3), quente)
+	_lua.light_energy = 0.45 * (1.0 - dia)
 
-	var topo_noite := Color(0.01, 0.02, 0.06)
-	var topo_dia := Color(0.2, 0.44, 0.75)
-	var hor_noite := Color(0.03, 0.05, 0.11)
-	var hor_dia := Color(0.62, 0.76, 0.85)
-	_ceu.sky_top_color = topo_noite.lerp(topo_dia, dia)
-	_ceu.sky_horizon_color = hor_noite.lerp(hor_dia, dia).lerp(Color(0.95, 0.55, 0.32), quente)
-	_ceu.ground_bottom_color = Color(0.05, 0.07, 0.09).lerp(Color(0.3, 0.34, 0.3), dia)
-
-	_ambiente.ambient_light_energy = lerpf(0.18, 0.75, dia)
-	_ambiente.ambient_light_color = Color(0.3, 0.36, 0.5).lerp(Color(0.6, 0.66, 0.74), dia)
-	_ambiente.fog_light_color = hor_noite.lerp(hor_dia, dia).lerp(Color(0.9, 0.55, 0.35), quente)
+	var hor := Color(0.035, 0.06, 0.13).lerp(Color(0.62, 0.76, 0.85), dia) \
+			.lerp(Color(0.95, 0.55, 0.32), quente)
+	_ceu.set_shader_parameter("topo",
+			Color(0.008, 0.016, 0.05).lerp(Color(0.2, 0.44, 0.75), dia))
+	_ceu.set_shader_parameter("horizonte", hor)
+	_ceu.set_shader_parameter("dir_sol", dir_sol)
+	_ceu.set_shader_parameter("noite", 1.0 - dia)
+	_ambiente.ambient_light_energy = lerpf(0.4, 0.75, dia)
+	_ambiente.ambient_light_color = Color(0.22, 0.3, 0.5).lerp(Color(0.6, 0.66, 0.74), dia)
+	_ambiente.fog_light_color = hor
+	agua.definir_ceu(hor, dia)
 
 
 # ── save ──────────────────────────────────────────────────────────
@@ -387,7 +433,6 @@ func salvar() -> bool:
 	return Partida.salvar({
 		"seed": seed_v,
 		"hora": hora,
-		"relogio_correndo": relogio_correndo,
 		"player": jogador.serializar(),
 		"stats": jogador.stats.serializar(),
 		"inv": jogador.inv,

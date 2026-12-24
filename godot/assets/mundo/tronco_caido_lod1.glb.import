@@ -1,0 +1,14 @@
+[remap]
+
+importer="scene"
+type="PackedScene"
+
+[deps]
+
+source_file="res://assets/mundo/tronco_caido_lod1.glb"
+
+[params]
+
+meshes/ensure_tangents=true
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false

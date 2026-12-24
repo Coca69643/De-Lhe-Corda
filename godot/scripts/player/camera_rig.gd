@@ -1,28 +1,26 @@
 class_name CameraRig
-extends SpringArm3D
-## Câmera em 3ª pessoa: braço com colisão (não atravessa paredes),
-## olhar por mouse (capturado) ou arrasto de toque.
+extends Node3D
+## Câmera em primeira pessoa nos olhos do jogador: olhar por mouse
+## (capturado) ou arrasto de toque.
 
 const SENS_MOUSE := 0.0032
 const SENS_TOQUE := 0.0045
 
 var yaw := 0.0
-var pitch := -0.22
+var pitch := -0.05
 var _cam: Camera3D = null
 var _alvo: Node3D = null
 var _altura := Vector3.ZERO
 
 
 func _ready() -> void:
-	spring_length = 4.6
-	collision_mask = 1 | 4
-	margin = 0.25
 	rotation = Vector3(pitch, yaw, 0.0)
 	_cam = Camera3D.new()
 	_cam.current = true
 	_cam.fov = 68.0
+	_cam.near = 0.1
 	add_child(_cam)
-	# interpolação de física: o braço fica solto do jogador e segue, a cada
+	# interpolação de física: a câmera fica solta do jogador e segue, a cada
 	# quadro, a posição interpolada dele; o olhar não é interpolado
 	_alvo = get_parent() as Node3D
 	_altura = position
@@ -42,14 +40,14 @@ func _seguir() -> void:
 
 func olhar(delta: Vector2) -> void:
 	yaw -= delta.x * SENS_MOUSE
-	pitch = clampf(pitch - delta.y * SENS_MOUSE, -1.15, 0.55)
+	pitch = clampf(pitch - delta.y * SENS_MOUSE, -1.35, 1.35)
 	rotation.x = pitch
 	rotation.y = yaw
 
 
 func olhar_toque(delta: Vector2) -> void:
 	yaw -= delta.x * SENS_TOQUE
-	pitch = clampf(pitch - delta.y * SENS_TOQUE, -1.15, 0.55)
+	pitch = clampf(pitch - delta.y * SENS_TOQUE, -1.35, 1.35)
 	rotation.x = pitch
 	rotation.y = yaw
 

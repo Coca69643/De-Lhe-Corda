@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless, layout e APK (motor v2.0.4)
+# GODOT — lint, testes headless, layout, orçamento e APK (v2.1.0)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -67,6 +67,20 @@ jobs:
           fi
           if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/testes.log; then
             echo "::error title=Testes::erros no log: $(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/testes.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
+
+      - name: Worldgen em 100 seeds
+        run: |
+          set -o pipefail
+          if ! timeout 900 $GODOT_BIN --headless --path godot \
+              --script res://tests/run_mundo.gd 2>&1 | tee /tmp/seeds.log; then
+            echo "::error title=Seeds::$(grep -E '✗|ERROR' /tmp/seeds.log | head -20 | tr '\n' '|')$(tail -n 20 /tmp/seeds.log | tr '\n' '|')"
+            exit 1
+          fi
+          grep '::notice' /tmp/seeds.log || { echo "::error title=Seeds::sem resultado"; exit 1; }
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/seeds.log; then
+            echo "::error title=Seeds::$(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/seeds.log | head -5 | tr '\n' '|')"
             exit 1
           fi
 
@@ -155,27 +169,21 @@ jobs:
             exit 1
           fi
 
-      - name: Draw calls (antes e depois)
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - name: Realismo e orçamento (300 mil triângulos, 200 chamadas)
+        if: always()
         run: |
-          medir() {
-            timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" \
-              $GODOT_BIN --path "$1" --audio-driver Dummy --resolution 1280x720 \
-              --rendering-driver vulkan --script res://tests/medir.gd > /tmp/medir.log 2>&1 \
-              || { echo "::error title=medir::$(tail -n 30 /tmp/medir.log | tr '\n' '|')"; exit 1; }
-            grep '^DRAW' /tmp/medir.log > /tmp/draw.log \
-              || { echo "::error title=medir::$(tail -n 30 /tmp/medir.log | tr '\n' '|')"; exit 1; }
-            while IFS= read -r l; do echo "::notice title=draw-calls $2::$l"; done < /tmp/draw.log
-          }
-          if [ -n "$BASE_SHA" ]; then
-            git fetch -q --depth=1 origin "$BASE_SHA"
-            git worktree add -q /tmp/antes "$BASE_SHA"
-            cp godot/tests/medir.gd /tmp/antes/godot/tests/
-            $GODOT_BIN --headless --path /tmp/antes/godot --import > /tmp/import-antes.log 2>&1
-            medir /tmp/antes/godot "base"
+          set -o pipefail
+          if ! timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
+              $GODOT_BIN --path godot --audio-driver Dummy --resolution 1280x720 \
+              --rendering-driver vulkan --script res://tests/orcamento.gd 2>&1 | tee /tmp/orc.log; then
+            echo "::error title=Orçamento falhou::$(grep -E 'ERROR' /tmp/orc.log | head -12 | tr '\n' '|')$(tail -n 12 /tmp/orc.log | tr '\n' '|')"
+            exit 1
           fi
-          medir godot "este commit"
+          grep -q '^RESULTADO: ok' /tmp/orc.log || { echo "::error title=Orçamento::sem resultado: $(tail -n 30 /tmp/orc.log | tr '\n' '|')"; exit 1; }
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/orc.log; then
+            echo "::error title=Orçamento::$(grep -E -A3 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/orc.log | head -12 | tr '\n' '|')"
+            exit 1
+          fi
 
       - name: Anexa os prints
         if: always()
@@ -185,9 +193,9 @@ jobs:
           path: ~/.local/share/godot/app_userdata/*/prints/*.png
           if-no-files-found: error
 
+  # roda também em pull request: o APK é conferido antes do merge
   apk:
     needs: testes
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -317,12 +325,14 @@ jobs:
       - name: Tamanho e arquiteturas do APK
         run: |
           APK="$(ls godot/dist/*.apk)"
-          for abi in arm64-v8a armeabi-v7a; do
-            unzip -Z1 "$APK" | grep -q "^lib/$abi/libgodot_android.so$" \
-              || { echo "::error title=APK::falta lib/$abi"; exit 1; }
-          done
-          POR_ABI="$(unzip -v "$APK" | awk '$8 ~ /^lib\// { split($8, p, "/"); t[p[2]] += $3 } END { for (a in t) printf "%s=%d ", a, t[a] }')"
-          echo "::notice title=apk-tamanho::total=$(stat -c %s "$APK") bytes; libs no zip: ${POR_ABI}"
+          [ "$(ls godot/dist/*.apk | wc -l)" = 1 ] || { echo "::error title=APK::mais de um APK"; exit 1; }
+          ABIS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" { print $2 }' | sort -u | tr '\n' ' ')"
+          [ "$ABIS" = "arm64-v8a " ] || { echo "::error title=APK::arquiteturas: ${ABIS}(esperado só arm64-v8a)"; exit 1; }
+          unzip -Z1 "$APK" | grep -q "^lib/arm64-v8a/libgodot_android.so$" \
+            || { echo "::error title=APK::falta libgodot"; exit 1; }
+          TAM=$(stat -c %s "$APK")
+          echo "::notice title=apk-tamanho::${TAM} bytes; ABIs: ${ABIS}"
+          [ "$TAM" -le 150000000 ] || { echo "::error title=APK::${TAM} bytes, acima de 150 MB"; exit 1; }
 
       - name: Envia APK como artefato
         uses: actions/upload-artifact@v7
@@ -339,7 +349,7 @@ jobs:
           if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release create "${GITHUB_REF_NAME}" \
               --title "${GITHUB_REF_NAME} — Dê-lhe Corda" \
-              --notes "**Dê-lhe Corda** — Sobrevivência 3D na ilha onde o tempo parou.
+              --notes "**Dê-lhe Corda** — Sobrevivência 3D numa ilha selvagem.
 
           - Instale por cima de versões anteriores (mesmo keystore).
           - Requer Android 9 ou mais novo (API 28).

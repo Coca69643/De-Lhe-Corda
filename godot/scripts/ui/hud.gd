@@ -19,6 +19,8 @@ var _fps_lbl: Label = null
 var _tempo_fps := 0.0
 var _btn_qualidade: Array[Button] = []
 var _btn_fps: Button = null
+var _btn_oclusao: Button = null
+var _medidas: Label = null
 
 
 static func criar(p: Player, m: Mundo) -> Hud:
@@ -156,8 +158,18 @@ func _monte_pausa() -> void:
 		linha.add_child(bq)
 	caixa.add_child(linha)
 
+	var linha2 := HBoxContainer.new()
+	linha2.add_theme_constant_override("separation", 6)
 	_btn_fps = _botao("", alternar_fps)
-	caixa.add_child(_btn_fps)
+	linha2.add_child(_btn_fps)
+	_btn_oclusao = _botao("", alternar_oclusao)
+	linha2.add_child(_btn_oclusao)
+	caixa.add_child(linha2)
+
+	_medidas = Label.new()
+	_medidas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_medidas.add_theme_font_size_override("font_size", 16)
+	caixa.add_child(_medidas)
 
 	caixa.add_child(_botao("SALVAR E SAIR", func() -> void:
 		mundo.salvar()
@@ -179,11 +191,18 @@ func alternar_fps() -> void:
 	_marcar_opcoes()
 
 
+func alternar_oclusao() -> void:
+	Ajustes.definir_oclusao(not Ajustes.oclusao())
+	get_viewport().use_occlusion_culling = Ajustes.oclusao()
+	_marcar_opcoes()
+
+
 func _marcar_opcoes() -> void:
 	var q := Ajustes.qualidade()
 	for i in _btn_qualidade.size():
 		_btn_qualidade[i].set_pressed_no_signal(i == q)
 	_btn_fps.text = "MOSTRAR FPS: %s" % ("SIM" if Ajustes.mostrar_fps() else "NÃO")
+	_btn_oclusao.text = "OCLUSÃO: %s" % ("LIGADA" if Ajustes.oclusao() else "DESLIGADA")
 
 
 func _monte_morte() -> void:
@@ -201,7 +220,7 @@ func _monte_morte() -> void:
 	caixa.add_child(titulo)
 
 	var sub := Label.new()
-	sub.text = "O tempo não perdoa quem descuida da vida."
+	sub.text = "Fome e sede não esperam."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 19)
 	caixa.add_child(sub)
@@ -244,6 +263,10 @@ func alternar_pausa() -> void:
 
 
 func _process(dt: float) -> void:
+	if _pausa.visible and mundo != null:
+		var e := mundo.estatisticas()
+		_medidas.text = "%d FPS · %d triângulos · %d chamadas de desenho" % [
+				Engine.get_frames_per_second(), e["triangulos"], e["chamadas"]]
 	_tempo_fps += dt
 	if _fps_lbl.visible and _tempo_fps >= 0.5:
 		_tempo_fps = 0.0
