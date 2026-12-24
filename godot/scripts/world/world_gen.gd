@@ -186,7 +186,7 @@ func _achar_spawn() -> Vector3:
 ## Um lugar fechado de mata, o mais perto possível do lado do spawn.
 func ponto_mata() -> Vector2:
 	var base := atan2(_spawn.z, _spawn.x)
-	for r in [120.0, 100.0, 140.0, 80.0, 160.0, 60.0]:
+	for r: float in [120.0, 100.0, 140.0, 80.0, 160.0, 60.0]:
 		for i in 32:
 			var a: float = base + (i + 1) / 2 * 0.2 * (1 if i % 2 == 0 else -1)
 			var p := Vector2(cos(a), sin(a)) * r

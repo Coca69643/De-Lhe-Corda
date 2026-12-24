@@ -142,7 +142,7 @@ func _rodar() -> void:
 								pior["ch"] = e["chamadas"]
 								pior["ch_onde"] = onde
 		_cena(m)
-		var oclusores := m.find_children("*", "OccluderInstance3D", true, false).size()
+		var oclusores: int = m.find_children("*", "OccluderInstance3D", true, false).size()
 		_ok(oclusores > 0, "seed %d sem oclusores" % s)
 		# a tela de pausa também cabe no orçamento e mostra os números
 		m.hud.alternar_pausa()
