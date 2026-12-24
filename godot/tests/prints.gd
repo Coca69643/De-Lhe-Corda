@@ -7,7 +7,7 @@ extends SceneTree
 
 const PASTA := "user://prints"
 const PEDACO := 3900
-const MAX_PEDACOS := 9
+const MAX_PEDACOS := 9   # limite de anotações por passo
 
 var _rodou := false
 var _falhou := false
@@ -26,63 +26,64 @@ func _rodar() -> void:
 	load("res://scripts/ajustes.gd").definir_qualidade(2)
 	load("res://scripts/ajustes.gd").definir_mostrar_fps(false)
 	DirAccess.make_dir_recursive_absolute(PASTA)
-	var g = load("res://scripts/world/world_gen.gd")
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
 
-	# 1) chão no ponto de nascimento, com HUD e botões de toque
 	main._iniciar_mundo(12345, {})
 	var m = main.mundo
-	await _assentar(m)
-	await _foto("1-chao")
+	var g = m.gerador
+	var sp: Vector3 = g.spawn()
+
+	# 1) praia, onde se nasce: terra adentro e um pouco de lado para o mar
+	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 0.9, -0.12, 0.42)
+	await _foto("1-praia")
 	_conferir_chao(await _capturar(), await _sem_terreno(m), "nascimento")
+	var dia := _brilho(_fotos[0])
 
-	# 2) praça e Grande Relógio
-	var v: Vector3 = g.vila(12345)
-	var cam := Camera3D.new()
-	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	m.add_child(cam)
-	cam.position = v + Vector3(17.0, 9.0, -23.0)
-	cam.look_at(v + Vector3(0.0, 3.0, 0.0))
-	cam.current = true
-	await _assentar(m)
-	await _foto("2-praca")
+	# 2) mata
+	var mata: Vector2 = g.ponto_mata()
+	var olhar := _rumo_da_mata(g, mata)
+	await _ir(m, mata, olhar, 0.0, 0.42)
+	await _foto("2-mata")
 
-	# 3) vila vista do alto
-	cam.position = v + Vector3(45.0, 40.0, -55.0)
-	cam.look_at(v)
-	await _assentar(m)
-	await _foto("3-vila-do-alto")
+	# 3) rio, da margem, olhando rio abaixo
+	var a: Vector2 = g.rio_ponto(80.0)
+	var b: Vector2 = g.rio_ponto(100.0)
+	var lado: Vector2 = (b - a).normalized().orthogonal()
+	var margem: Vector2 = a + lado * (g.rio_largura(80.0) + 2.0)
+	var rumo: Vector2 = g.rio_ponto(96.0) - margem
+	await _ir(m, margem, atan2(-rumo.x, -rumo.y), -0.3, 0.42)
+	await _foto("3-rio")
 
-	# 4) qualidade Baixa
-	m.hud.escolher_qualidade(0)
-	m.jogador._rig._cam.current = true
-	await _assentar(m)
-	await _foto("4-qualidade-baixa")
-	m.hud.escolher_qualidade(2)
+	# 4) noite de lua na praia, olhando para a lua
+	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 0.9, -0.05, 0.0)
+	var luar: Vector3 = m._lua.global_basis.z
+	await _ir(m, Vector2(sp.x, sp.z), atan2(-luar.x, -luar.z), 0.38, 0.0)
+	await _foto("4-noite")
+	var noite := _brilho(_fotos[3])
+	print("::notice title=luz::brilho de dia %.3f · de noite %.3f" % [dia, noite])
+	if noite > dia * 0.7 or noite < 0.015:
+		_falhou = true
+		print("::error title=noite::noite clara demais ou preta (%.3f)" % noite)
 
-	# 5 e 6) celular pequeno com notch: jogo e pausa
+	# 5) pausa num celular pequeno com notch
 	Tela.dpi_forcado = 320
 	Tela.insets_forcados = Vector4(60, 0, 0, 0)
 	main._ajustar_tela()
-	m.hud.alternar_fps()
-	await _assentar(m)
-	await _foto("5-celular-notch")
+	await _ir(m, mata, atan2(mata.x, mata.y), -0.05, 0.42)
 	m.hud.alternar_pausa()
 	for i in 6:
 		await process_frame
-	await _foto("6-celular-pausa")
+	await _foto("5-pausa")
 	m.hud.alternar_pausa()
-	m.hud.alternar_fps()
 	Tela.dpi_forcado = 0
 	Tela.insets_forcados = Vector4.ZERO
 	main._ajustar_tela()
 
-	# save antigo com o jogador enterrado (só a verificação do chão)
-	var sp: Vector3 = g.spawn(12345)
+	# save com o jogador enterrado (só a verificação do chão)
 	main._iniciar_mundo(12345, {"player": {
-		"x": sp.x, "y": g.altura_malha(12345, sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
+		"x": sp.x, "y": g.altura_malha(sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
 	m = main.mundo
 	await _assentar(m)
 	_conferir_chao(await _capturar(), await _sem_terreno(m), "save enterrado")
@@ -92,12 +93,54 @@ func _rodar() -> void:
 	quit(1 if _falhou else 0)
 
 
+## Entre 16 rumos, o que tem mais mata pela frente.
+func _rumo_da_mata(g, de: Vector2) -> float:
+	var melhor := 0.0
+	var mais := -1
+	for i in 16:
+		var yaw := i * TAU / 16.0
+		var frente := Vector2(-sin(yaw), -cos(yaw))
+		var n := 0
+		for d in range(4, 48, 4):
+			if g.tem_mata(de.x + frente.x * d, de.y + frente.y * d):
+				n += 1
+		if n > mais:
+			mais = n
+			melhor = yaw
+	return melhor
+
+
+func _ir(m, onde: Vector2, yaw: float, pitch: float, hora: float) -> void:
+	var j = m.jogador
+	j.position = Vector3(onde.x, m.gerador.altura_malha(onde.x, onde.y) + 0.7, onde.y)
+	j.velocity = Vector3.ZERO
+	j.reset_physics_interpolation()
+	j._rig.yaw = yaw
+	j._rig.rotation = Vector3(pitch, yaw, 0.0)
+	await physics_frame
+	m.carregar_tudo(j.position)
+	await _assentar(m)
+	m.definir_hora_do_dia(hora)
+	for i in 4:
+		await process_frame
+
+
+func _brilho(img: Image) -> float:
+	var soma := 0.0
+	var n := 0
+	for y in range(img.get_height() / 4, img.get_height() * 3 / 4, 8):
+		for x in range(img.get_width() / 4, img.get_width() * 3 / 4, 8):
+			soma += img.get_pixel(x, y).get_luminance()
+			n += 1
+	return soma / n
+
+
 func _assentar(m) -> void:
 	# mostra os botões de toque, como no celular (inclui o de pausa)
 	m.jogador._touch.visible = true
-	for i in 90:
+	for i in 60:
 		await physics_frame
-	m.hora = 0.42   # fim de manhã: luz boa e comparável
+	m.definir_hora_do_dia(0.42)   # fim de manhã: luz boa e comparável
 	for i in 4:
 		await process_frame
 
@@ -117,12 +160,14 @@ func _foto(nome: String) -> void:
 
 
 func _sem_terreno(m) -> Image:
-	var malha: Node3D = m.get_node("Terreno/Malha")
-	malha.visible = false
+	var malhas: Array = m.find_children("Chao*", "MeshInstance3D", true, false)
+	for x: MeshInstance3D in malhas:
+		x.visible = false
 	for i in 3:
 		await process_frame
 	var img := await _capturar()
-	malha.visible = true
+	for x: MeshInstance3D in malhas:
+		x.visible = true
 	return img
 
 

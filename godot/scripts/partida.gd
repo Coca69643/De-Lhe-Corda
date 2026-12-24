@@ -1,9 +1,9 @@
 class_name Partida
 ## Save versionado em user:// com migração automática (campos faltantes → padrão).
-## v2 = era Godot (v1 = saves do build web, formato diferente — fora do escopo aqui).
+## v3 = mundo novo: a posição de um save antigo não vale neste mapa.
 
 const CAMINHO := "user://partida.json"
-const VERSAO_SAVE := 2
+const VERSAO_SAVE := 3
 
 
 static func _padrao() -> Dictionary:
@@ -11,8 +11,7 @@ static func _padrao() -> Dictionary:
 		"v": VERSAO_SAVE,
 		"seed": 12345,
 		"hora": 0.30,
-		"relogio_correndo": false,
-		"player": {"x": 0.0, "y": 4.0, "z": 0.0, "yaw": 0.0},
+		"player": {},
 		"stats": {"vida": 100.0, "fome": 100.0, "sede": 100.0, "energia": 100.0},
 		"inv": {"frutas": 0},
 	}
@@ -54,8 +53,11 @@ static func existe() -> bool:
 static func _migrar(dados: Dictionary) -> Dictionary:
 	var padrao := _padrao()
 	var saida := padrao.duplicate(true)
+	var mundo_antigo := int(dados.get("v", VERSAO_SAVE)) < 3
 	for chave in padrao.keys():
 		if not dados.has(chave):
+			continue
+		if mundo_antigo and chave == "player":
 			continue
 		if typeof(padrao[chave]) == TYPE_DICTIONARY and typeof(dados[chave]) == TYPE_DICTIONARY:
 			var sub: Dictionary = padrao[chave].duplicate(true)

@@ -53,12 +53,12 @@ func _testar_identidade() -> void:
 	var const_map: Dictionary = sc.get_script_constant_map()
 	var jogo: Dictionary = const_map.get("JOGO", {})
 	_ok(jogo.get("nome", "") == "Dê-lhe Corda", "JOGO.nome é 'Dê-lhe Corda'")
-	_ok(jogo.get("slogan", "") == "Sobreviva. Dê corda ao tempo.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.0.4", "VERSAO = 2.0.4")
+	_ok(jogo.get("slogan", "") == "Sobreviva.", "JOGO.slogan é o oficial")
+	_ok(const_map.get("VERSAO", "") == "2.1.0", "VERSAO = 2.1.0")
 	_ok(ProjectSettings.get_setting("application/config/name") == "Dê-lhe Corda",
 			"project.godot nome é 'Dê-lhe Corda'")
 	_ok(ProjectSettings.get_setting("application/config/description")
-			== "Sobrevivência 3D na ilha onde o tempo parou.",
+			== "Sobrevivência 3D numa ilha selvagem.",
 			"descrição do projeto é a oficial")
 	_ok(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch") == true,
 			"emulate_mouse_from_touch ligado")
@@ -136,19 +136,21 @@ func _testar_fsm() -> void:
 
 # ── gerador da ilha ───────────────────────────────────────────────
 func _testar_gerador() -> void:
-	var g = load("res://scripts/world/world_gen.gd")
-	var a1 = g.altura(12345, 40.0, -80.0)
-	var a2 = g.altura(12345, 40.0, -80.0)
+	var sm = load("res://scripts/world/world_gen.gd")
+	var g = sm.new(12345)
+	var a1 = g.altura(40.0, -80.0)
+	var a2 = sm.new(12345).altura(40.0, -80.0)
 	_ok(a1 == a2, "altura determinística (mesmo seed → mesmo valor)")
-	var b = g.altura(99999, 40.0, -80.0)
+	var b = sm.new(99999).altura(40.0, -80.0)
 	_ok(absf(a1 - b) > 0.0001, "seed diferente → relevo diferente")
-	_ok(g.altura(12345, 300.0, 0.0) < 0.0, "fora da ilha é fundo do mar")
-	_ok(g.altura(12345, 460.0, 0.0) < -10.0, "oceano profundo na borda")
-	var sp = g.spawn(12345)
+	_ok(g.altura(300.0, 0.0) < 0.0, "fora da ilha é fundo do mar")
+	_ok(g.altura(460.0, 0.0) < -10.0, "oceano profundo na borda")
+	var sp = g.spawn()
 	_ok(sp.y > 1.0, "spawn é terra firme (y > 1)")
-	_ok(Vector2(sp.x, sp.z).length() < g.RAIO, "spawn dentro do raio da ilha")
-	var vi = g.vila(12345)
-	_ok(g.altura(12345, vi.x, vi.z) >= 0.0, "vila construída sobre terra")
+	_ok(Vector2(sp.x, sp.z).length() < g.RAIO + 30.0, "spawn na ilha")
+	var rio: Vector2 = g.rio_ponto(80.0)
+	_ok(g.agua_doce(rio.x, rio.y) and g.altura(rio.x, rio.y) < g.nivel_agua(rio.x, rio.y),
+			"rio com leito abaixo do espelho d'água")
 
 
 # ── stats ─────────────────────────────────────────────────────────
@@ -183,7 +185,7 @@ func _testar_save() -> void:
 	p.apagar()
 	_ok(not p.existe(), "sem save no início")
 	var dados := {
-		"seed": 54321, "hora": 0.42, "relogio_correndo": true,
+		"seed": 54321, "hora": 0.42,
 		"player": {"x": 10.0, "y": 5.0, "z": -3.0, "yaw": 1.2},
 		"stats": {"vida": 80.0, "fome": 60.0, "sede": 70.0, "energia": 50.0},
 		"inv": {"frutas": 4},
@@ -194,7 +196,16 @@ func _testar_save() -> void:
 	_ok(int(volta.get("seed", 0)) == 54321, "seed roundtrip")
 	_ok(float(volta.get("hora", 0.0)) == 0.42, "hora roundtrip")
 	_ok(int(volta.get("inv", {}).get("frutas", -1)) == 4, "inventário roundtrip")
-	_ok(bool(volta.get("relogio_correndo", false)), "estado do relógio roundtrip")
+	_ok(float(volta.get("player", {}).get("x", 0.0)) == 10.0, "posição roundtrip")
+
+	# save do mundo antigo: a posição não vale no mapa novo, o resto vale
+	var fa := FileAccess.open(p.CAMINHO, FileAccess.WRITE)
+	fa.store_string(JSON.stringify({"v": 2, "seed": 5, "player": {"x": 1.0, "y": 2.0, "z": 3.0},
+			"inv": {"frutas": 2}}))
+	fa = null
+	var v2: Dictionary = p.carregar()
+	_ok(not v2["player"].has("x") and int(v2["inv"]["frutas"]) == 2,
+			"save v2 perde só a posição")
 
 	# migração: save “antigo” sem campos novos → ganha padrões
 	var f := FileAccess.open(p.CAMINHO, FileAccess.WRITE)
@@ -217,14 +228,11 @@ func _testar_mundo() -> void:
 	var mundo_sm = load("res://scripts/world/world.gd")
 	var m = mundo_sm.criar(12345, {})
 	_ok(m != null, "Mundo.criar() constrói sem erros")
-	_ok(m.get_node_or_null("Terreno") != null, "terreno presente")
+	_ok(m.trechos.size() == 9, "9 chunks de chão sob o jogador")
 	_ok(m.get_node_or_null("Agua") != null, "água presente")
 	_ok(m.jogador != null, "jogador presente")
 	_ok(m.hud != null, "HUD presente")
 	_ok(m.jogador.position.y > 1.0, "jogador nasce em terra firme")
-	var dist_vila = m.jogador.position.distance_to(
-		load("res://scripts/world/world_gen.gd").vila(12345))
-	_ok(dist_vila < 300.0, "vila na mesma ilha que o spawn")
 	# save do mundo roundtrip
 	_ok(m.salvar(), "mundo salva")
 	var volta: Dictionary = load("res://scripts/partida.gd").carregar()
@@ -235,28 +243,29 @@ func _testar_mundo() -> void:
 
 # ── chão ──────────────────────────────────────────────────────────
 func _testar_terreno() -> void:
-	var t = load("res://scripts/world/terrain.gd").criar(12345)
-	var normais := PackedVector3Array()
-	for bloco in t.get_node("Malha").get_children():
-		normais.append_array((bloco.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL])
-	_ok(t.get_node("Malha").get_child_count() == 16, "terreno em 16 blocos")
-	_ok(normais.size() == 160 * 160 * 6, "blocos cobrem o terreno inteiro")
+	var g = load("res://scripts/world/world_gen.gd").new(12345)
+	var tr = load("res://scripts/world/chunk.gd")
+	var k: Vector2i = tr.coord_de(g.spawn().x, g.spawn().z)
+	var d: Dictionary = tr.gerar(g, k)
+	var normais: PackedVector3Array = d["lod0"][Mesh.ARRAY_NORMAL]
 	var para_baixo := 0
 	for n in normais:
 		if n.y <= 0.0:
 			para_baixo += 1
-	_ok(normais.size() > 0 and para_baixo == 0, "normais do terreno apontam para cima")
-	t.free()
-
-	var g = load("res://scripts/world/world_gen.gd")
-	for seed_v in [12345, 54321, 99999]:
-		var v: Vector3 = g.vila(seed_v)
-		var plano := true
-		for dx in range(-15, 16, 3):
-			for dz in range(-12, 13, 3):
-				if absf(g.altura_malha(seed_v, v.x + dx, v.z + dz) - v.y) > 0.01:
-					plano = false
-		_ok(plano, "chão plano sob a praça (seed %d)" % seed_v)
+	_ok(normais.size() > 625 and para_baixo == 0, "normais do terreno apontam para cima")
+	var faces: PackedVector3Array = d["faces"]
+	var erro := 0.0
+	var ox: float = k.x * g.TRECHO
+	var oz: float = k.y * g.TRECHO
+	for i in range(0, faces.size(), 3):
+		var meio := (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0
+		erro = maxf(erro, absf(meio.y - g.altura_malha(ox + meio.x, oz + meio.z)))
+	_ok(faces.size() == 24 * 24 * 6 and erro < 0.01, "altura_malha = malha desenhada")
+	var caixa := [null]
+	var id := WorkerThreadPool.add_task(func() -> void: caixa[0] = tr.gerar(g, k))
+	WorkerThreadPool.wait_for_task_completion(id)
+	_ok(caixa[0] != null and var_to_bytes(caixa[0]) == var_to_bytes(d),
+			"chunk gerado na thread é idêntico")
 
 
 func _quadros(n: int) -> void:
@@ -266,40 +275,28 @@ func _quadros(n: int) -> void:
 
 func _testar_fisica() -> void:
 	var mundo_sm = load("res://scripts/world/world.gd")
-	var g = load("res://scripts/world/world_gen.gd")
-	var props = load("res://scripts/world/props.gd")
+	var g = load("res://scripts/world/world_gen.gd").new(12345)
 	load("res://scripts/partida.gd").apagar()
 
 	var m = mundo_sm.criar(12345, {})
 	root.add_child(m)
-	var pedras: Array = m._pedras.duplicate()
-	var antes: Array = pedras.map(func(p): return p.position)
 	await _quadros(180)
 	var j = m.jogador
 	_ok(j.is_on_floor(), "após 180 quadros o jogador está no chão")
-	var h: float = g.altura_malha(12345, j.position.x, j.position.z)
+	var h: float = g.altura_malha(j.position.x, j.position.z)
 	_ok(j.position.y > h and j.position.y < h + 1.2, "jogador apoiado na superfície")
-	var paradas := pedras.size() > 0
-	for i in pedras.size():
-		if not pedras[i].freeze or pedras[i].position.distance_to(antes[i]) > 0.01:
-			paradas = false
-	_ok(paradas, "pedras ficam paradas (%d)" % pedras.size())
 
 	# um raio de cima acha o chão onde a malha é desenhada
 	var espaco: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
-	var corpo = m.get_node("Terreno/Corpo")
 	var acertos := 0
-	for ponto in [Vector2(-150, 10), Vector2(-60, -90), Vector2(3.3, 5.1), Vector2(40, 120), Vector2(130, -40)]:
-		var yc: float = g.altura_malha(12345, ponto.x, ponto.y)
+	var sp: Vector3 = g.spawn()
+	for d in [Vector2(2, 1), Vector2(-3, 2), Vector2(1, -4), Vector2(-2, -2), Vector2(4, 3)]:
+		var x: float = sp.x + d.x
+		var z: float = sp.z + d.y
+		var yc: float = g.altura_malha(x, z)
 		var raio := PhysicsRayQueryParameters3D.create(
-				Vector3(ponto.x, 200.0, ponto.y), Vector3(ponto.x, -100.0, ponto.y), 1)
-		# ignora árvores e arbustos no caminho
-		var fora: Array[RID] = []
+				Vector3(x, 200.0, z), Vector3(x, -100.0, z), 1)
 		var bateu: Dictionary = espaco.intersect_ray(raio)
-		while not bateu.is_empty() and bateu["collider"] != corpo:
-			fora.append(bateu["rid"])
-			raio.exclude = fora
-			bateu = espaco.intersect_ray(raio)
 		if not bateu.is_empty() and absf(bateu["position"].y - yc) < 0.05 and bateu["normal"].y > 0.0:
 			acertos += 1
 	_ok(acertos == 5, "terreno colide por cima, na altura da malha (%d/5)" % acertos)
@@ -309,37 +306,19 @@ func _testar_fisica() -> void:
 	await _quadros(120)
 	_ok(j.position.y > h and j.is_on_floor(), "jogador abaixo do terreno volta em jogo")
 
-	# empurrar solta a pedra (na praça plana e vazia)
-	var v: Vector3 = g.vila(12345)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var x := v.x + 8.0
-	var z := v.z - 4.0
-	var pedra = props.pedra(Vector3(x, v.y + 0.1, z), rng)
-	pedra.position.y += float(pedra.get_meta("assento"))
-	m.add_child(pedra)
-	m._pedras.append(pedra)
-	j.position = Vector3(x, v.y + 0.8, z + 3.0)
-	j.velocity = Vector3.ZERO
-	j._rig.yaw = 0.0            # frente = -Z, direto para a pedra
-	await _quadros(30)
-	_ok(pedra.freeze, "pedra parada antes do empurrão")
-	j._touch_dir = Vector2(0.0, -1.0)
-	await _quadros(90)
-	j._touch_dir = Vector2.ZERO
-	_ok(not pedra.freeze and pedra.position.z < z - 0.05, "empurrar solta e move a pedra")
-
-	# pedra solta abaixo do terreno volta à superfície
-	pedra.sleeping = false
-	pedra.position.y = v.y - 5.0
-	await _quadros(60)
-	_ok(pedra.position.y > g.altura_malha(12345, pedra.position.x, pedra.position.z),
-			"pedra abaixo do terreno volta à superfície")
+	# no rio a água é doce: dá para beber
+	var rio: Vector2 = g.rio_ponto(90.0)
+	j.position = Vector3(rio.x, g.altura_malha(rio.x, rio.y) + 0.8, rio.y)
+	j.reset_physics_interpolation()
+	m.carregar_tudo(j.position)
+	await _quadros(10)
+	j.stats.sede = 40.0
+	m.tentar_interagir()
+	_ok(j.stats.sede > 40.0, "beber água do rio")
 	m.free()
 
 	# save antigo com o jogador enterrado
-	var sp: Vector3 = g.spawn(12345)
-	var chao: float = g.altura_malha(12345, sp.x, sp.z)
+	var chao: float = g.altura_malha(sp.x, sp.z)
 	var m2 = mundo_sm.criar(12345, {"player": {"x": sp.x, "y": chao - 6.0, "z": sp.z, "yaw": 0.0}})
 	_ok(is_equal_approx(m2.jogador.position.y, chao + 0.7), "save enterrado volta à superfície (+0.7)")
 	root.add_child(m2)
@@ -409,7 +388,7 @@ func _altura_do_pulo(j, segurar: bool) -> float:
 
 func _testar_pulo_e_android() -> void:
 	var partida = load("res://scripts/partida.gd")
-	var g = load("res://scripts/world/world_gen.gd")
+	var g = load("res://scripts/world/world_gen.gd").new(12345)
 	partida.apagar()
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -417,8 +396,8 @@ func _testar_pulo_e_android() -> void:
 	main._iniciar_mundo(12345, {})
 	var m = main.mundo
 	var j = m.jogador
-	var v: Vector3 = g.vila(12345)
-	j.position = Vector3(v.x - 9.0, v.y + 0.8, v.z + 6.0)   # praça livre
+	var sp: Vector3 = g.spawn()
+	j.position = sp   # praia livre
 	j.reset_physics_interpolation()
 	await _quadros(60)
 

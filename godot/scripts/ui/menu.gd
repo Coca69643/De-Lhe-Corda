@@ -1,7 +1,7 @@
 class_name Menu
 extends Control
-## Menu principal: identidade JOGO (nome/slogan do autoload), Dar Corda e
-## Continuar — fundo com o anel do relógio desenhado à mão.
+## Menu principal: identidade JOGO (nome/slogan do autoload), Novo Jogo e
+## Continuar.
 
 signal novo_jogo
 signal continuar_jogo
@@ -14,7 +14,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Tema.criar()
 
-	# fundo sólido (o anel vem no _draw por cima)
+	# fundo sólido 
 	var fundo := ColorRect.new()
 	fundo.color = Tema.PETROLEO_ES
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -70,7 +70,7 @@ func _ready() -> void:
 	linha.add_child(botoes)
 
 	var b1 := Button.new()
-	b1.text = "DAR CORDA"
+	b1.text = "NOVO JOGO"
 	b1.custom_minimum_size = Vector2(260, 60)
 	b1.pressed.connect(func() -> void: novo_jogo.emit())
 	botoes.add_child(b1)
@@ -88,7 +88,6 @@ func _ready() -> void:
 	botoes.add_child(versao)
 
 	atualizar_continuar()
-	resized.connect(queue_redraw)
 	add_to_group("tela")
 	ajustar_tela()
 
@@ -104,18 +103,3 @@ func ajustar_tela() -> void:
 func atualizar_continuar() -> void:
 	if _btn_continuar != null:
 		_btn_continuar.disabled = not Partida.existe()
-
-
-func _draw() -> void:
-	# anel gigante do relógio (marca d'água), como o selo do splash
-	var c := Vector2(size.x * 0.28, size.y * 0.42)
-	var r := size.y * 0.55
-	draw_arc(c, r, 0.0, TAU, 72, Color(Tema.LATIAO.r, Tema.LATIAO.g, Tema.LATIAO.b, 0.16), 14.0)
-	for i in 12:
-		var a := TAU * i / 12.0 - PI / 2.0
-		var dir := Vector2(cos(a), sin(a))
-		draw_line(c + dir * (r - 34.0), c + dir * (r - 70.0),
-			Color(Tema.LATIAO.r, Tema.LATIAO.g, Tema.LATIAO.b, 0.16), 10.0)
-	# ponteiros 10:10
-	draw_line(c, c + Vector2(-r * 0.42, -r * 0.24), Color(Tema.LATIAO.r, Tema.LATIAO.g, Tema.LATIAO.b, 0.2), 16.0)
-	draw_line(c, c + Vector2(r * 0.45, -r * 0.26), Color(Tema.LATIAO.r, Tema.LATIAO.g, Tema.LATIAO.b, 0.2), 16.0)

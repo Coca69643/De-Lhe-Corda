@@ -5,11 +5,14 @@ const CAMINHO := "user://ajustes.cfg"
 const NOMES: Array[String] = ["BAIXA", "MÉDIA", "ALTA"]
 const PRESETS: Array[Dictionary] = [
 	{"escala": 0.6, "sombras": false, "sombra_dist": 0.0, "sombra_mapa": 1024,
-		"distancia": 220.0, "neblina": 0.0085},
-	{"escala": 0.8, "sombras": true, "sombra_dist": 60.0, "sombra_mapa": 1024,
-		"distancia": 340.0, "neblina": 0.0055},
-	{"escala": 1.0, "sombras": true, "sombra_dist": 130.0, "sombra_mapa": 2048,
-		"distancia": 600.0, "neblina": 0.0035},
+		"distancia": 400.0, "neblina": 0.0105, "vista": 100.0,
+		"lod0": 8.0, "lod1": 30.0, "capim": 18.0},
+	{"escala": 0.8, "sombras": true, "sombra_dist": 28.0, "sombra_mapa": 1024,
+		"distancia": 500.0, "neblina": 0.008, "vista": 125.0,
+		"lod0": 11.0, "lod1": 36.0, "capim": 24.0},
+	{"escala": 1.0, "sombras": true, "sombra_dist": 36.0, "sombra_mapa": 2048,
+		"distancia": 700.0, "neblina": 0.0065, "vista": 145.0,
+		"lod0": 12.0, "lod1": 39.0, "capim": 28.0},
 ]
 
 
@@ -55,3 +58,11 @@ static func mostrar_fps() -> bool:
 
 static func definir_mostrar_fps(v: bool) -> void:
 	_gravar("mostrar_fps", v)
+
+
+static func oclusao() -> bool:
+	return bool(_ler().get_value("video", "oclusao", true))
+
+
+static func definir_oclusao(v: bool) -> void:
+	_gravar("oclusao", v)

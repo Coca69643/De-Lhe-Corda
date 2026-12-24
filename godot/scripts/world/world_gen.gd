@@ -1,144 +1,213 @@
 class_name Gerador
-## Ilha procedural determinística: relevo + detalhe + queda radial até o mar.
-## Mesmo seed → mesma ilha (teste de determinismo em tests/run_tests.gd).
+extends RefCounted
+## Worldgen v1: uma ilha inteira a partir da seed — praia, mata, rochas e rio.
+## Só lê os ruídos depois de criado, então pode ser usado por várias threads.
 
-const RAIO := 256.0      # raio da ilha em metros
-const LADO := 512.0      # lado da malha (centro no origem)
-const GRADE := 160       # células por eixo (~3,2 m por célula)
+const RAIO := 220.0          # raio médio da costa
+const PASSO := 2.0           # grade do chão (malha e colisão)
+const TRECHO := 48.0         # lado de um chunk
+const FONTE := 30.0          # o rio nasce a este raio do centro
 
-# chão aplainado sob a praça: meia-largura plana (praça 30x24 + uma célula) e rampa
-const PLANO_X := 19.0
-const PLANO_Z := 16.0
-const RAMPA := 16.0
-
-static var _ruidos: Dictionary = {}
-static var _vilas: Dictionary = {}
-
-
-static func _ruido(seed_v: int) -> FastNoiseLite:
-	if _ruidos.has(seed_v):
-		return _ruidos[seed_v]
-	var n := FastNoiseLite.new()
-	n.seed = seed_v
-	n.frequency = 0.0042
-	n.fractal_octaves = 5
-	_ruidos[seed_v] = n
-	return n
+var seed_v := 0
+var _ondula := FastNoiseLite.new()
+var _relevo := FastNoiseLite.new()
+var _pedra := FastNoiseLite.new()
+var _mata := FastNoiseLite.new()
+var _detalhe := FastNoiseLite.new()
+var _rio_ang := 0.0
+var _fase1 := 0.0
+var _fase2 := 0.0
+var _spawn := Vector3.ZERO
 
 
-static func _detalhe(seed_v: int) -> FastNoiseLite:
-	var chave := seed_v + 7919
-	if _ruidos.has(chave):
-		return _ruidos[chave]
-	var n := FastNoiseLite.new()
-	n.seed = seed_v + 7919
-	n.frequency = 0.02
-	n.fractal_octaves = 3
-	_ruidos[chave] = n
-	return n
+func _init(seed_novo: int = 1) -> void:
+	seed_v = seed_novo
+	var ruidos: Array = [[_ondula, 0.012], [_relevo, 0.011], [_pedra, 0.021],
+			[_mata, 0.017], [_detalhe, 0.09]]
+	for i in ruidos.size():
+		var n: FastNoiseLite = ruidos[i][0]
+		n.seed = seed_novo * 31 + i * 1009
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.fractal_octaves = 3
+		n.frequency = ruidos[i][1]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_novo
+	_rio_ang = rng.randf() * TAU
+	_fase1 = rng.randf() * TAU
+	_fase2 = rng.randf() * TAU
+	_spawn = _achar_spawn()
 
 
-## Altura do terreno em metros (negativo = fundo do mar), já com a vila plana.
-static func altura(seed_v: int, x: float, z: float) -> float:
-	var v := vila(seed_v)
-	var fora := Vector2(
-		maxf(absf(x - v.x) - PLANO_X, 0.0),
-		maxf(absf(z - v.z) - PLANO_Z, 0.0)).length()
-	if fora >= RAMPA:
-		return _altura_bruta(seed_v, x, z)
-	return lerpf(v.y, _altura_bruta(seed_v, x, z), smoothstep(0.0, RAMPA, fora))
+# ── rio ───────────────────────────────────────────────────────────
+func rio_angulo(r: float) -> float:
+	return _rio_ang + 0.35 * sin(r * 0.028 + _fase1) + 0.14 * sin(r * 0.07 + _fase2)
 
 
-## Altura da superfície desenhada/colidida: interpola os triângulos da malha
-## (mesma diagonal de terrain.gd).
-static func altura_malha(seed_v: int, x: float, z: float) -> float:
-	var passo := LADO / float(GRADE)
-	var meia := LADO / 2.0
-	var gx := clampf((x + meia) / passo, 0.0, float(GRADE))
-	var gz := clampf((z + meia) / passo, 0.0, float(GRADE))
-	var ix := mini(int(gx), GRADE - 1)
-	var iz := mini(int(gz), GRADE - 1)
-	var u := gx - ix
-	var w := gz - iz
-	var x0 := -meia + ix * passo
-	var z0 := -meia + iz * passo
-	var h00 := altura(seed_v, x0, z0)
-	var h11 := altura(seed_v, x0 + passo, z0 + passo)
-	if w >= u:
-		var h01 := altura(seed_v, x0, z0 + passo)
-		return h00 + (h11 - h01) * u + (h01 - h00) * w
-	var h10 := altura(seed_v, x0 + passo, z0)
-	return h00 + (h10 - h00) * u + (h11 - h10) * w
+func rio_ponto(r: float) -> Vector2:
+	var a := rio_angulo(r)
+	return Vector2(cos(a), sin(a)) * r
 
 
-static func _altura_bruta(seed_v: int, x: float, z: float) -> float:
-	var d := Vector2(x, z).length() / RAIO
-	if d > 1.35:
-		return -22.0
-	var continente := _ruido(seed_v).get_noise_2d(x, z)      # [-1,1]
-	var relevo := continente * 0.5 + 0.5                     # [0,1]
-	var encosta := 1.0 - smoothstep(0.48, 0.98, d)           # 1 centro → 0 borda
-	var micro := _detalhe(seed_v).get_noise_2d(x, z) * 2.6
-	var h := relevo * 30.0 * encosta + micro * encosta - (1.0 - encosta) * 20.0 - 1.5
+## Distância (no plano) até o eixo do rio.
+func rio_dist(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	if r < FONTE:
+		return Vector2(x, z).distance_to(rio_ponto(FONTE))
+	return absf(wrapf(atan2(z, x) - rio_angulo(r), -PI, PI)) * r
+
+
+func rio_largura(r: float) -> float:
+	return 3.5 + smoothstep(FONTE, RAIO, r) * 3.0
+
+
+## Altura do espelho do rio: desce da nascente (4 m) até o mar (0).
+func rio_nivel(r: float) -> float:
+	return clampf((RAIO - 32.0 - r) * 0.035, 0.0, 4.0)
+
+
+## Nível da água no ponto: o rio dentro do leito, o mar no resto.
+func nivel_agua(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	if rio_dist(x, z) < rio_largura(r) + 0.5:
+		return rio_nivel(r)
+	return 0.0
+
+
+func agua_doce(x: float, z: float) -> bool:
+	var r := sqrt(x * x + z * z)
+	return r < RAIO - 8.0 and rio_dist(x, z) < rio_largura(r) + 1.0
+
+
+# ── relevo ────────────────────────────────────────────────────────
+## Metros terra adentro a partir da linha do mar (negativo = mar).
+func costa(x: float, z: float) -> float:
+	return RAIO - (sqrt(x * x + z * z) + _ondula.get_noise_2d(x, z) * 24.0)
+
+
+func rochoso(x: float, z: float) -> float:
+	return smoothstep(0.22, 0.5, _pedra.get_noise_2d(x, z))
+
+
+func altura(x: float, z: float) -> float:
+	var s := costa(x, z)
+	var h := 0.0
+	if s < 0.0:
+		h = maxf(s * 0.09, -14.0)
+	elif s < 18.0:
+		h = s * 0.065                    # praia larga e suave
+	else:
+		var t := smoothstep(18.0, 85.0, s)
+		var morro := 3.0 + 5.0 * (_relevo.get_noise_2d(x, z) * 0.5 + 0.5) \
+				+ rochoso(x, z) * 8.0
+		h = 1.17 + t * morro
+	h += _detalhe.get_noise_2d(x, z) * 0.3 * smoothstep(8.0, 30.0, s)
+
+	var r := sqrt(x * x + z * z)
+	var d := rio_dist(x, z)
+	var larg := rio_largura(r)
+	if d < larg + 14.0 and s > -6.0:
+		var nivel := rio_nivel(r)
+		var leito := 0.0
+		if d < larg:
+			var q := d / larg
+			leito = nivel + 0.45 - 1.7 * (1.0 - q * q)
+		else:
+			leito = lerpf(nivel + 0.45, h, smoothstep(larg, larg + 14.0, d))
+		h = lerpf(h, leito, smoothstep(-6.0, 8.0, s))
 	return h
 
 
-## Declive aproximado (0 = plano, 1 =45°).
-static func declive(seed_v: int, x: float, z: float) -> float:
-	var passo := 1.5
-	var dx := altura(seed_v, x + passo, z) - altura(seed_v, x - passo, z)
-	var dz := altura(seed_v, x, z + passo) - altura(seed_v, x, z - passo)
-	var v := Vector2(dx, dz).length() / (2.0 * passo)
-	return clampf(v / 2.0, 0.0, 1.0)
+## Altura da superfície desenhada (mesma triangulação da malha e da colisão).
+func altura_malha(x: float, z: float) -> float:
+	var x0 := floorf(x / PASSO) * PASSO
+	var z0 := floorf(z / PASSO) * PASSO
+	var fx := (x - x0) / PASSO
+	var fz := (z - z0) / PASSO
+	var h00 := altura(x0, z0)
+	var h11 := altura(x0 + PASSO, z0 + PASSO)
+	if fx >= fz:
+		var h10 := altura(x0 + PASSO, z0)
+		return h00 + (h10 - h00) * fx + (h11 - h10) * fz
+	var h01 := altura(x0, z0 + PASSO)
+	return h00 + (h11 - h01) * fx + (h01 - h00) * fz
 
 
-# declive do relevo antes de aplainar (vila() não pode depender de si mesma)
-static func _declive_bruto(seed_v: int, x: float, z: float) -> float:
-	var passo := 1.5
-	var dx := _altura_bruta(seed_v, x + passo, z) - _altura_bruta(seed_v, x - passo, z)
-	var dz := _altura_bruta(seed_v, x, z + passo) - _altura_bruta(seed_v, x, z - passo)
-	var v := Vector2(dx, dz).length() / (2.0 * passo)
-	return clampf(v / 2.0, 0.0, 1.0)
+func declive(x: float, z: float) -> float:
+	var dx := altura(x + 1.0, z) - altura(x - 1.0, z)
+	var dz := altura(x, z + 1.0) - altura(x, z - 1.0)
+	return Vector2(dx, dz).length() * 0.5
 
 
-## Ponto de spawn seguro (terra firme perto do centro) — determinístico.
-static func spawn(seed_v: int) -> Vector3:
-	var melhor := Vector3(0.0, 6.0, 0.0)
-	var melhor_d := INF
-	for anel in range(0, 26):
-		var raio := anel * 6.0
-		var passos := maxi(1, anel * 6)
-		for i in passos:
-			var a := TAU * float(i) / float(passos)
-			var x := cos(a) * raio
-			var z := sin(a) * raio
-			var h := altura_malha(seed_v, x, z)
-			if h >= 2.5 and h <= 12.0:
-				var d := absf(h - 5.0) + raio * 0.05
-				if d < melhor_d:
-					melhor_d = d
-					melhor = Vector3(x, h + 0.7, z)
-	if melhor_d < INF:
-		return melhor
-	# fallback: centro da ilha
-	return Vector3(0.0, altura_malha(seed_v, 0.0, 0.0) + 0.7, 0.0)
+## Pesos do chão: (areia, grama, rocha, lama); o que sobra é folhagem de mata.
+func pesos(x: float, z: float, h: float, inclin: float) -> Color:
+	var areia := 1.0 - smoothstep(1.1, 2.1, h)
+	var rocha := maxf(smoothstep(0.42, 0.75, inclin), rochoso(x, z) * 0.7)
+	var grama := smoothstep(0.05, -0.3, _mata.get_noise_2d(x, z))
+	var r := sqrt(x * x + z * z)
+	var lama := 0.0
+	if costa(x, z) > 14.0:
+		lama = 1.0 - smoothstep(rio_largura(r), rio_largura(r) + 2.5, rio_dist(x, z))
+	areia *= 1.0 - lama
+	rocha *= (1.0 - lama) * (1.0 - areia * 0.8)
+	grama *= (1.0 - areia) * (1.0 - rocha) * (1.0 - lama)
+	return Color(areia, grama, rocha, lama)
 
 
-## Ponto de vila: plano firme a ~90 m do centro (o grande relógio mora aqui).
-static func vila(seed_v: int) -> Vector3:
-	if not _vilas.has(seed_v):
-		_vilas[seed_v] = _achar_vila(seed_v)
-	return _vilas[seed_v]
+func tem_mata(x: float, z: float) -> bool:
+	if costa(x, z) < 27.0 or _mata.get_noise_2d(x, z) < -0.12:
+		return false
+	var r := sqrt(x * x + z * z)
+	return rio_dist(x, z) > rio_largura(r) + 3.0 and altura(x, z) > 1.6
 
 
-static func _achar_vila(seed_v: int) -> Vector3:
-	var alvo := Vector2(84.0, 28.0)
-	for anel in range(0, 30):
-		for i in maxi(1, anel * 5):
-			var a := TAU * float(i) / float(maxi(1, anel * 5))
-			var off := Vector2(cos(a), sin(a)) * float(anel) * 4.0
-			var p := alvo + off
-			var h := _altura_bruta(seed_v, p.x, p.y)
-			if h >= 2.0 and h <= 14.0 and _declive_bruto(seed_v, p.x, p.y) < 0.35:
-				return Vector3(p.x, h, p.y)
-	return Vector3(alvo.x, _altura_bruta(seed_v, alvo.x, alvo.y), alvo.y)
+# ── pontos de interesse ───────────────────────────────────────────
+func spawn() -> Vector3:
+	return _spawn
+
+
+## Primeiro ponto de areia firme caminhando do mar para dentro.
+func _achar_spawn() -> Vector3:
+	for volta in 24:
+		var a := _rio_ang + PI * 0.65 + volta * 0.26
+		var dir := Vector2(cos(a), sin(a))
+		var r := RAIO + 40.0
+		while r > RAIO - 60.0:
+			var p := dir * r
+			var h := altura_malha(p.x, p.y)
+			if h >= 0.75:
+				if declive(p.x, p.y) < 0.2 and not agua_doce(p.x, p.y):
+					return Vector3(p.x, h + 0.7, p.y)
+				break
+			r -= 1.0
+	push_error("seed %d sem praia para nascer" % seed_v)
+	return Vector3(0.0, altura_malha(0.0, 0.0) + 0.7, 0.0)
+
+
+## Um lugar fechado de mata, o mais perto possível do lado do spawn.
+func ponto_mata() -> Vector2:
+	var base := atan2(_spawn.z, _spawn.x)
+	for r: float in [120.0, 100.0, 140.0, 80.0, 160.0, 60.0]:
+		for i in 32:
+			var a: float = base + (i + 1) / 2 * 0.2 * (1 if i % 2 == 0 else -1)
+			var p := Vector2(cos(a), sin(a)) * r
+			var ok := declive(p.x, p.y) < 0.35
+			for k in 8:
+				var q := p + Vector2.from_angle(k * TAU / 8.0) * 9.0
+				ok = ok and tem_mata(q.x, q.y)
+			if ok:
+				return p
+	return Vector2(_spawn.x, _spawn.z) * 0.6
+
+
+## Resumo do mapa: igual para a mesma seed, diferente para outra.
+func assinatura() -> int:
+	var v := PackedFloat32Array()
+	for iz in range(-12, 13):
+		for ix in range(-12, 13):
+			var x := ix * 19.0
+			var z := iz * 19.0
+			var h := altura(x, z)
+			var p := pesos(x, z, h, 0.0)
+			v.append_array([h, p.r, p.g, p.b, p.a, 1.0 if tem_mata(x, z) else 0.0])
+	v.append_array([_spawn.x, _spawn.y, _spawn.z])
+	return hash(v.to_byte_array())

@@ -1,16 +1,32 @@
 # 🕰️ Dê-lhe Corda
 
-> Sobrevivência 3D na ilha onde o tempo parou.
+> Sobrevivência 3D numa ilha selvagem.
 
 ## O que é
 
-**Dê-lhe Corda** é um jogo de sobrevivência 3D para Android, feito em Godot 4.8
-(física Jolt) e jogável 100% offline. Você é um relógio de bolso náufrago numa
-ilha onde o tempo parou: colete frutas, beba água, segure a fome e a sede e
-**dê corda no Grande Relógio** da praça para o meio-dia voltar. Grátis e sem
-anúncios.
+**Dê-lhe Corda** é um jogo de sobrevivência 3D em primeira pessoa para Android,
+feito em Godot 4.8 (física Jolt) e jogável 100% offline. Você acorda numa praia:
+colha frutos na mata, beba a água do rio e segure a fome e a sede. Cada seed
+gera uma ilha diferente. Grátis e sem anúncios.
 
 ## Changelog
+
+### [2.1.0] "Mundo" - 2026-12-22
+
+#### Alterado
+
+- Mundo refeito: ilha gerada pela seed (praia, mata, rochas e rio), em chunks
+  montados numa thread, com modelos e texturas PBR CC0 (ver
+  `godot/assets/mundo/CREDITOS.md`).
+- Primeira pessoa. Água com ondas, sombras e noite com luar.
+- MultiMesh com níveis de detalhe, visibility range e occlusion culling; a
+  pausa mostra FPS, triângulos e chamadas de desenho.
+- APK só `arm64-v8a`.
+- Saves antigos mantêm mochila e medidores; a posição volta para a praia.
+
+#### Removido
+
+- O Grande Relógio, a história da corda e as pedras empurráveis.
 
 ### [2.0.4] "Fluidez" - 2026-12-22
 

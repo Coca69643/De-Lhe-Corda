@@ -69,16 +69,16 @@ func _teste(tam: Vector2i) -> void:
 				"botão '%s' inteiro na tela" % bot.text)
 		_ok(r.size.y >= 48.0, "botão '%s' com ≥ 48 unidades" % bot.text)
 
-	# toque em DAR CORDA inicia o mundo
+	# toque em NOVO JOGO inicia o mundo
 	var dar: Button = null
 	for b in botoes:
-		if (b as Button).text == "DAR CORDA":
+		if (b as Button).text == "NOVO JOGO":
 			dar = b
-	_ok(dar != null, "botão DAR CORDA presente")
+	_ok(dar != null, "botão NOVO JOGO presente")
 	if dar != null:
 		_clique(dar.get_global_rect().get_center())
 		await process_frame
-		_ok(main.mundo != null, "toque em DAR CORDA inicia o mundo")
+		_ok(main.mundo != null, "toque em NOVO JOGO inicia o mundo")
 
 	if main.mundo == null:
 		main.free()
