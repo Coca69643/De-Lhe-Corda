@@ -78,6 +78,8 @@ func _medir(m) -> Dictionary:
 
 func _rodar() -> void:
 	root.size = Vector2i(1280, 720)
+	_ok(RenderingServer.get_current_rendering_method() == "mobile",
+			"medindo com %s, não com o renderer Mobile do APK" % RenderingServer.get_current_rendering_method())
 	_modelos()
 	_codigo("res://scripts")
 	_codigo("res://scenes")
@@ -141,6 +143,8 @@ func _rodar() -> void:
 							if e["chamadas"] > pior["ch"]:
 								pior["ch"] = e["chamadas"]
 								pior["ch_onde"] = onde
+		print("seed %d medida: %d quadros, até %d tri e %d chamadas" % [
+				s, quadros, pior["tris"], pior["ch"]])
 		_cena(m)
 		var oclusores: int = m.find_children("*", "OccluderInstance3D", true, false).size()
 		_ok(oclusores > 0, "seed %d sem oclusores" % s)

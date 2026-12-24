@@ -155,7 +155,7 @@ jobs:
           }
           # mesmo renderer do APK (Mobile/Vulkan via lavapipe); se o driver
           # não subir, tenta OpenGL por software (llvmpipe)
-          if ! tirar --rendering-driver vulkan; then
+          if ! tirar --rendering-method mobile --rendering-driver vulkan; then
             if grep -q "print salvo" /tmp/prints.log; then
               echo "::error title=Prints::$(tail -n 40 /tmp/prints.log | grep -v mosaico | tr '\n' '|')"
               exit 1
@@ -173,9 +173,9 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          if ! timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" \
+          if ! timeout 3000 xvfb-run -a -s "-screen 0 1280x720x24" \
               $GODOT_BIN --path godot --audio-driver Dummy --resolution 1280x720 \
-              --rendering-driver vulkan --script res://tests/orcamento.gd 2>&1 | tee /tmp/orc.log; then
+              --rendering-method mobile --rendering-driver vulkan --script res://tests/orcamento.gd 2>&1 | tee /tmp/orc.log; then
             echo "::error title=Orçamento falhou::$(grep -E 'ERROR' /tmp/orc.log | head -12 | tr '\n' '|')$(tail -n 12 /tmp/orc.log | tr '\n' '|')"
             exit 1
           fi
