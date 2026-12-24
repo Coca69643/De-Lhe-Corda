@@ -96,6 +96,8 @@ func _rodar() -> void:
 	var pior := {"tris": 0, "tris_onde": "", "ch": 0, "ch_onde": ""}
 	var por_oclusao := {true: [0, 0], false: [0, 0]}
 	var quadros := 0
+	var soma := {true: 0, false: 0}       # triângulos somados, com e sem oclusão
+	var menores := 0                      # quadros em que a oclusão descartou algo
 	for s in SEEDS:
 		main._iniciar_mundo(s, {})
 		var m = main.mundo
@@ -129,10 +131,16 @@ func _rodar() -> void:
 					for pitch in [-0.1, -0.7]:
 						j._rig.yaw = giro * TAU / 8.0
 						j._rig.rotation = Vector3(pitch, j._rig.yaw, 0.0)
+						var com := 0
 						for ocl in [true, false]:
 							root.use_occlusion_culling = ocl
 							var e: Dictionary = await _medir(m)
 							quadros += 1
+							soma[ocl] += e["triangulos"]
+							if ocl:
+								com = e["triangulos"]
+							elif com < e["triangulos"]:
+								menores += 1
 							var onde := "seed %d %s giro %d pitch %.1f hora %.2f oclusão %s" % [
 									s, nome, giro, pitch, hora, ocl]
 							por_oclusao[ocl][0] = maxi(por_oclusao[ocl][0], e["triangulos"])
@@ -165,6 +173,9 @@ func _rodar() -> void:
 	for ocl in por_oclusao:
 		print("::notice title=orcamento::oclusão %s: até %d triângulos e %d chamadas" % [
 				"ligada" if ocl else "desligada", por_oclusao[ocl][0], por_oclusao[ocl][1]])
+	print("::notice title=oclusao::descartou algo em %d de %d pares · média %d tri ligada, %d desligada" % [
+			menores, quadros / 2, soma[true] / (quadros / 2), soma[false] / (quadros / 2)])
+	_ok(menores > 0, "a oclusão não descartou nada em nenhum quadro")
 	print("::notice title=pior-caso::%d quadros · %d tri (%s) · %d chamadas (%s)" % [
 			quadros, pior["tris"], pior["tris_onde"], pior["ch"], pior["ch_onde"]])
 	_ok(pior["tris"] > 10000, "medição vazia (%d triângulos)" % pior["tris"])
