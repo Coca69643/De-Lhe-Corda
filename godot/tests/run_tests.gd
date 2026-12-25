@@ -52,11 +52,11 @@ func _testar_identidade() -> void:
 	var sc = load("res://scripts/jogo.gd")
 	var const_map: Dictionary = sc.get_script_constant_map()
 	var jogo: Dictionary = const_map.get("JOGO", {})
-	_ok(jogo.get("nome", "") == "Dê-lhe Corda", "JOGO.nome é 'Dê-lhe Corda'")
-	_ok(jogo.get("slogan", "") == "Sobreviva.", "JOGO.slogan é o oficial")
+	_ok(jogo.get("nome", "") == "Ilhada", "JOGO.nome é 'Ilhada'")
+	_ok(jogo.get("slogan", "") == "Ninguém vem. Sobreviva.", "JOGO.slogan é o oficial")
 	_ok(const_map.get("VERSAO", "") == "2.1.0", "VERSAO = 2.1.0")
-	_ok(ProjectSettings.get_setting("application/config/name") == "Dê-lhe Corda",
-			"project.godot nome é 'Dê-lhe Corda'")
+	_ok(ProjectSettings.get_setting("application/config/name") == "Ilhada",
+			"project.godot nome é 'Ilhada'")
 	_ok(ProjectSettings.get_setting("application/config/description")
 			== "Sobrevivência 3D numa ilha selvagem.",
 			"descrição do projeto é a oficial")

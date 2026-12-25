@@ -18,6 +18,9 @@ const NIVEIS := {
 	"moita_frutos": ["moita_frutos", "moita_frutos", ""],
 	"capim": ["capim", "", ""],
 }
+## quanto a rocha afunda no chão depois de assentada pelo ponto mais baixo
+const ASSENTAR := {"rocha_a": 0.07, "rocha_b": 0.025}
+static var _cascos: Dictionary = {}        # modelo → ConvexPolygonShape3D (cacheado)
 ## modelos que projetam sombra, e com qual malha (a mais barata que serve)
 const SOMBRA := {
 	"arvore_a": "arvore_a_lod1", "arvore_b": "arvore_b_lod1",
@@ -203,7 +206,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 			chance = maxf(chance, 0.45)
 		if rng.randf() < chance:
 			var e := rng.randf_range(0.8, 2.8)
-			por_tipo.call("rocha_a", Vector3(x, g.altura_malha(x, z) - 0.15 * e, z), e, 0.2))
+			por_tipo.call("rocha_a", Vector3(x, g.altura_malha(x, z), z), e, 0.2))
 
 	# pedras menores: margens do rio, praia e mata
 	sortear.call(4.8, func(x: float, z: float) -> void:
@@ -218,7 +221,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 		if absf(margem) < 2.0 and g.costa(x, z) > 10.0:
 			chance = 0.5
 		if rng.randf() < chance:
-			por_tipo.call("rocha_b", Vector3(x, g.altura_malha(x, z) - 0.1, z),
+			por_tipo.call("rocha_b", Vector3(x, g.altura_malha(x, z), z),
 					rng.randf_range(2.0, 6.5), 0.3))
 
 	# moitas (algumas com fruto) e troncos caídos
@@ -242,7 +245,7 @@ static func _semear(g: Gerador, c: Vector2i) -> Dictionary:
 		var h := g.altura(x, z)
 		if h < 1.25 or rng.randf() > 0.75:
 			return
-		var p := g.pesos(x, z, h, 0.0)
+		var p := g.pesos(x, z, h, g.declive(x, z))
 		var duna := g.costa(x, z) < 30.0 and rng.randf() < 0.35
 		if p.g < 0.35 and not duna and not (g.tem_mata(x, z) and rng.randf() < 0.6):
 			return
@@ -316,6 +319,9 @@ func _add_oclusor(v: PackedVector3Array, i: PackedInt32Array, onde: Transform3D)
 
 
 func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D, extra: int = 0) -> void:
+	# rochas assentam pelo ponto mais baixo da caixa girada, não pelo centro
+	if ASSENTAR.has(nome):
+		lista = _assentar(nome, lista)
 	var m := {"t": lista, "nos": [], "sombra": null}
 	var malhas: Array = NIVEIS[nome]
 	for nivel in 3:
@@ -351,10 +357,8 @@ func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D, extra: int 
 			col.position = tr.origin + Vector3(0.0, 1.5 * e, 0.0)
 		elif nome == "rocha_a" or (nome == "rocha_b" and e > 4.0):
 			col = CollisionShape3D.new()
-			var esf := SphereShape3D.new()
-			esf.radius = 0.75 * e if nome == "rocha_a" else 0.07 * e
-			col.shape = esf
-			col.position = tr.origin + Vector3(0.0, 0.2 * e if nome == "rocha_a" else 0.0, 0.0)
+			col.shape = _casco(NIVEIS[nome][0])
+			col.transform = tr
 		else:
 			if nome == "moita_frutos":
 				frutos.append(tr.origin)
@@ -461,3 +465,35 @@ func _preencher(no: MultiMeshInstance3D, lista: Array) -> void:
 		for tr: Transform3D in lista:
 			caixa = caixa.expand(desloc * tr.origin)
 		no.custom_aabb = caixa.grow(8.0)
+
+
+## Abaixa cada rocha até o ponto mais baixo da caixa girada tocar o chão.
+## O `origin.y` de cada transformação passou a guardar a altura do terreno.
+static func _assentar(nome: String, lista: Array) -> Array:
+	var caixa: AABB = Recursos.malha(NIVEIS[nome][0]).get_aabb()
+	var cantos := []
+	for k in 8:
+		cantos.append(caixa.get_endpoint(k))
+	var saida := []
+	for tr: Transform3D in lista:
+		var b := tr.basis
+		var menor := INF
+		for c: Vector3 in cantos:
+			menor = minf(menor, (b * c).y)
+		var t := Transform3D(b, Vector3(tr.origin.x,
+				tr.origin.y - menor - ASSENTAR[nome], tr.origin.z))
+		saida.append(t)
+	return saida
+
+
+## Casco convexo único por modelo (cacheado; VertexPositions crus da malha).
+static func _casco(modelo: String) -> ConvexPolygonShape3D:
+	if _cascos.has(modelo):
+		return _cascos[modelo]
+	var verts: PackedVector3Array = Recursos.malha(modelo) \
+			.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var casco: PackedVector3Array = Geometry3D.convex_hull(verts)
+	var s := ConvexPolygonShape3D.new()
+	s.points = casco
+	_cascos[modelo] = s
+	return s
