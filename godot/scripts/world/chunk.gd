@@ -20,7 +20,7 @@ const NIVEIS := {
 }
 ## quanto a rocha afunda no chão depois de assentada pelo ponto mais baixo
 const ASSENTAR := {"rocha_a": 0.07, "rocha_b": 0.025}
-static var _cascos: Dictionary = {}        # modelo → ConvexPolygonShape3D (cacheado)
+static var _cascos: Dictionary = {}        # modelo → Shape3D convexo (cacheado)
 ## modelos que projetam sombra, e com qual malha (a mais barata que serve)
 const SOMBRA := {
 	"arvore_a": "arvore_a_lod1", "arvore_b": "arvore_b_lod1",
@@ -562,14 +562,15 @@ static func _assentar(nome: String, lista: Array) -> Array:
 	return saida
 
 
-## Casco convexo único por modelo (cacheado; VertexPositions crus da malha).
-static func _casco(modelo: String) -> ConvexPolygonShape3D:
+## Casco convexo único por modelo (cacheado; calculado pelo motor).
+static func _casco(modelo: String) -> Shape3D:
 	if _cascos.has(modelo):
 		return _cascos[modelo]
-	var verts: PackedVector3Array = Recursos.malha(modelo) \
-			.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var casco: PackedVector3Array = Geometry3D.convex_hull(verts)
-	var s := ConvexPolygonShape3D.new()
-	s.points = casco
+	var malha := Recursos.malha(modelo)
+	var s := malha.create_convex_shape(true, false)
+	if s == null:   # malha vazia → esfera pelo AABB, nunca quebra o chunk
+		var esf := SphereShape3D.new()
+		esf.radius = maxf(malha.get_aabb().size.length() * 0.3, 0.2)
+		s = esf
 	_cascos[modelo] = s
 	return s
