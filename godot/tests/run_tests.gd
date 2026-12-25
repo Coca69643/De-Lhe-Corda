@@ -31,6 +31,7 @@ func _rodar() -> void:
 	_testar_energia()
 	_testar_ajustes()
 	await _testar_pulo_e_android()
+	await _testar_fisica_avancada()
 	if falhas == 0:
 		print("RESULTADO: todos os testes passaram ✓ (%d verificações)" % total)
 	else:
@@ -54,7 +55,7 @@ func _testar_identidade() -> void:
 	var jogo: Dictionary = const_map.get("JOGO", {})
 	_ok(jogo.get("nome", "") == "Ilhada", "JOGO.nome é 'Ilhada'")
 	_ok(jogo.get("slogan", "") == "Ninguém vem. Sobreviva.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.1.0", "VERSAO = 2.1.0")
+	_ok(const_map.get("VERSAO", "") == "2.2.0", "VERSAO = 2.2.0")
 	_ok(ProjectSettings.get_setting("application/config/name") == "Ilhada",
 			"project.godot nome é 'Ilhada'")
 	_ok(ProjectSettings.get_setting("application/config/description")
@@ -188,14 +189,15 @@ func _testar_save() -> void:
 		"seed": 54321, "hora": 0.42,
 		"player": {"x": 10.0, "y": 5.0, "z": -3.0, "yaw": 1.2},
 		"stats": {"vida": 80.0, "fome": 60.0, "sede": 70.0, "energia": 50.0},
-		"inv": {"frutas": 4},
+		"inv": {"frutas": 4},   # formato antigo: a migração converte para "fruta"
 	}
 	_ok(p.salvar(dados), "salvar() retorna true")
 	_ok(p.existe(), "arquivo criado")
 	var volta: Dictionary = p.carregar()
 	_ok(int(volta.get("seed", 0)) == 54321, "seed roundtrip")
 	_ok(float(volta.get("hora", 0.0)) == 0.42, "hora roundtrip")
-	_ok(int(volta.get("inv", {}).get("frutas", -1)) == 4, "inventário roundtrip")
+	_ok(int(volta.get("inv", {}).get("fruta", -1)) == 4, "inventário roundtrip (frutas→fruta)")
+	_ok(not volta.get("inv", {}).has("frutas"), "save novo não carrega a chave antiga")
 	_ok(float(volta.get("player", {}).get("x", 0.0)) == 10.0, "posição roundtrip")
 
 	# save do mundo antigo: a posição não vale no mapa novo, o resto vale
@@ -204,7 +206,7 @@ func _testar_save() -> void:
 			"inv": {"frutas": 2}}))
 	fa = null
 	var v2: Dictionary = p.carregar()
-	_ok(not v2["player"].has("x") and int(v2["inv"]["frutas"]) == 2,
+	_ok(not v2["player"].has("x") and int(v2["inv"]["fruta"]) == 2,
 			"save v2 perde só a posição")
 
 	# migração: save “antigo” sem campos novos → ganha padrões
@@ -328,6 +330,115 @@ func _testar_fisica() -> void:
 	load("res://scripts/partida.gd").apagar()
 
 
+# ── física avançada: itens 1, 5 e 6 (v2.2.0) ───────────────────────
+func _testar_fisica_avancada() -> void:
+	var g = load("res://scripts/world/world_gen.gd").new(12345)
+	var tr = load("res://scripts/world/chunk.gd")
+	var sp: Vector3 = g.spawn()
+	var k: Vector2i = tr.coord_de(sp.x, sp.z)
+
+	# 1) itens soltos (pedra/galho): determinísticos, em terra, fora do spawn
+	var d1: Dictionary = tr.gerar(g, k)
+	var d2: Dictionary = tr.gerar(g, k)
+	var i1: Array = d1.get("itens_soltos", [])
+	_ok(var_to_bytes(i1) == var_to_bytes(d2.get("itens_soltos", [])),
+			"itens soltos determinísticos (mesma seed)")
+	var local_ok := true
+	for it: Dictionary in i1:
+		var p: Vector3 = it["pos"]
+		if g.altura_malha(p.x, p.z) < 0.3:
+			local_ok = false
+		if Vector2(p.x - sp.x, p.z - sp.z).length() < 5.0:
+			local_ok = false
+	_ok(local_ok, "itens soltos em terra firme e fora do raio de spawn")
+	var total_itens := 0
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			total_itens += tr.gerar(g, k + Vector2i(dx, dz)).get("itens_soltos", []).size()
+	print("::notice title=itens2::%d pedras/galhos soltos nos 9 chunks ao redor do spawn" % total_itens)
+	_ok(total_itens >= 3, "arredores com itens soltos (%d)" % total_itens)
+
+	# 1b) capim com o declive real: na praia a areia pesa mais que zero
+	var achada := false
+	var areia := 0.0
+	for r in range(60, 280, 4):
+		var ang := 0.9
+		var x := cos(ang) * float(r)
+		var z := sin(ang) * float(r)
+		var h := g.altura(x, z)
+		if h > 0.2 and h < 1.0:
+			areia = g.pesos(x, z, h, g.declive(x, z)).r
+			achada = true
+			break
+	_ok(achada and areia > 0.5, "praia com areia dominante (%.2f)" % areia)
+
+	# 1c) pedra assentada pelo ponto mais baixo, não pelo centro
+	var caixa: AABB = Recursos.malha("rocha_a_lod1").get_aabb()
+	var trng := Transform3D(Basis(Vector3.UP, 0.7), Vector3(3.0, 10.0, -2.0))
+	var assentadas: Array = tr._assentar("rocha_a", [trng])
+	var b := assentadas[0].basis
+	var menor := INF
+	for canto in 8:
+		menor = minf(menor, (b * caixa.get_endpoint(canto)).y)
+	_ok(absf((assentadas[0].origin.y + menor) - 0.07) < 0.001,
+			"pedra assentada: ponto mais baixo encosta no chão (%.4f)" % (assentadas[0].origin.y + menor))
+
+	# mundo novo para a física dinâmica
+	load("res://scripts/partida.gd").apagar()
+	var m = load("res://scripts/world/world.gd").criar(12345, {})
+	root.add_child(m)
+	await _quadros(30)
+	var j = m.jogador
+
+	# 6a) correnteza no rio empurra para o mar
+	var rio: Vector2 = g.rio_ponto(80.0)
+	var corr: Vector3 = g.corrente(rio.x, rio.y)
+	_ok(Vector2(corr.x, corr.z).length() > 0.2,
+			"correnteza no rio (%.2f m/s)" % Vector2(corr.x, corr.z).length())
+
+	# 6b) peso da mochila deixa o corpo mais lento
+	j.inv = {"fruta": 0, "pedra": 0, "galho": 0}
+	var massa0: float = j._massa()
+	j.inv = {"fruta": 10, "pedra": 8, "galho": 4}   # 22 itens
+	var massa1: float = j._massa()
+	print("::notice title=peso::massa com 0 itens %.3f · com 22 itens %.3f" % [massa0, massa1])
+	_ok(massa0 == 1.0 and massa1 < massa0 and massa1 > 0.4,
+			"mochila pesada deixa o corpo mais lento (%.2f → %.2f)" % [massa0, massa1])
+
+	# 6c) atrito por tipo de chão: sempre dentro do piso de tração
+	j.inv = {"fruta": 0, "pedra": 0, "galho": 0}
+	j._atualizar_peso_e_atrito()
+	_ok(j.superficie in ["grama", "areia", "rocha", "lama"],
+			"superfície reconhecida (%s)" % j.superficie)
+	_ok(j._tracao >= 0.42 and j._tracao <= 1.0,
+			"tração no intervalo [0.42, 1.0] (%.2f)" % j._tracao)
+
+	# 5a) queda livre acelera e trava no terminal de 38 m/s
+	j.position = Vector3(j.position.x, j.position.y + 150.0, j.position.z)
+	j.velocity = Vector3.ZERO
+	j.reset_physics_interpolation()
+	var menor_v := 0.0
+	for i in 200:
+		await physics_frame
+		menor_v = minf(menor_v, j.velocity.y)
+	print("::notice title=terminal::queda atingiu no mínimo %.1f m/s (limite 38.0)" % menor_v)
+	_ok(menor_v <= -20.0, "queda acumula velocidade (%.1f m/s)" % menor_v)
+	_ok(menor_v >= -38.01, "velocidade terminal respeitada (%.1f m/s)" % menor_v)
+
+	# 5b) dano de impacto: limiar de 12 m/s, fator 4, zero abaixo do limiar
+	var vida0: float = j.stats.vida
+	j._aterrissar(11.0)
+	_ok(is_equal_approx(j.stats.vida, vida0), "aterrar a 11 m/s não causa dano")
+	j._aterrissar(20.0)
+	var esperado := vida0 - (20.0 - 12.0) * 4.0
+	print("::notice title=impacto::queda de 20 m/s → vida %.0f (esperado %.0f)" % [j.stats.vida, esperado])
+	_ok(absf(j.stats.vida - esperado) < 0.01,
+			"impacto de 20 m/s → %.0f de dano" % ((20.0 - 12.0) * 4.0))
+
+	m.free()
+	load("res://scripts/partida.gd").apagar()
+
+
 # ── energia (v2.0.4) ──────────────────────────────────────────────
 func _testar_energia() -> void:
 	var sm = load("res://scripts/stats.gd")
@@ -429,9 +540,9 @@ func _testar_pulo_e_android() -> void:
 
 	# segundo plano
 	partida.apagar()
-	j.inv["frutas"] = 5
+	j.inv["fruta"] = 5
 	root.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
-	_ok(partida.existe() and int(partida.carregar()["inv"]["frutas"]) == 5,
+	_ok(partida.existe() and int(partida.carregar()["inv"]["fruta"]) == 5,
 			"salva ao ir para segundo plano")
 
 	# pausa: trocar qualidade e FPS

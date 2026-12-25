@@ -5,6 +5,7 @@ config_version=5
 [application]
 
 config/name="Ilhada"
+run/max_fps=30
 config/description="Ninguém vem. Sobreviva."
 config/version="2.2.0"
 config/quit_on_go_back=false
@@ -21,6 +22,7 @@ boot_splash/minimum_display_time=1000
 [autoload]
 
 Jogo="*res://scripts/jogo.gd"
+Sons="*res://scripts/sons.gd"
 
 [input_devices]
 

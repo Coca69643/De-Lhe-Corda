@@ -9,7 +9,6 @@ var mundo: Mundo = null
 var _raiz: Control = null
 var _barras: Control = null
 var _hotbar: Control = null
-var _relogio_lbl: Label = null
 var _prompt: Label = null
 var _notif: Label = null
 var _pausa: Control = null
@@ -20,7 +19,11 @@ var _tempo_fps := 0.0
 var _btn_qualidade: Array[Button] = []
 var _btn_fps: Button = null
 var _btn_oclusao: Button = null
+var _btn_balanco: Button = null
+var _btn_auto: Button = null
 var _medidas: Label = null
+var _idx_sel := 0
+var _inventario: Inventario = null
 
 
 static func criar(p: Player, m: Mundo) -> Hud:
@@ -48,16 +51,19 @@ func _ready() -> void:
 	_hotbar.hud = self
 	_raiz.add_child(_hotbar)
 
-	# os offsets são relativos à âncora, dentro da área segura (_raiz)
-	_relogio_lbl = _rotulo(30, Tema.CREME, HORIZONTAL_ALIGNMENT_RIGHT)
-	# termina antes do botão de pausa (que ocupa os últimos 68 px)
-	_ancorar(_relogio_lbl, Control.PRESET_TOP_RIGHT, Rect2(-320, 14, 240, 44))
-	_relogio_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	_relogio_lbl.text = "06:00"
-
 	_fps_lbl = _rotulo(18, Tema.CREME, HORIZONTAL_ALIGNMENT_LEFT)
 	_ancorar(_fps_lbl, Control.PRESET_TOP_LEFT, Rect2(14, 150, 120, 28))
 	_fps_lbl.visible = Ajustes.mostrar_fps()
+
+	var mochila := Button.new()
+	mochila.text = "MOCHILA"
+	mochila.custom_minimum_size = Vector2(112, 48)
+	mochila.add_theme_font_size_override("font_size", 15)
+	_ancorar(mochila, Control.PRESET_CENTER_BOTTOM, Rect2(116, -66, 228, -18))
+	mochila.pressed.connect(func() -> void:
+		Sons.clique()
+		alternar_inventario())
+	_raiz.add_child(mochila)
 
 	_notif = _rotulo(21, Tema.AREIA, HORIZONTAL_ALIGNMENT_CENTER)
 	_ancorar(_notif, Control.PRESET_CENTER_TOP, Rect2(-170, 60, 340, 56))
@@ -70,6 +76,10 @@ func _ready() -> void:
 
 	_monte_pausa()
 	_monte_morte()
+	_inventario = Inventario.new()
+	_inventario.hud = self
+	_inventario.name = "Inventario"
+	_raiz.add_child(_inventario)
 	add_to_group("tela")
 	ajustar_tela()
 
@@ -166,6 +176,14 @@ func _monte_pausa() -> void:
 	linha2.add_child(_btn_oclusao)
 	caixa.add_child(linha2)
 
+	var linha3 := HBoxContainer.new()
+	linha3.add_theme_constant_override("separation", 6)
+	_btn_balanco = _botao("", alternar_balanco)
+	linha3.add_child(_btn_balanco)
+	_btn_auto = _botao("", alternar_auto)
+	linha3.add_child(_btn_auto)
+	caixa.add_child(linha3)
+
 	_medidas = Label.new()
 	_medidas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_medidas.add_theme_font_size_override("font_size", 16)
@@ -197,12 +215,24 @@ func alternar_oclusao() -> void:
 	_marcar_opcoes()
 
 
+func alternar_balanco() -> void:
+	Ajustes.definir_balanco(not Ajustes.balanco())
+	_marcar_opcoes()
+
+
+func alternar_auto() -> void:
+	Ajustes.definir_auto_qualidade(not Ajustes.auto_qualidade())
+	_marcar_opcoes()
+
+
 func _marcar_opcoes() -> void:
 	var q := Ajustes.qualidade()
 	for i in _btn_qualidade.size():
 		_btn_qualidade[i].set_pressed_no_signal(i == q)
 	_btn_fps.text = "MOSTRAR FPS: %s" % ("SIM" if Ajustes.mostrar_fps() else "NÃO")
 	_btn_oclusao.text = "OCLUSÃO: %s" % ("LIGADA" if Ajustes.oclusao() else "DESLIGADA")
+	_btn_balanco.text = "BALANÇO: %s" % ("LIGADO" if Ajustes.balanco() else "DESLIGADO")
+	_btn_auto.text = "QUALIDADE AUTO: %s" % ("LIGADA" if Ajustes.auto_qualidade() else "DESLIGADA")
 
 
 func _monte_morte() -> void:
@@ -232,13 +262,6 @@ func _monte_morte() -> void:
 
 
 # ── API ───────────────────────────────────────────────────────────
-func definir_hora(h: float) -> void:
-	var total := int(h * 24.0 * 60.0)
-	var hh := (total / 60) % 24
-	var mm := total % 60
-	_relogio_lbl.text = "%02d:%02d" % [hh, mm]
-
-
 func notificar(txt: String) -> void:
 	_notif.text = txt
 	_notif.modulate.a = 1.0
@@ -252,6 +275,30 @@ func notificar(txt: String) -> void:
 func tela_morte() -> void:
 	_morte.visible = true
 	get_tree().paused = true
+
+
+func alternar_inventario() -> void:
+	if _morte.visible:
+		return
+	var abrindo := not _inventario.visible
+	if abrindo:
+		_inventario.abrir()
+		get_tree().paused = true
+	else:
+		_inventario.fechar()
+
+
+## Botão Voltar/ESC: fecha a mochila se estiver aberta. Devolve true se consumiu.
+func voltar() -> bool:
+	if _inventario != null and _inventario.visible:
+		alternar_inventario()
+		return true
+	return false
+
+
+## true quando alguma camada modal está na frente do jogo.
+func modal_aberto() -> bool:
+	return _pausa.visible or _morte.visible or (_inventario != null and _inventario.visible)
 
 
 func alternar_pausa() -> void:
@@ -303,7 +350,7 @@ class _Barras extends Control:
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_TOP_LEFT)
 		position = Vector2(14, 14)
-		size = Vector2(266, 132)
+		size = Vector2(230, 96)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -318,17 +365,17 @@ class _Barras extends Control:
 		]
 		var font := ThemeDB.fallback_font
 		for i in itens.size():
-			var y := i * 33.0
-			var fundo := Rect2(80, y + 4, 176, 18)
+			var y := i * 25.0
+			var fundo := Rect2(74, y + 3, 146, 9)
 			draw_rect(fundo, Color(0.07, 0.13, 0.17, 0.82))
 			var frac: float = clampf(itens[i][1], 0.0, 1.0)
-			draw_rect(Rect2(80, y + 4, 176.0 * frac, 18.0), itens[i][2])
-			draw_rect(fundo, Tema.PETROLEO, false, 2.0)
+			draw_rect(Rect2(74, y + 3, 146.0 * frac, 9.0), itens[i][2])
+			draw_rect(fundo, Tema.PETROLEO, false, 1.5)
 			# contorno: o rótulo precisa ser lido contra o céu claro
-			draw_string_outline(font, Vector2(0, y + 19), itens[i][0],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.05, 0.1, 0.14, 0.9))
-			draw_string(font, Vector2(0, y + 19), itens[i][0],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tema.CREME)
+			draw_string_outline(font, Vector2(0, y + 13), itens[i][0],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(0.05, 0.1, 0.14, 0.9))
+			draw_string(font, Vector2(0, y + 13), itens[i][0],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Tema.CREME)
 
 
 class _Hotbar extends Control:
@@ -341,25 +388,29 @@ class _Hotbar extends Control:
 		# relativos à âncora (0.5, 1.0), então a hotbar fica centralizada na
 		# base em qualquer resolução (sem depender do tamanho da tela).
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		offset_left = -178.0
-		offset_top = -70.0
-		offset_right = 178.0
-		offset_bottom = -10.0
+		offset_left = -100.0
+		offset_top = -66.0
+		offset_right = 100.0
+		offset_bottom = -8.0
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	func _draw() -> void:
 		var font := ThemeDB.fallback_font
-		for i in 6:
-			var x := i * 60.0
-			var cor := Tema.LATIAO if i == 0 else Color(0.85, 0.8, 0.68, 0.55)
-			draw_rect(Rect2(x, 2, 56, 56), Color(0.07, 0.13, 0.17, 0.85))
-			draw_rect(Rect2(x, 2, 56, 56), cor, false, 2.0)
-			draw_string(font, Vector2(x + 5, 18), str(i + 1),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.8, 0.78, 0.7))
-		if hud != null and hud.jogador != null:
-			var n := int(hud.jogador.inv.get("frutas", 0))
-			draw_string(font, Vector2(5, 44), "fruta %d" % n,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tema.CREME)
+		var itens := ["fruta", "pedra", "galho"]
+		for i in 3:
+			var x := i * 68.0
+			var cor := Tema.LATIAO if hud != null and hud._idx_sel == i \
+					else Color(0.85, 0.8, 0.68, 0.55)
+			draw_rect(Rect2(x, 2, 60, 56), Color(0.07, 0.13, 0.17, 0.85))
+			draw_rect(Rect2(x, 2, 60, 56), cor, false, 2.0)
+			Icones.desenhar(self, Vector2(x + 30, 24.0), 34.0, itens[i])
+			if hud != null and hud.jogador != null:
+				var n := int(hud.jogador.inv.get(itens[i][0], 0))
+				var rotulo := str(n)
+				draw_string_outline(font, Vector2(x + 46, 52), rotulo,
+					HORIZONTAL_ALIGNMENT_RIGHT, -1, 16, 4, Color(0, 0, 0, 0.9))
+				draw_string(font, Vector2(x + 46, 52), rotulo,
+					HORIZONTAL_ALIGNMENT_RIGHT, -1, 16, Tema.CREME)
 
 	func _gui_input(event: InputEvent) -> void:
 		var apertou := false
@@ -375,13 +426,14 @@ class _Hotbar extends Control:
 			return
 		# com emulate_mouse_from_touch o mesmo toque chega duas vezes
 		# (toque cru + mouse emulado) — só o primeiro vale
-		var idx := int(pos.x / 60.0)
+		var idx := int(pos.x / 68.0)
 		var agora := Time.get_ticks_msec()
 		if idx == _ult_toque_idx and agora - _ult_toque_ms < 200:
 			return
 		_ult_toque_ms = agora
 		_ult_toque_idx = idx
 		if hud != null and hud.mundo != null:
-			if idx >= 0 and idx < 6:
+			if idx >= 0 and idx < 3:
+				hud._idx_sel = idx
 				hud.mundo.usar_item(idx)
 				hud.queue_redraw_barras()

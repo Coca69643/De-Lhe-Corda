@@ -86,7 +86,34 @@ static func gerar(g: Gerador, c: Vector2i) -> Dictionary:
 	if maior > 3.0:
 		_oclusor(d, alt, n)
 	d["instancias"] = _semear(g, c)
+	d["itens_soltos"] = _semear_itens(g, c)
 	return d
+
+
+## Pedras e galhos caídos: pequenos, pegáveis e que rolam com empurrão.
+static func _semear_itens(g: Gerador, c: Vector2i) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([g.seed_v, c.x, c.y, 777])
+	var saida := []
+	var ox := c.x * LADO
+	var oz := c.y * LADO
+	var sp := g.spawn()
+	var qtd_pedra := (rng.randi_range(1, 3) if rng.randf() < 0.78 else 0)
+	var qtd_galho := (rng.randi_range(1, 2) if rng.randf() < 0.62 else 0)
+	for i in range(qtd_pedra + qtd_galho):
+		var x := ox + rng.randf() * LADO
+		var z := oz + rng.randf() * LADO
+		var h := g.altura_malha(x, z)
+		if h < 0.35 or g.declive(x, z) > 0.55:
+			continue
+		if Vector2(x - sp.x, z - sp.z).length() < 5.0:
+			continue
+		if g.rio_dist(x, z) < g.rio_largura(sqrt(x * x + z * z)):
+			continue   # não nasce dentro do rio
+		var tipo := "pedra" if i < qtd_pedra else "galho"
+		saida.append({"tipo": tipo, "pos": Vector3(x, h + 0.22, z),
+				"yaw": rng.randf() * TAU, "tilt": rng.randf_range(-0.25, 0.25)})
+	return saida
 
 
 ## Malha indexada da grade, pulando `salto` vértices, com saia nas bordas
@@ -300,6 +327,11 @@ static func criar(d: Dictionary, vista: float) -> Trecho:
 	if d.has("ocl_v"):
 		t._add_oclusor(d["ocl_v"], d["ocl_i"], Transform3D(Basis(), origem))
 
+	for it: Dictionary in d.get("itens_soltos", []):
+		var corpo := _item_solto(it)
+		if corpo != null:
+			t.add_child(corpo)
+
 	var inst: Dictionary = d["instancias"]
 	var b: int = inst.get("arvore_b", []).size()
 	if b > 0 and not inst.has("arvore_a"):
@@ -465,6 +497,50 @@ func _preencher(no: MultiMeshInstance3D, lista: Array) -> void:
 		for tr: Transform3D in lista:
 			caixa = caixa.expand(desloc * tr.origin)
 		no.custom_aabb = caixa.grow(8.0)
+
+
+## Um item solto: pedra afunda, galho boia; os dois rolam na ladeira.
+static func _item_solto(it: Dictionary) -> RigidBody3D:
+	var tipo := str(it["tipo"])
+	var rb := RigidBody3D.new()
+	rb.name = "Item_%s" % tipo
+	rb.collision_layer = 4          # bit 3 — o jogador empurra
+	rb.collision_mask = 1 | 4
+	rb.mass = 9.0 if tipo == "pedra" else 1.4
+	rb.linear_damp = 0.1
+	rb.angular_damp = 0.25
+	rb.position = it["pos"]
+	rb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	rb.rotation = Vector3(it["tilt"], it["yaw"], it["tilt"] * 0.6)
+	rb.add_to_group("item_solto")
+	var malha := "rocha_b_lod1" if tipo == "pedra" else "tronco_caido_lod1"
+	var mi := MeshInstance3D.new()
+	mi.mesh = Recursos.malha(malha)
+	if tipo == "pedra":
+		mi.scale = Vector3.ONE * 2.1
+		mi.position = Vector3(0.0, 0.05, 0.0)
+	else:
+		mi.rotation_degrees.z = 90.0
+		mi.scale = Vector3(0.45, 0.45, 0.45)
+		mi.position = Vector3(0.0, 0.05, 0.0)
+	rb.add_child(mi)
+	var col := CollisionShape3D.new()
+	col.position = Vector3(0.0, 0.05, 0.0)
+	if tipo == "pedra":
+		var esf := SphereShape3D.new()
+		esf.radius = 0.17
+		col.shape = esf
+	else:
+		col.rotation_degrees.z = 90.0    # deitado
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.075
+		cap.height = 0.9
+		col.shape = cap
+	rb.add_child(col)
+	var fl := Flutuavel.new()
+	fl.tipo = tipo
+	rb.add_child(fl)
+	return rb
 
 
 ## Abaixa cada rocha até o ponto mais baixo da caixa girada tocar o chão.

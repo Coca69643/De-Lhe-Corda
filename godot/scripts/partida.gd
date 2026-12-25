@@ -13,7 +13,7 @@ static func _padrao() -> Dictionary:
 		"hora": 0.30,
 		"player": {},
 		"stats": {"vida": 100.0, "fome": 100.0, "sede": 100.0, "energia": 100.0},
-		"inv": {"frutas": 0},
+		"inv": {"fruta": 0, "pedra": 0, "galho": 0},
 	}
 
 
@@ -54,6 +54,17 @@ static func _migrar(dados: Dictionary) -> Dictionary:
 	var padrao := _padrao()
 	var saida := padrao.duplicate(true)
 	var mundo_antigo := int(dados.get("v", VERSAO_SAVE)) < 3
+	# v2.1 → v2.2: a pilha "frutas" virou "fruta"; pedra e galho entram zeradas
+	var inv: Variant = dados.get("inv", {})
+	if inv is Dictionary:
+		var sub_inv: Dictionary = (inv as Dictionary).duplicate(true)
+		if sub_inv.has("frutas") and not sub_inv.has("fruta"):
+			sub_inv["fruta"] = sub_inv["frutas"]
+		sub_inv.erase("frutas")
+		for k in ["fruta", "pedra", "galho"]:
+			if not sub_inv.has(k):
+				sub_inv[k] = 0
+		dados["inv"] = sub_inv
 	for chave in padrao.keys():
 		if not dados.has(chave):
 			continue

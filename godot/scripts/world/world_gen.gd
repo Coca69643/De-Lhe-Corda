@@ -65,6 +65,26 @@ func rio_nivel(r: float) -> float:
 	return clampf((RAIO - 32.0 - r) * 0.035, 0.0, 4.0)
 
 
+## Correnteza: no rio, em direção ao mar (mais forte no leito);
+## no mar, um empurrão suave para a praia e ao longo da costa.
+func corrente(x: float, z: float) -> Vector3:
+	var r := sqrt(x * x + z * z)
+	var d := rio_dist(x, z)
+	var larg := rio_largura(r)
+	if d < larg + 0.5 and r >= FONTE - 4.0:
+		var a := rio_angulo(r)
+		var eixo := Vector2(cos(a), sin(a))
+		var centro := clampf(1.0 - pow(d / maxf(larg, 0.1), 2.0), 0.25, 1.0)
+		return Vector3(eixo.x, 0.0, eixo.y) * (0.9 * centro)
+	var dentro := costa(x, z) > -14.0   # na água do mar
+	if not dentro:
+		return Vector3.ZERO
+	var fluxo := Vector2(cos(_fase1), sin(_fase1)) * 0.22  # empurrão para a praia
+	var ao_longo := Vector2(-sin(_fase1), cos(_fase1)) * 0.14
+	var v := (fluxo + ao_longo) * 0.5
+	return Vector3(v.x, 0.0, v.y)
+
+
 ## Nível da água no ponto: o rio dentro do leito, o mar no resto.
 func nivel_agua(x: float, z: float) -> float:
 	var r := sqrt(x * x + z * z)
