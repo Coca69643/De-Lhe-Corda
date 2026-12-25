@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera o boot splash e o ícone da splash do Android 12+ do Dê-lhe Corda.
+"""Gera o boot splash e o ícone da splash do Android 12+ do Ilhada.
 
 Fonte: `godot/assets/logo_orig.png` — o logo anexado (o selo circular do
 estúdio: anel, o pato e o nome). O anexo original tem a base coberta por uma
@@ -100,9 +100,8 @@ def main() -> None:
 
     # ── boot splash: fundo liso + selo inteiro centralizado ──────────
     tela = Image.new("RGBA", TELA_SPLASH, FUNDO)
-    margem = 0.90
-    disp_w = TELA_SPLASH[0] * margem
-    disp_h = TELA_SPLASH[1] * margem
+    disp_h = TELA_SPLASH[1] * 0.55      # o logo ocupa no máximo 55% da altura
+    disp_w = TELA_SPLASH[0] * 0.80
     escala = min(disp_w / selo.width, disp_h / selo.height)
     novo = (max(1, round(selo.width * escala)), max(1, round(selo.height * escala)))
     selo_sp = selo.resize(novo, Image.LANCZOS)

@@ -7,10 +7,17 @@ extends CharacterBody3D
 signal morreu
 signal interagir_tocado
 signal pausar_tocado
+signal impactou(qtd: float)
 
 const GRAVIDADE := 9.8
-const TERMINAL := 55.0
+const GRAV_QUEDA := 12.8        # caindo pesa ~30% mais do que subindo
+const TERMINAL := 38.0          # velocidade terminal (m/s)
 const ALTURA_PULO := 1.45
+const CORTE_PULO := 46.0        # soltar o pulo corta a subida na hora
+const DANO_IMPACTO_LIMIAR := 12.0   # m/s: abaixo disso, aterrissar não fere
+const DANO_IMPACTO_FATOR := 4.0
+const SLIDE_ANGULO := 0.6458    # ~37°: a partir daí o corpo escorrega
+const SLIDE_ACEL := 7.0
 const ACEL_CHAO := 30.0
 const ACEL_AR := 16.0
 const ACEL_AGUA := 10.0
@@ -32,12 +39,25 @@ var escala_gravidade := 1.0   # por entidade (itens podem flutuar/ser pesados)
 var yaw_inicial := 0.0        # aplicado no _ready (câmera nasce olhando certo)
 var ctrl_vertical := 0.0
 var nivel_agua := 0.0
-var inv := {"frutas": 0}
+var inv := {"fruta": 0, "pedra": 0, "galho": 0}
+var gerador: Gerador = null     # ligado pelo Mundo (peso/atrito/corrente/passos)
+var superficie := "grama"      # dominante sob os pés (passos, atrito)
+var segurado := "fruta"        # item da mão na hotbar
+
+var _tracao := 1.0              # atrito do chão (1 = grama seca)
+var _impacto := 0.0             # impacto da aterrissagem (câmera)
+var _piso_antes := false
+var _vy_impacto := 0.0
+var _passo_acum := 0.0
 
 var _buffer_pulo := 0.0
 var _coyote := 0.0
 var _rig: CameraRig = null
 var _touch: TouchControls = null
+var _lia: Node3D = null          # corpo da Lia em primeira pessoa
+var _anim: AnimationPlayer = null
+var _anim_atual := ""
+var _one_shot := ""
 
 
 func _ready() -> void:
@@ -75,6 +95,7 @@ func _ready() -> void:
 	_touch.pausar.connect(func() -> void: pausar_tocado.emit())
 	_touch.olhar.connect(func(d: Vector2) -> void: _rig.olhar_toque(d))
 
+	_montar_lia()
 	_rig.yaw = yaw_inicial
 	_rig.rotation.y = yaw_inicial
 	maquina = EstadosJogador.raiz(self)
@@ -161,31 +182,65 @@ func _physics_process(dt: float) -> void:
 	_mover(dt)
 	piso_real = is_on_floor()
 
+	# passos por tipo de chão (sem som dentro d'água)
+	if piso_real and not no_agua:
+		var plano := Vector2(velocity.x, velocity.z).length()
+		if plano > 1.2:
+			_passo_acum += plano * dt
+			if _passo_acum >= clampf(plano * 0.42, 1.3, 3.1):
+				_passo_acum = 0.0
+				Sons.passo(superficie)
+
+	# impacto da aterrissagem: câmera, dano e alerta
+	if piso_real and not _piso_antes:
+		_aterrissar(-_vy_impacto)
+	_piso_antes = piso_real
+
 	if not morto and stats.morto:
 		morto = true
 		maquina.solicitar("morto", self)
 		morreu.emit()
 
+	_atualizar_lia(dt)
+
 
 func _mover(dt: float) -> void:
-	# aceleração horizontal rumo ao alvo dos estados
+	_atualizar_peso_e_atrito()
+	# aceleração horizontal rumo ao alvo dos estados (com o peso da mochila)
 	var acel := ACEL_CHAO if no_chao else ACEL_AR
 	if no_agua:
 		acel = ACEL_AGUA
-	velocity.x = move_toward(velocity.x, alvo_vel.x, acel * dt)
-	velocity.z = move_toward(velocity.z, alvo_vel.z, acel * dt)
+	var fator := _massa() * _tracao
+	velocity.x = move_toward(velocity.x, alvo_vel.x * fator, acel * dt)
+	velocity.z = move_toward(velocity.z, alvo_vel.z * fator, acel * dt)
 
 	if submerso:
 		_mover_agua(dt)
 	else:
-		velocity.y -= GRAVIDADE * escala_gravidade * dt
+		# queda mais pesada que a subida; terminal 38 m/s
+		var g := GRAVIDADE if velocity.y > 0.0 else GRAV_QUEDA
+		velocity.y -= g * escala_gravidade * dt
 		if velocity.y < -TERMINAL:
 			velocity.y = -TERMINAL
-		# pulo variável: soltar o botão corta a subida
+		# pulo variável: soltar o botão corta a subida na hora (toque curto = pulo baixo)
 		if velocity.y > 0.0 and not pediu_pular and not _segurando_pulo():
-			velocity.y -= 24.0 * dt
+			velocity.y -= CORTE_PULO * dt
+
+	# correnteza empurra quem está na água (rio para o mar; mar ao fundo)
+	if no_agua and gerador != null:
+		var corr: Vector3 = gerador.corrente(global_position.x, global_position.z)
+		velocity.x += corr.x * dt * 1.6
+		velocity.z += corr.z * dt * 1.6
+
+	# encosta íngreme: o corpo escorrega mesmo segurando o analógico
+	if piso_real and not submerso:
+		var n := get_floor_normal()
+		var descida := Vector3(n.x, 0.0, n.z)
+		if n.angle_to(Vector3.UP) > SLIDE_ANGULO and descida.length() > 0.05:
+			velocity += descida.normalized() * SLIDE_ACEL * dt
 
 	var antes_vel := velocity
+	_vy_impacto = velocity.y
 	move_and_slide()
 
 	# empurrar corpos rígidos com o próprio corpo (Jolt resolve o resto)
@@ -222,6 +277,49 @@ func _mover_agua(dt: float) -> void:
 	velocity.y *= 1.0 - 1.2 * dt
 
 
+## Peso da mochila e atrito do chão — recalculados a cada quadro.
+func _atualizar_peso_e_atrito() -> void:
+	if gerador == null:
+		_tracao = 1.0
+		superficie = "grama"
+		return
+	var x := global_position.x
+	var z := global_position.z
+	var h := gerador.altura_malha(x, z)
+	var p: Color = gerador.pesos(x, z, h, gerador.declive(x, z))
+	superficie = "grama"
+	var maior := p.g
+	if p.r >= maior:
+		maior = p.r
+		superficie = "areia"
+	if p.b > maior:
+		maior = p.b
+		superficie = "rocha"
+	if p.a > maior:
+		maior = p.a
+		superficie = "lama"
+	_tracao = clampf((1.0 - 0.55 * p.a) * (1.0 - 0.30 * p.r), 0.42, 1.0)
+
+## Cada item da mochila deixa o corpo mais lento.
+func _massa() -> float:
+	var total := int(inv.get("fruta", 0)) + int(inv.get("pedra", 0)) + int(inv.get("galho", 0))
+	return 1.0 / (1.0 + 0.045 * float(total))
+
+## Aterrissagem: dano acima de DANO_IMPACTO_LIMIAR (metade na água).
+func _aterrissar(queda: float) -> void:
+	var f := queda - DANO_IMPACTO_LIMIAR
+	if f <= 0.0:
+		return
+	var qtd := f * DANO_IMPACTO_FATOR
+	if no_agua:
+		qtd *= 0.35
+	if qtd >= 1.0:
+		stats.dano(qtd)
+	_impacto = clampf(f / 22.0 + 0.3, 0.3, 1.0)
+	_rig.receber_impacto(_impacto)
+	if qtd >= 1.0:
+		impactou.emit(qtd)
+
 func pular() -> void:
 	velocity.y = sqrt(2.0 * GRAVIDADE * ALTURA_PULO)
 
@@ -253,6 +351,80 @@ func estado_atual() -> String:
 	if maquina.current.id == "chao" and maquina.current.sub != null and maquina.current.sub.current != null:
 		return maquina.current.sub.current.id
 	return maquina.current.id
+
+
+# ── Lia em primeira pessoa ───────────────────────────────────────
+const LIA_1P := "res://assets/lia/lia_1p.glb"
+const CLIPES_LOOP := ["idle", "walk", "run", "swim", "swim_idle", "fall", "jump"]
+
+func _montar_lia() -> void:
+	if not ResourceLoader.exists(LIA_1P):
+		push_warning("lia_1p.glb ausente — primeira pessoa sem corpo")
+		return
+	var cena := load(LIA_1P) as PackedScene
+	if cena == null:
+		return
+	_lia = cena.instantiate()
+	_lia.name = "Lia1P"
+	add_child(_lia)
+	for mi in _lia.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var players := _lia.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	_anim = players[0]
+	for nome in CLIPES_LOOP:
+		var a := _anim.get_animation(nome)
+		if a != null:
+			a.loop_mode = Animation.LOOP_LINEAR
+
+
+func _atualizar_lia(_dt: float) -> void:
+	if _lia == null:
+		return
+	# o modelo olha para -X por construção; alinha com a frente da câmera
+	_lia.rotation.y = _rig.yaw - PI / 2.0
+	if _anim == null:
+		return
+	if _one_shot != "":
+		if not _anim.is_playing():
+			_one_shot = ""
+			_anim_atual = ""
+		else:
+			return
+	var clip := "idle"
+	if submerso:
+		clip = "swim" if intent.length() > 0.2 else "swim_idle"
+	elif not piso_real:
+		clip = "fall" if velocity.y < -1.0 else "jump"
+	else:
+		var plano := Vector2(velocity.x, velocity.z).length()
+		if plano > 5.0:
+			clip = "run"
+		elif plano > 0.5:
+			clip = "walk"
+	if clip != _anim_atual:
+		_anim_atual = clip
+		_anim.play(clip)
+	if clip == "walk" or clip == "run":
+		var plano := Vector2(velocity.x, velocity.z).length()
+		var base := 4.2 if clip == "walk" else 7.2
+		_anim.speed_scale = clampf(plano / base, 0.6, 1.6)
+	else:
+		_anim.speed_scale = 1.0
+
+
+## Um clipe de uma vez (pegar/golpear) por cima da locomoção.
+func usar_maos(anim: String) -> void:
+	if _anim == null:
+		return
+	var a := _anim.get_animation(anim)
+	if a == null:
+		return
+	a.loop_mode = Animation.LOOP_NONE
+	_one_shot = anim
+	_anim_atual = anim
+	_anim.play(anim)
 
 
 # ┯─ integração com o mundo ────────────────────────────────────────

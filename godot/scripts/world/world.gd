@@ -34,6 +34,9 @@ var _ultimo_olho := Vector3(1e9, 0.0, 0.0)
 var _colhidos: Dictionary = {}        # posição da moita → frutos já colhidos
 var _tempo_autosave := 0.0
 var _tempo_ceu := 0.0
+var _fps_tempo := 0.0
+var _fps_frames := 0
+var _fps_checa := 0.0
 
 
 static func criar(seed_novo: int, dados: Dictionary = {}) -> Mundo:
@@ -45,6 +48,8 @@ static func criar(seed_novo: int, dados: Dictionary = {}) -> Mundo:
 	m._vista = Ajustes.PRESETS[Ajustes.qualidade()]["vista"]
 	m.agua = Agua.criar(m.gerador)
 	m.add_child(m.agua)
+	Flutuavel.nivel_agua_de = func(x: float, z: float) -> float: return m.gerador.nivel_agua(x, z)
+	Flutuavel.corrente_de = func(x: float, z: float) -> Vector3: return m.gerador.corrente(x, z)
 	m._montar_ceu()
 	m._montar_jogador(dados)
 	m._montar_hud()
@@ -225,10 +230,26 @@ func _exit_tree() -> void:
 	_tarefas.clear()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	_transmitir()
 	_distribuir()
 	agua.seguir(_olho())
+	Sons.ambiente(gerador.costa(jogador.position.x, jogador.position.z),
+			jogador.position.y)
+	# qualidade automática: derruba um nível se o FPS cair (30 é a meta)
+	if Ajustes.auto_qualidade():
+		_fps_tempo += dt
+		_fps_frames += 1
+		_fps_checa += dt
+		if _fps_checa >= 2.5 and _fps_tempo > 0.0:
+			var media := _fps_frames / _fps_tempo
+			if media < 27.5 and Ajustes.qualidade() > 0:
+				Ajustes.definir_qualidade(Ajustes.qualidade() - 1)
+				aplicar_qualidade()
+				notificar.emit("Qualidade reduzida para manter 30 FPS.")
+			_fps_tempo = 0.0
+			_fps_frames = 0
+			_fps_checa = 0.0
 
 
 ## Triângulos e chamadas de desenho do último quadro (cena + sombras + UI).
@@ -263,6 +284,7 @@ func _molhar() -> void:
 func _montar_jogador(dados: Dictionary) -> void:
 	spawn = gerador.spawn()
 	jogador = Player.new()
+	jogador.gerador = gerador
 	add_child(jogador)
 	var p = dados.get("player", {})
 	if p is Dictionary and (p as Dictionary).has("x"):
@@ -278,8 +300,12 @@ func _montar_jogador(dados: Dictionary) -> void:
 		jogador.stats.carregar(dados["stats"])
 	if dados.has("inv") and dados["inv"] is Dictionary:
 		var inv: Dictionary = dados["inv"]
-		jogador.inv["frutas"] = int(inv.get("frutas", 0))
+		if inv.has("frutas") and not inv.has("fruta"):
+			jogador.inv["fruta"] = int(inv["frutas"])   # save v2.1 → v2.2
+		for k in ["fruta", "pedra", "galho"]:
+			jogador.inv[k] = int(inv.get(k, 0))
 	jogador.morreu.connect(_ao_morrer)
+	jogador.impactou.connect(_ao_impactar)
 	jogador.interagir_tocado.connect(tentar_interagir)
 	jogador.pausar_tocado.connect(func() -> void: hud.alternar_pausa())
 
@@ -291,6 +317,24 @@ func _montar_hud() -> void:
 	# a hotbar consome o toque antes do joystick (senão arrastar nela move o jogador)
 	if jogador != null and jogador._touch != null:
 		jogador._touch.hud = hud
+
+
+## Item solto (pedra/galho) ao alcance da mão (ou null).
+func item_perto() -> Node3D:
+	var p := jogador.position
+	var c := Trecho.coord_de(p.x, p.z)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var t: Trecho = trechos.get(c + Vector2i(dx, dz))
+			if t == null:
+				continue
+			for no in t.get_children():
+				if not no.is_in_group("item_solto"):
+					continue
+				var d: Vector3 = (no as Node3D).global_position - p
+				if Vector2(d.x, d.z).length() < 1.5 and absf(d.y) < 1.6:
+					return no as Node3D
+	return null
 
 
 ## Moita com frutos ao alcance da mão (ou null).
@@ -312,6 +356,9 @@ func moita_perto() -> Variant:
 func prompt_atual() -> String:
 	if jogador == null or jogador.morto:
 		return ""
+	var item: Node3D = item_perto()
+	if item != null:
+		return "pegar %s" % _tipo_do_item(item)
 	if moita_perto() != null:
 		return "colher fruta"
 	if jogador.no_agua and gerador.agua_doce(jogador.position.x, jogador.position.z):
@@ -319,39 +366,82 @@ func prompt_atual() -> String:
 	return ""
 
 
+func _tipo_do_item(no: Node3D) -> String:
+	return "pedra" if str(no.name).find("pedra") >= 0 else "galho"
+
+
 func tentar_interagir() -> void:
 	if jogador == null or jogador.morto:
+		return
+	var item: Node3D = item_perto()
+	if item != null:
+		var tipo := _tipo_do_item(item)
+		jogador.inv[tipo] = int(jogador.inv.get(tipo, 0)) + 1
+		Sons.play("pegar")
+		_vibrar(30)
+		notificar.emit("Você pegou uma %s (%d na mochila)." % [tipo, jogador.inv[tipo]])
+		item.queue_free()
 		return
 	var moita: Variant = moita_perto()
 	if moita != null:
 		var usados := int(_colhidos.get(moita, 0))
 		if usados < 3:
 			_colhidos[moita] = usados + 1
-			jogador.inv["frutas"] = int(jogador.inv.get("frutas", 0)) + 1
-			notificar.emit("Você colheu uma fruta (%d na mochila)." % jogador.inv["frutas"])
+			Sons.play("pegar")
+			_vibrar(20)
+			jogador.inv["fruta"] = int(jogador.inv.get("fruta", 0)) + 1
+			notificar.emit("Você colheu uma fruta (%d na mochila)." % jogador.inv["fruta"])
 		else:
 			notificar.emit("Esta moita está sem frutas.")
 		return
 	if jogador.no_agua:
 		if gerador.agua_doce(jogador.position.x, jogador.position.z):
 			jogador.stats.beber()
+			Sons.play("sorvo")
+			_vibrar(25)
 			notificar.emit("Você bebeu água do rio.")
 		else:
 			notificar.emit("Água salgada. Procure o rio.")
 
 
 func usar_item(idx: int) -> void:
-	if idx != 0:
+	var itens := ["fruta", "pedra", "galho"]
+	if idx < 0 or idx >= itens.size():
 		return
-	if int(jogador.inv.get("frutas", 0)) <= 0:
-		notificar.emit("Sem frutas na mochila.")
+	var tipo: String = itens[idx]
+	if idx == 0:
+		if int(jogador.inv.get("fruta", 0)) <= 0:
+			notificar.emit("Sem frutas na mochila.")
+			return
+		jogador.inv["fruta"] = int(jogador.inv["fruta"]) - 1
+		jogador.stats.comer()
+		Sons.play("mordida")
+		_vibrar(35)
+		notificar.emit("Você comeu uma fruta. (+fome)")
+		jogador.usar_maos("pick")
 		return
-	jogador.inv["frutas"] = int(jogador.inv["frutas"]) - 1
-	jogador.stats.comer()
-	notificar.emit("Você comeu uma fruta. (+fome)")
+	if int(jogador.inv.get(tipo, 0)) <= 0:
+		notificar.emit("Sem %ss na mochila." % tipo)
+		return
+	jogador.segurado = tipo
+	Sons.play("golpe")
+	jogador.usar_maos("strike")
+	notificar.emit("Você empunhou uma %s." % tipo)
+
+
+func _ao_impactar(qtd: float) -> void:
+	Sons.play("impacto")
+	notificar.emit("Impacto forte! (-%d de vida)" % int(ceil(qtd)))
+	_vibrar(60)
+
+
+func _vibrar(ms: int) -> void:
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
 
 
 func _ao_morrer() -> void:
+	Sons.play("morte")
 	if hud != null:
 		hud.tela_morte()
 
@@ -365,8 +455,6 @@ func renascer() -> void:
 func _physics_process(dt: float) -> void:
 	_proteger_do_chao()
 	_molhar()
-	if hud != null:
-		hud.definir_hora(hora)
 	hora = fposmod(hora + dt / DIA_SEGUNDOS, 1.0)
 	_tempo_ceu += dt
 	if _tempo_ceu >= INTERVALO_CEU:
@@ -380,7 +468,11 @@ func _physics_process(dt: float) -> void:
 
 	if Input.is_action_just_pressed("interagir"):
 		tentar_interagir()
+	if Input.is_action_just_pressed("inventario") and hud != null:
+		hud.alternar_inventario()
 	if Input.is_action_just_pressed("pausa") and hud != null:
+		if hud.voltar():
+			return
 		hud.alternar_pausa()
 
 

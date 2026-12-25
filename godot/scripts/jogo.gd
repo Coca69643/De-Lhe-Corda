@@ -26,6 +26,7 @@ func _definir_input() -> void:
 	_tecla("pular", KEY_SPACE)
 	_tecla("correr", KEY_SHIFT)
 	_tecla("interagir", KEY_F)
+	_tecla("inventario", KEY_I)
 	_tecla("pausa", KEY_ESCAPE)
 	_botao("atacar", MOUSE_BUTTON_LEFT)
 	_botao("atacar", MOUSE_BUTTON_RIGHT)

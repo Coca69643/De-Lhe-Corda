@@ -38,7 +38,8 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			# no jogo, Voltar abre (e fecha) a pausa; no menu, sai do app
 			if mundo != null:
-				mundo.hud.alternar_pausa()
+				if not mundo.hud.voltar():
+					mundo.hud.alternar_pausa()
 			else:
 				get_tree().quit()
 		NOTIFICATION_APPLICATION_PAUSED:

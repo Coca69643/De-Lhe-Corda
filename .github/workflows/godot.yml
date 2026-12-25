@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless, layout, orçamento e APK (v2.1.0)
+# GODOT — lint, testes headless, layout, orçamento e APK (v2.2.0)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -185,12 +185,36 @@ jobs:
             exit 1
           fi
 
+      - name: Ícones candidatos (3D, renderizados no jogo)
+        if: always()
+        run: |
+          set -o pipefail
+          if ! timeout 600 xvfb-run -a -s "-screen 0 512x512x24" \
+              $GODOT_BIN --path godot --audio-driver Dummy --resolution 512x512 \
+              --rendering-method mobile --rendering-driver vulkan --script res://tests/icone.gd 2>&1 | tee /tmp/icone.log; then
+            echo "::error title=Ícones::$(tail -n 40 /tmp/icone.log | tr '\n' '|')"
+            exit 1
+          fi
+          if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/icone.log; then
+            echo "::error title=Ícones::erro: $(grep -E 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/icone.log | head -5 | tr '\n' '|')"
+            exit 1
+          fi
+          ls ~/.local/share/godot/app_userdata/*/icones/
+
       - name: Anexa os prints
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: prints-do-jogo
           path: ~/.local/share/godot/app_userdata/*/prints/*.png
+          if-no-files-found: error
+
+      - name: Anexa os ícones candidatos
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: icones-candidatos
+          path: ~/.local/share/godot/app_userdata/*/icones/*.png
           if-no-files-found: error
 
   # roda também em pull request: o APK é conferido antes do merge
@@ -272,7 +296,7 @@ jobs:
           fi
           mkdir -p godot/dist
           VERSAO="$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)"
-          APK_NOME="De-Lhe-Corda-v${VERSAO}.apk"
+          APK_NOME="Ilhada-v${VERSAO}.apk"
           echo "::notice::apk-nome::${APK_NOME}"
           # min/target SDK só valem com gradle → java_sdk_path obrigatório
           sed -i "s#^gradle_build/java_sdk_path=.*#gradle_build/java_sdk_path=\"$JAVA_HOME\"#" godot/export_presets.cfg
@@ -311,15 +335,15 @@ jobs:
           echo "::notice::arsc-splash::${ARSC:-nenhum}"
           [ -n "$ARSC" ] || { echo "::error title=Export::splash não registrada em resources.arsc"; exit 1; }
           # rótulo do app (nome exibido no launcher) — arsc guarda UTF-8/UTF-16
-          ROTULO="$(unzip -p "$APK" resources.arsc | strings | grep -m1 'lhe Corda' || true)"
-          [ -n "$ROTULO" ] || ROTULO="$(unzip -p "$APK" resources.arsc | strings -e l | grep -m1 'lhe Corda' || true)"
+          ROTULO="$(unzip -p "$APK" resources.arsc | strings | grep -m1 'Ilhada' || true)"
+          [ -n "$ROTULO" ] || ROTULO="$(unzip -p "$APK" resources.arsc | strings -e l | grep -m1 'Ilhada' || true)"
           echo "::notice::rotulo::${ROTULO:-nao encontrado}"
-          [ -n "$ROTULO" ] || { echo "::error title=Export::rótulo 'Dê-lhe Corda' ausente do APK"; exit 1; }
+          [ -n "$ROTULO" ] || { echo "::error title=Export::rótulo 'Ilhada' ausente do APK"; exit 1; }
           # o nome do artefato não pode trair o nome do jogo
           bn="$(basename "$APK")"
           echo "::notice::apk::${bn}"
           case "$bn" in
-            *DeLheCorda*) echo "::error title=Export::nome do APK usa 'DeLheCorda'"; exit 1 ;;
+            *Corda*|*Lhe-Corda*) echo "::error title=Export::o nome do APK ainda usa o nome antigo"; exit 1 ;;
           esac
 
       - name: Tamanho e arquiteturas do APK
@@ -348,8 +372,8 @@ jobs:
         run: |
           if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release create "${GITHUB_REF_NAME}" \
-              --title "${GITHUB_REF_NAME} — Dê-lhe Corda" \
-              --notes "**Dê-lhe Corda** — Sobrevivência 3D numa ilha selvagem.
+              --title "${GITHUB_REF_NAME} — Ilhada" \
+              --notes "**Ilhada** — Ninguém vem. Sobreviva.
 
           - Instale por cima de versões anteriores (mesmo keystore).
           - Requer Android 9 ou mais novo (API 28).

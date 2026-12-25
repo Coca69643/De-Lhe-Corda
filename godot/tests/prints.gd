@@ -81,6 +81,55 @@ func _rodar() -> void:
 	Tela.insets_forcados = Vector4.ZERO
 	main._ajustar_tela()
 
+	# 6) mãos em primeira pessoa, segurando uma pedra (golpe no meio)
+	j = m.jogador
+	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 3.0, -0.4, 0.42)
+	j.segurado = "pedra"
+	j.inv["pedra"] = int(j.inv.get("pedra", 0)) + 1
+	j.usar_maos("strike")
+	for i in 10:
+		await physics_frame
+	await _foto("6-maos")
+
+	# 7) mochila: grade com pilhas e a Lia em 3D ao lado
+	j.inv["fruta"] = 23
+	j.inv["pedra"] = 17
+	j.inv["galho"] = 5
+	m.hud.alternar_inventario()
+	for i in 40:
+		await process_frame
+	await _foto("7-inventario")
+	m.hud.alternar_inventario()
+
+	# 8) o menu principal
+	main._sair_para_menu()
+	for i in 12:
+		await process_frame
+	await _foto("8-menu")
+
+	# 9) rochas na encosta: procura a ladeira mais íngreme e rochosa
+	main._iniciar_mundo(12345, {})
+	m = main.mundo
+	var g2 = m.gerador
+	var melhor_xy := Vector2(sp.x, sp.z)
+	var melhor_slope := 0.5
+	for ky in range(-8, 9):
+		for kx in range(-8, 9):
+			var x: float = sp.x + kx * 9.0
+			var z: float = sp.z + ky * 9.0
+			var sl: float = g2.declive(x, z)
+			if sl > melhor_slope:
+				var p: Color = g2.pesos(x, z, g2.altura_malha(x, z), sl)
+				if p.b > 0.25:
+					melhor_slope = sl
+					melhor_xy = Vector2(x, z)
+	var gx := g2.altura_malha(melhor_xy.x + 1.0, melhor_xy.y) - g2.altura_malha(melhor_xy.x - 1.0, melhor_xy.y)
+	var gz := g2.altura_malha(melhor_xy.x, melhor_xy.y + 1.0) - g2.altura_malha(melhor_xy.x, melhor_xy.y - 1.0)
+	var morro_abaixo := Vector2(-gx, -gz).normalized()
+	var yaw_encosta := atan2(-morro_abaixo.x, -morro_abaixo.y)
+	await _ir(m, melhor_xy, yaw_encosta, -0.5, 0.42)
+	await _foto("9-encosta")
+
 	# save com o jogador enterrado (só a verificação do chão)
 	main._iniciar_mundo(12345, {"player": {
 		"x": sp.x, "y": g.altura_malha(sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
@@ -190,11 +239,14 @@ func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 
 
 func _publicar_mosaico() -> void:
-	var mosaico := Image.create_empty(640, 540, false, Image.FORMAT_RGB8)
+	var mosaico := Image.create_empty(1280, 540, false, Image.FORMAT_RGB8)
 	for i in _fotos.size():
 		var mini_img: Image = _fotos[i].duplicate()
 		mini_img.resize(320, 180, Image.INTERPOLATE_LANCZOS)
-		mosaico.blit_rect(mini_img, Rect2i(0, 0, 320, 180), Vector2i((i % 2) * 320, (i / 2) * 180))
+		var col := i % 4
+		var lin := i / 4
+		if lin < 3:
+			mosaico.blit_rect(mini_img, Rect2i(0, 0, 320, 180), Vector2i(col * 320, lin * 180))
 	var b64 := ""
 	for q in [0.7, 0.55, 0.4, 0.3, 0.2]:
 		b64 = Marshalls.raw_to_base64(mosaico.save_jpg_to_buffer(q))
