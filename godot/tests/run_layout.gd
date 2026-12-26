@@ -63,7 +63,12 @@ func _teste(tam: Vector2i) -> void:
 	var menu: Control = main.menu
 	_ok(menu.size.is_equal_approx(tela), "menu preenche o viewport inteiro")
 
-	var botoes := menu.find_children("*", "Button", true, false)
+	# só os botões visíveis: o painel de configurações (oculto) também tem
+	# botões na árvore e é conferido quando se abre
+	var botoes := []
+	for b in menu.find_children("*", "Button", true, false):
+		if (b as Control).is_visible_in_tree():
+			botoes.append(b)
 	_ok(botoes.size() == 3, "menu tem 3 botões (NOVO JOGO, CONTINUAR, CONFIGURAÇÕES)")
 	for b in botoes:
 		var bot: Control = b
