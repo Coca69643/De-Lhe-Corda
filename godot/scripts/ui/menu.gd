@@ -123,9 +123,15 @@ func _montar_config() -> void:
 	veu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_painel_config.add_child(veu)
 
+	var rolo := ScrollContainer.new()
+	rolo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rolo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolo.follow_focus = true
+	_painel_config.add_child(rolo)
 	var centro := CenterContainer.new()
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_painel_config.add_child(centro)
+	centro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolo.add_child(centro)
 	var caixa := VBoxContainer.new()
 	caixa.custom_minimum_size = Vector2(420.0, 0)
 	caixa.add_theme_constant_override("separation", 8)

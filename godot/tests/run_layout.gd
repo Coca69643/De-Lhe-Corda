@@ -172,9 +172,25 @@ func _teste_dp(tam: Vector2i, dpi: int, insets: Vector4) -> void:
 func _conferir(botoes: Array, dp_por_un: float, segura: Rect2, onde: String) -> void:
 	_ok(not botoes.is_empty(), "%s tem botões" % onde)
 	for b in botoes:
-		var r: Rect2 = b.get_global_rect()
-		_ok(r.size.y * dp_por_un >= 47.9 and r.size.x * dp_por_un >= 47.9 and segura.encloses(r),
-				"%s '%s': %.0f dp de altura, na área segura" % [onde, b.text, r.size.y * dp_por_un])
+		var btn: Control = b
+		# botões de um painel fechado (ex.: configurações) não estão visíveis
+		# e não têm geometria confiável — quem abre precisa tocar antes
+		if not btn.is_visible_in_tree():
+			continue
+		var r: Rect2 = btn.get_global_rect()
+		var grande: bool = r.size.y * dp_por_un >= 47.9 and r.size.x * dp_por_un >= 47.9
+		# conteúdo rolável (pausa/configurações em telas minúsculas) pode
+		# ultrapassar a área segura: chega-se rolando até ele
+		var rolavel := false
+		var no: Node = btn
+		while no != null:
+			if no is ScrollContainer:
+				rolavel = true
+				break
+			no = no.get_parent()
+		var cabe: bool = grande and (rolavel or segura.encloses(r))
+		_ok(cabe,
+				"%s '%s': %.0f dp de altura, na área segura" % [onde, btn.text, r.size.y * dp_por_un])
 
 
 # ── entrada simulada ──────────────────────────────────────────────

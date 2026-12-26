@@ -61,7 +61,7 @@ func _ready() -> void:
 	mochila.add_theme_font_size_override("font_size", 15)
 	_ancorar(mochila, Control.PRESET_CENTER_BOTTOM, Rect2(116, -66, 228, -18))
 	mochila.pressed.connect(func() -> void:
-		Sons.clique()
+		_som_clique()
 		alternar_inventario())
 	_raiz.add_child(mochila)
 
@@ -112,6 +112,14 @@ func _ancorar(c: Control, preset: Control.LayoutPreset, r: Rect2) -> void:
 	c.offset_bottom = r.end.y
 
 
+## Sons é um autoload (não tem class_name): resolve pelo caminho na árvore,
+## para o HUD compilar mesmo quando carregado antes dos autoloads no CI.
+func _som_clique() -> void:
+	var sons: Node = get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.call("clique")
+
+
 ## Véu que cobre a tela toda, inclusive as faixas fora da área segura.
 func _veu(cor: Color) -> ColorRect:
 	var fundo := ColorRect.new()
@@ -125,9 +133,15 @@ func _veu(cor: Color) -> ColorRect:
 
 
 func _caixa_central(pai: Control, largura: float) -> VBoxContainer:
+	var rolo := ScrollContainer.new()
+	rolo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rolo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolo.follow_focus = true
+	pai.add_child(rolo)
 	var centro := CenterContainer.new()
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pai.add_child(centro)
+	centro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolo.add_child(centro)
 	var caixa := VBoxContainer.new()
 	caixa.custom_minimum_size = Vector2(largura, 0)
 	caixa.add_theme_constant_override("separation", 6)
