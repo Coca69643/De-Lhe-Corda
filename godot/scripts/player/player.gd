@@ -364,15 +364,17 @@ func _montar_lia() -> void:
 	var cena := load(LIA_1P) as PackedScene
 	if cena == null:
 		return
-	_lia = cena.instantiate()
+	_lia = cena.instantiate() as Node3D
 	_lia.name = "Lia1P"
 	add_child(_lia)
 	for mi in _lia.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mesh_inst := mi as MeshInstance3D
+		if mesh_inst != null:
+			mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var players := _lia.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
-	_anim = players[0]
+	_anim = players[0] as AnimationPlayer
 	for nome in CLIPES_LOOP:
 		var a := _anim.get_animation(nome)
 		if a != null:

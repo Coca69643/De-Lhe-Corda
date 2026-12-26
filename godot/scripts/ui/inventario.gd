@@ -159,7 +159,7 @@ func _montar() -> void:
 	sv.add_child(_lia)
 	var players := _lia.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
-		_anim = players[0]
+		_anim = players[0] as AnimationPlayer
 		var a := _anim.get_animation("idle")
 		if a != null:
 			a.loop_mode = Animation.LOOP_LINEAR

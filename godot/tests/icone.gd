@@ -114,7 +114,7 @@ func _candidato_lia() -> void:
 	sv.add_child(lia)
 	var players := lia.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
-		var ap := players[0]
+		var ap := players[0] as AnimationPlayer
 		var a := ap.get_animation("idle")
 		if a != null:
 			a.loop_mode = Animation.LOOP_LINEAR
@@ -302,7 +302,7 @@ func _candidato_mao() -> void:
 	var players := lia.find_children("*", "AnimationPlayer", true, false)
 	var mao: Node3D = null
 	if not players.is_empty():
-		var ap := players[0]
+		var ap := players[0] as AnimationPlayer
 		var strike := ap.get_animation("strike")
 		if strike != null:
 			ap.play("strike")

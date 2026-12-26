@@ -327,10 +327,10 @@ static func criar(d: Dictionary, vista: float) -> Trecho:
 	if d.has("ocl_v"):
 		t._add_oclusor(d["ocl_v"], d["ocl_i"], Transform3D(Basis(), origem))
 
-	for it: Dictionary in d.get("itens_soltos", []):
-		var corpo := _item_solto(it)
-		if corpo != null:
-			t.add_child(corpo)
+	for it in d.get("itens_soltos", []):
+		var item_corpo := _item_solto(it)
+		if item_corpo != null:
+			t.add_child(item_corpo)
 
 	var inst: Dictionary = d["instancias"]
 	var b: int = inst.get("arvore_b", []).size()
@@ -500,7 +500,7 @@ func _preencher(no: MultiMeshInstance3D, lista: Array) -> void:
 
 
 ## Um item solto: pedra afunda, galho boia; os dois rolam na ladeira.
-static func _item_solto(it: Dictionary) -> RigidBody3D:
+static func _item_solto(it) -> RigidBody3D:
 	var tipo := str(it["tipo"])
 	var rb := RigidBody3D.new()
 	rb.name = "Item_%s" % tipo
@@ -547,15 +547,15 @@ static func _item_solto(it: Dictionary) -> RigidBody3D:
 ## O `origin.y` de cada transformação passou a guardar a altura do terreno.
 static func _assentar(nome: String, lista: Array) -> Array:
 	var caixa: AABB = Recursos.malha(NIVEIS[nome][0]).get_aabb()
-	var cantos := []
+	var cantos := PackedVector3Array()
 	for k in 8:
 		cantos.append(caixa.get_endpoint(k))
 	var saida := []
 	for tr: Transform3D in lista:
 		var b := tr.basis
 		var menor := INF
-		for c: Vector3 in cantos:
-			menor = minf(menor, (b * c).y)
+		for cv in cantos:
+			menor = minf(menor, (b * cv).y)
 		var t := Transform3D(b, Vector3(tr.origin.x,
 				tr.origin.y - menor - ASSENTAR[nome], tr.origin.z))
 		saida.append(t)
@@ -567,7 +567,7 @@ static func _casco(modelo: String) -> Shape3D:
 	if _cascos.has(modelo):
 		return _cascos[modelo]
 	var malha := Recursos.malha(modelo)
-	var s := malha.create_convex_shape(true, false)
+	var s: Shape3D = malha.create_convex_shape(true, false)
 	if s == null:   # malha vazia → esfera pelo AABB, nunca quebra o chunk
 		var esf := SphereShape3D.new()
 		esf.radius = maxf(malha.get_aabb().size.length() * 0.3, 0.2)
