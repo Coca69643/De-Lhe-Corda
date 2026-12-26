@@ -18,8 +18,6 @@ func _process(_dt: float) -> bool:
 
 func _rodar() -> void:
 	print("— layout 1280x720 e 1600x720 —")
-	_diagnosticar_hud()
-	quit(3)
 	for tam in [Vector2i(1280, 720), Vector2i(1600, 720)]:
 		await _teste(tam)
 	# aparelhos: [pixels, dpi, insets do notch em px (esq, topo, dir, base)]
@@ -213,20 +211,3 @@ func _clique(pos: Vector2) -> void:
 	fim.position = pos
 	fim.global_position = pos
 	root.push_input(fim)
-
-
-## DIAGNÓSTICO TEMPORÁRIO: tenta carregar o HUD fora do fluxo normal.
-func _diagnosticar_hud() -> void:
-	print("DIAG start")
-	var s = load("res://scripts/ui/hud.gd")
-	print("DIAG load hud.gd -> ", s)
-	if s != null:
-		print("DIAG has_method criar -> ", s.has_method("criar"))
-		var t = Tema.criar()
-		print("DIAG Tema.criar -> ", t != null)
-		var inv = load("res://scripts/ui/inventario.gd")
-		print("DIAG load inventario.gd -> ", inv)
-		print("DIAG inventario has new -> ", inv != null and inv.has_method("_ready"))
-		print("DIAG Sons existe -> ", get_root().has_node("Sons"))
-	else:
-		print("DIAG load FALHOU — ver erros acima")
