@@ -7,6 +7,7 @@ extends SceneTree
 var falhas := 0
 var total := 0
 var _rodou := false
+var _falhei: Array[String] = []
 
 
 func _process(_dt: float) -> bool:
@@ -31,6 +32,8 @@ func _rodar() -> void:
 	if falhas == 0:
 		print("RESULTADO: layout ok ✓ (%d verificações)" % total)
 	else:
+		for nome in _falhei:
+			print("  ✗ FALHOU: ", nome)
 		print("RESULTADO: FALHOU — %d de %d" % [falhas, total])
 	quit(0 if falhas == 0 else 1)
 
@@ -41,6 +44,7 @@ func _ok(cond: bool, nome: String) -> void:
 		print("  ✓ ", nome)
 	else:
 		falhas += 1
+		_falhei.append(nome)
 		print("  ✗ ", nome)
 
 
