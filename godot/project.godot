@@ -6,7 +6,7 @@ config_version=5
 
 config/name="Ilhada"
 run/max_fps=30
-config/description="Ninguém vem. Sobreviva."
+config/description="Sobrevivência 3D numa ilha selvagem."
 config/version="2.2.0"
 config/quit_on_go_back=false
 run/main_scene="res://scenes/main.tscn"

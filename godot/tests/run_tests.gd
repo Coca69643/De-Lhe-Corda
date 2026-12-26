@@ -380,8 +380,9 @@ func _testar_fisica_avancada() -> void:
 	var menor := INF
 	for canto in 8:
 		menor = minf(menor, (b * caixa.get_endpoint(canto)).y)
-	_ok(absf((assentadas[0].origin.y + menor) - 0.07) < 0.001,
-			"pedra assentada: ponto mais baixo encosta no chão (%.4f)" % (assentadas[0].origin.y + menor))
+	var baixo: float = assentadas[0].origin.y + menor
+	_ok(absf(baixo - (trng.origin.y - 0.07)) < 0.001,
+			"pedra assentada: ponto mais baixo encosta no chão (%.4f)" % baixo)
 
 	# mundo novo para a física dinâmica
 	load("res://scripts/partida.gd").apagar()
