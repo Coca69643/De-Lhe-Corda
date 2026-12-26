@@ -134,6 +134,9 @@ func _rodar() -> void:
 	main._iniciar_mundo(12345, {"player": {
 		"x": sp.x, "y": g.altura_malha(sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
 	m = main.mundo
+	# mesmo enquadramento do nascimento: sem isto a câmera fica no horizonte
+	# (pitch 0) e a metade de baixo do quadro tem menos terreno
+	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 0.9, -0.12, 0.42)
 	await _assentar(m)
 	_conferir_chao(await _capturar(), await _sem_terreno(m), "save enterrado")
 
