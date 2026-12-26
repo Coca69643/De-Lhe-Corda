@@ -365,7 +365,7 @@ func _testar_fisica_avancada() -> void:
 		var ang := 0.9
 		var x := cos(ang) * float(r)
 		var z := sin(ang) * float(r)
-		var h := g.altura(x, z)
+		var h: float = g.altura(x, z)
 		if h > 0.2 and h < 1.0:
 			areia = g.pesos(x, z, h, g.declive(x, z)).r
 			achada = true
@@ -376,7 +376,7 @@ func _testar_fisica_avancada() -> void:
 	var caixa: AABB = Recursos.malha("rocha_a_lod1").get_aabb()
 	var trng := Transform3D(Basis(Vector3.UP, 0.7), Vector3(3.0, 10.0, -2.0))
 	var assentadas: Array = tr._assentar("rocha_a", [trng])
-	var b := assentadas[0].basis
+	var b: Basis = (assentadas[0] as Transform3D).basis
 	var menor := INF
 	for canto in 8:
 		menor = minf(menor, (b * caixa.get_endpoint(canto)).y)
