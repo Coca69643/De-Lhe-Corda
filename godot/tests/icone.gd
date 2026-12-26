@@ -109,10 +109,10 @@ func _candidato_lia() -> void:
 
 	_lua(sv, Vector3(2.7, 2.35, -10.0), 0.38)
 
-	var lia := load("res://assets/lia/lia.glb").instantiate()
+	var lia: Node3D = load("res://assets/lia/lia.glb").instantiate()
 	lia.rotation.y = PI / 2.0   # o modelo olha para -X; vira para +Z (câmera)
 	sv.add_child(lia)
-	var players := lia.find_children("*", "AnimationPlayer", true, false)
+	var players: Array = lia.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		var ap := players[0] as AnimationPlayer
 		var a := ap.get_animation("idle")
@@ -297,9 +297,9 @@ func _candidato_mao() -> void:
 	mar.rotation_degrees.x = -90.0
 	sv.add_child(mar)
 
-	var lia := load("res://assets/lia/lia_1p.glb").instantiate()
+	var lia: Node3D = load("res://assets/lia/lia_1p.glb").instantiate()
 	sv.add_child(lia)
-	var players := lia.find_children("*", "AnimationPlayer", true, false)
+	var players: Array = lia.find_children("*", "AnimationPlayer", true, false)
 	var mao: Node3D = null
 	if not players.is_empty():
 		var ap := players[0] as AnimationPlayer

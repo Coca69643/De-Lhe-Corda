@@ -82,7 +82,7 @@ func _rodar() -> void:
 	main._ajustar_tela()
 
 	# 6) mãos em primeira pessoa, segurando uma pedra (golpe no meio)
-	j = m.jogador
+	var j = m.jogador
 	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 3.0, -0.4, 0.42)
 	j.segurado = "pedra"
 	j.inv["pedra"] = int(j.inv.get("pedra", 0)) + 1
@@ -123,8 +123,8 @@ func _rodar() -> void:
 				if p.b > 0.25:
 					melhor_slope = sl
 					melhor_xy = Vector2(x, z)
-	var gx := g2.altura_malha(melhor_xy.x + 1.0, melhor_xy.y) - g2.altura_malha(melhor_xy.x - 1.0, melhor_xy.y)
-	var gz := g2.altura_malha(melhor_xy.x, melhor_xy.y + 1.0) - g2.altura_malha(melhor_xy.x, melhor_xy.y - 1.0)
+	var gx: float = g2.altura_malha(melhor_xy.x + 1.0, melhor_xy.y) - g2.altura_malha(melhor_xy.x - 1.0, melhor_xy.y)
+	var gz: float = g2.altura_malha(melhor_xy.x, melhor_xy.y + 1.0) - g2.altura_malha(melhor_xy.x, melhor_xy.y - 1.0)
 	var morro_abaixo := Vector2(-gx, -gz).normalized()
 	var yaw_encosta := atan2(-morro_abaixo.x, -morro_abaixo.y)
 	await _ir(m, melhor_xy, yaw_encosta, -0.5, 0.42)
