@@ -64,7 +64,7 @@ func _teste(tam: Vector2i) -> void:
 	_ok(menu.size.is_equal_approx(tela), "menu preenche o viewport inteiro")
 
 	var botoes := menu.find_children("*", "Button", true, false)
-	_ok(botoes.size() == 2, "menu tem 2 botões (sem SOBRE)")
+	_ok(botoes.size() == 3, "menu tem 3 botões (NOVO JOGO, CONTINUAR, CONFIGURAÇÕES)")
 	for b in botoes:
 		var bot: Control = b
 		var r := bot.get_global_rect()
