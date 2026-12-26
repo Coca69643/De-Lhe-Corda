@@ -189,7 +189,7 @@ func _physics_process(dt: float) -> void:
 			_passo_acum += plano * dt
 			if _passo_acum >= clampf(plano * 0.42, 1.3, 3.1):
 				_passo_acum = 0.0
-				Sons.passo(superficie)
+				Sfx.passo(superficie)
 
 	# impacto da aterrissagem: câmera, dano e alerta
 	if piso_real and not _piso_antes:

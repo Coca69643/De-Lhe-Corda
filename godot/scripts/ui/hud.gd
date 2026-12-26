@@ -61,7 +61,7 @@ func _ready() -> void:
 	mochila.add_theme_font_size_override("font_size", 15)
 	_ancorar(mochila, Control.PRESET_CENTER_BOTTOM, Rect2(116, -66, 228, -18))
 	mochila.pressed.connect(func() -> void:
-		_som_clique()
+		Sfx.clique()
 		alternar_inventario())
 	_raiz.add_child(mochila)
 
@@ -110,14 +110,6 @@ func _ancorar(c: Control, preset: Control.LayoutPreset, r: Rect2) -> void:
 	c.offset_top = r.position.y
 	c.offset_right = r.end.x
 	c.offset_bottom = r.end.y
-
-
-## Sons é um autoload (não tem class_name): resolve pelo caminho na árvore,
-## para o HUD compilar mesmo quando carregado antes dos autoloads no CI.
-func _som_clique() -> void:
-	var sons: Node = get_node_or_null("/root/Sons")
-	if sons != null:
-		sons.call("clique")
 
 
 ## Véu que cobre a tela toda, inclusive as faixas fora da área segura.

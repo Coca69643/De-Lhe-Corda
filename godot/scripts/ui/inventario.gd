@@ -334,7 +334,7 @@ func _mover(origem: int, destino: int) -> void:
 	else:
 		_grade[destino] = a
 		_grade[origem] = b
-	Sons.clique()
+	Sfx.clique()
 
 
 func _usar(casa: int) -> void:

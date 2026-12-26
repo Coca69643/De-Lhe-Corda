@@ -234,7 +234,7 @@ func _process(dt: float) -> void:
 	_transmitir()
 	_distribuir()
 	agua.seguir(_olho())
-	Sons.ambiente(gerador.costa(jogador.position.x, jogador.position.z),
+	Sfx.ambiente(gerador.costa(jogador.position.x, jogador.position.z),
 			jogador.position.y)
 	# qualidade automática: derruba um nível se o FPS cair (30 é a meta)
 	if Ajustes.auto_qualidade():
@@ -377,7 +377,7 @@ func tentar_interagir() -> void:
 	if item != null:
 		var tipo := _tipo_do_item(item)
 		jogador.inv[tipo] = int(jogador.inv.get(tipo, 0)) + 1
-		Sons.play("pegar")
+		Sfx.play("pegar")
 		_vibrar(30)
 		notificar.emit("Você pegou uma %s (%d na mochila)." % [tipo, jogador.inv[tipo]])
 		item.queue_free()
@@ -387,7 +387,7 @@ func tentar_interagir() -> void:
 		var usados := int(_colhidos.get(moita, 0))
 		if usados < 3:
 			_colhidos[moita] = usados + 1
-			Sons.play("pegar")
+			Sfx.play("pegar")
 			_vibrar(20)
 			jogador.inv["fruta"] = int(jogador.inv.get("fruta", 0)) + 1
 			notificar.emit("Você colheu uma fruta (%d na mochila)." % jogador.inv["fruta"])
@@ -397,7 +397,7 @@ func tentar_interagir() -> void:
 	if jogador.no_agua:
 		if gerador.agua_doce(jogador.position.x, jogador.position.z):
 			jogador.stats.beber()
-			Sons.play("sorvo")
+			Sfx.play("sorvo")
 			_vibrar(25)
 			notificar.emit("Você bebeu água do rio.")
 		else:
@@ -415,7 +415,7 @@ func usar_item(idx: int) -> void:
 			return
 		jogador.inv["fruta"] = int(jogador.inv["fruta"]) - 1
 		jogador.stats.comer()
-		Sons.play("mordida")
+		Sfx.play("mordida")
 		_vibrar(35)
 		notificar.emit("Você comeu uma fruta. (+fome)")
 		jogador.usar_maos("pick")
@@ -424,13 +424,13 @@ func usar_item(idx: int) -> void:
 		notificar.emit("Sem %ss na mochila." % tipo)
 		return
 	jogador.segurado = tipo
-	Sons.play("golpe")
+	Sfx.play("golpe")
 	jogador.usar_maos("strike")
 	notificar.emit("Você empunhou uma %s." % tipo)
 
 
 func _ao_impactar(qtd: float) -> void:
-	Sons.play("impacto")
+	Sfx.play("impacto")
 	notificar.emit("Impacto forte! (-%d de vida)" % int(ceil(qtd)))
 	_vibrar(60)
 
@@ -441,7 +441,7 @@ func _vibrar(ms: int) -> void:
 
 
 func _ao_morrer() -> void:
-	Sons.play("morte")
+	Sfx.play("morte")
 	if hud != null:
 		hud.tela_morte()
 
