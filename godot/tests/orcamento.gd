@@ -114,6 +114,9 @@ func _rodar() -> void:
 			"lado": Vector2(-sp.z, sp.x) * 0.55,
 		}
 		for nome in lugares:
+			# batida de coração: sem saída por minutos, o runner mata o passo
+			# (llvmpipe é lento) — imprime a cada lugar e cada giro medido
+			print("medição: seed %d %s" % [s, nome])
 			var p: Vector2 = lugares[nome]
 			j.position = Vector3(p.x, g.altura_malha(p.x, p.y) + 0.7, p.y)
 			j.velocity = Vector3.ZERO
@@ -128,6 +131,7 @@ func _rodar() -> void:
 						"luar só à noite")
 				_ok((m._lua if m.lua_acesa else m._sol).shadow_enabled, "sem sombras")
 				for giro in 8:
+					print("  seed %d %s giro %d/8" % [s, nome, giro + 1])
 					for pitch in [-0.1, -0.7]:
 						j._rig.yaw = giro * TAU / 8.0
 						j._rig.rotation = Vector3(pitch, j._rig.yaw, 0.0)
