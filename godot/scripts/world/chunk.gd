@@ -516,6 +516,7 @@ static func _item_solto(it) -> RigidBody3D:
 	var malha := "rocha_b_lod1" if tipo == "pedra" else "tronco_caido_lod1"
 	var mi := MeshInstance3D.new()
 	mi.mesh = Recursos.malha(malha)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if tipo == "pedra":
 		mi.scale = Vector3.ONE * 2.1
 		mi.position = Vector3(0.0, 0.05, 0.0)

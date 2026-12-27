@@ -200,6 +200,9 @@ func _assentar(m) -> void:
 
 
 func _capturar() -> Image:
+	# dois frame_post_draw: no llvmpipe o primeiro sinal pode chegar antes do
+	# céu rasterizar (quadro preto intermitente) — o segundo garante o quadro completo
+	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
