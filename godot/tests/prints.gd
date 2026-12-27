@@ -24,6 +24,7 @@ func _process(_dt: float) -> bool:
 func _rodar() -> void:
 	root.size = Vector2i(1280, 720)
 	load("res://scripts/ajustes.gd").definir_qualidade(2)
+	load("res://scripts/ajustes.gd").definir_auto_qualidade(false)   # prints determinísticos
 	load("res://scripts/ajustes.gd").definir_mostrar_fps(false)
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	var main = load("res://scenes/main.tscn").instantiate()

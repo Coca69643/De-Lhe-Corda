@@ -89,6 +89,9 @@ func _rodar() -> void:
 			"occlusion culling desligado no projeto")
 	load("res://scripts/ajustes.gd").definir_qualidade(2)   # o pior caso
 	load("res://scripts/ajustes.gd").definir_oclusao(true)
+	# a qualidade automática rebaixaria sozinha (5 fps no llvmpipe) e
+	# desligaria as sombras que este teste está medindo — fixa os ajustes
+	load("res://scripts/ajustes.gd").definir_auto_qualidade(false)
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
