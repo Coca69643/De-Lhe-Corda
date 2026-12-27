@@ -186,6 +186,15 @@ jobs:
             exit 1
           fi
 
+      - name: Debug — o que o orçamento imprimiu por último
+        if: always()
+        run: |
+          if [ -f /tmp/orc.log ]; then
+            echo "::error title=orc-fim::$(tail -c 3500 /tmp/orc.log | tr '\n' '|')"
+          else
+            echo "::error title=orc-fim::/tmp/orc.log não existe"
+          fi
+
       - name: Ícones candidatos (3D, renderizados no jogo)
         if: always()
         run: |
