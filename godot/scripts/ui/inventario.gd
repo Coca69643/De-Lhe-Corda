@@ -403,7 +403,7 @@ class _Celula extends Control:
 
 
 ## Tablado de pedra bruta: anel irregular de 14 lados, ~8 cm de altura —
-## silhueta própria em ArrayMesh (nada de CylinderMesh).
+## silhueta própria em ArrayMesh (nada de primitivas da lista proibida).
 static func _tablado() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20240513

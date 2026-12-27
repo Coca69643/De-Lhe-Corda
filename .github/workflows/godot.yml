@@ -173,10 +173,14 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          # script + stdbuf: com PTY o Godot faz flush do stdout por linha
-          # (sem TTY ele buferiza em bloco) e o runner matava o passo por
-          # inatividade após ~10 min; com saída ao vivo as linhas chegam
-          if ! script -qec "stdbuf -oL -eL timeout 3000 xvfb-run -a -s '-screen 0 1280x720x24' $GODOT_BIN --path godot --audio-driver Dummy --resolution 1280x720 --rendering-method mobile --rendering-driver vulkan --script res://tests/orcamento.gd" /dev/null 2>&1 | tee /tmp/orc.log; then
+          # stdbuf no tee: o stdout do Godot chega em blocos e o tee,
+          # com stdout em tubo, buferiza em bloco também — o runner via
+          # o passo mudo por ~10 min e matava-o por inatividade. As batidas
+          # de coração (printerr) mantêm o passo vivo; tee com -oL despeja
+          # cada linha no log na hora.
+          if ! stdbuf -oL -eL timeout 3000 xvfb-run -a -s "-screen 0 1280x720x24" \
+              $GODOT_BIN --path godot --audio-driver Dummy --resolution 1280x720 \
+              --rendering-method mobile --rendering-driver vulkan --script res://tests/orcamento.gd 2>&1 | stdbuf -oL tee /tmp/orc.log; then
             echo "::error title=Orçamento falhou::$(grep -E 'ERROR' /tmp/orc.log | head -12 | tr '\n' '|')$(tail -n 12 /tmp/orc.log | tr '\n' '|')"
             exit 1
           fi
