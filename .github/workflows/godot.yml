@@ -183,7 +183,7 @@ jobs:
             echo "::error title=Orçamento falhou::$(grep -E 'ERROR' /tmp/orc.log | head -12 | tr '\n' '|')$(tail -n 12 /tmp/orc.log | tr '\n' '|')"
             exit 1
           fi
-          grep -q '^RESULTADO: ok' /tmp/orc.log || { echo "::error title=Orçamento::sem resultado: $(tail -n 30 /tmp/orc.log | tr '\n' '|')"; exit 1; }
+          grep -q '^RESULTADO: ok' /tmp/orc.log || { echo "::error title=Orçamento::sem resultado: $(tail -c 3000 /tmp/orc.log | tr '\n' '|')"; exit 1; }
           if grep -qE "SCRIPT ERROR|SHADER ERROR|Parse Error" /tmp/orc.log; then
             echo "::error title=Orçamento::$(grep -E -A3 'SCRIPT ERROR|SHADER ERROR|Parse Error' /tmp/orc.log | head -12 | tr '\n' '|')"
             exit 1
