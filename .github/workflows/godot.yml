@@ -169,6 +169,17 @@ jobs:
             exit 1
           fi
 
+      - name: Debug — o que o prints imprimiu por último
+        if: always()
+        run: |
+          if ! grep -q "print salvo" /tmp/prints.log 2>/dev/null; then
+            if [ -f /tmp/prints.log ]; then
+              echo "::error title=prints-fim::$(tail -c 3500 /tmp/prints.log | tr '\n' '|' | grep -v mosaico)"
+            else
+              echo "::error title=prints-fim::/tmp/prints.log não existe"
+            fi
+          fi
+
       - name: Realismo e orçamento (300 mil triângulos, 200 chamadas)
         if: always()
         run: |
