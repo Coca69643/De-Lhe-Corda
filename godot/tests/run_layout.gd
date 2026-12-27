@@ -7,6 +7,7 @@ extends SceneTree
 var falhas := 0
 var total := 0
 var _rodou := false
+var _falhei: Array[String] = []
 
 
 func _process(_dt: float) -> bool:
@@ -31,6 +32,8 @@ func _rodar() -> void:
 	if falhas == 0:
 		print("RESULTADO: layout ok ✓ (%d verificações)" % total)
 	else:
+		for nome in _falhei:
+			print("  ✗ FALHOU: ", nome)
 		print("RESULTADO: FALHOU — %d de %d" % [falhas, total])
 	quit(0 if falhas == 0 else 1)
 
@@ -41,6 +44,7 @@ func _ok(cond: bool, nome: String) -> void:
 		print("  ✓ ", nome)
 	else:
 		falhas += 1
+		_falhei.append(nome)
 		print("  ✗ ", nome)
 
 
@@ -59,8 +63,13 @@ func _teste(tam: Vector2i) -> void:
 	var menu: Control = main.menu
 	_ok(menu.size.is_equal_approx(tela), "menu preenche o viewport inteiro")
 
-	var botoes := menu.find_children("*", "Button", true, false)
-	_ok(botoes.size() == 2, "menu tem 2 botões (sem SOBRE)")
+	# só os botões visíveis: o painel de configurações (oculto) também tem
+	# botões na árvore e é conferido quando se abre
+	var botoes := []
+	for b in menu.find_children("*", "Button", true, false):
+		if (b as Control).is_visible_in_tree():
+			botoes.append(b)
+	_ok(botoes.size() == 3, "menu tem 3 botões (NOVO JOGO, CONTINUAR, CONFIGURAÇÕES)")
 	for b in botoes:
 		var bot: Control = b
 		var r := bot.get_global_rect()
@@ -93,15 +102,6 @@ func _teste(tam: Vector2i) -> void:
 	_ok(hr.size.x >= 48.0 and hr.size.y >= 48.0, "hotbar com ≥ 48 dp")
 	_ok(absf((hr.position.x + hr.size.x * 0.5) - tela.x * 0.5) <= 1.0,
 			"hotbar centralizado na base")
-
-	# relógio das horas não pode cobrir o botão de pausa
-	var rel: Rect2 = main.mundo.hud._relogio_lbl.get_global_rect()
-	for bt in touch._botoes:
-		if bt["id"] == "pausar":
-			var raio: float = bt["r"]
-			var pausa := Rect2(touch.global_position + bt["c"] - Vector2(raio, raio),
-					Vector2(raio, raio) * 2.0)
-			_ok(not rel.intersects(pausa), "relógio das horas fora do botão de pausa")
 
 	# toque na hotbar não pode mover o joystick
 	var movidas: Array = []
@@ -162,8 +162,6 @@ func _teste_dp(tam: Vector2i, dpi: int, insets: Vector4) -> void:
 				_ok(folga >= 0.0, "%s e %s não se sobrepõem" % [id, outro])
 	_ok(56.0 * dp_por_un >= 47.9 and segura.encloses(hr),
 			"hotbar: casas de %.0f dp, na área segura" % (56.0 * dp_por_un))
-	_ok(not hud._relogio_lbl.get_global_rect().intersects(areas["pausar"]),
-			"relógio das horas fora do botão de pausa")
 	_ok(segura.encloses(hud._barras.get_global_rect()), "barras na área segura")
 
 	hud.alternar_pausa()
@@ -183,9 +181,25 @@ func _teste_dp(tam: Vector2i, dpi: int, insets: Vector4) -> void:
 func _conferir(botoes: Array, dp_por_un: float, segura: Rect2, onde: String) -> void:
 	_ok(not botoes.is_empty(), "%s tem botões" % onde)
 	for b in botoes:
-		var r: Rect2 = b.get_global_rect()
-		_ok(r.size.y * dp_por_un >= 47.9 and r.size.x * dp_por_un >= 47.9 and segura.encloses(r),
-				"%s '%s': %.0f dp de altura, na área segura" % [onde, b.text, r.size.y * dp_por_un])
+		var btn: Control = b
+		# botões de um painel fechado (ex.: configurações) não estão visíveis
+		# e não têm geometria confiável — quem abre precisa tocar antes
+		if not btn.is_visible_in_tree():
+			continue
+		var r: Rect2 = btn.get_global_rect()
+		var grande: bool = r.size.y * dp_por_un >= 47.9 and r.size.x * dp_por_un >= 47.9
+		# conteúdo rolável (pausa/configurações em telas minúsculas) pode
+		# ultrapassar a área segura: chega-se rolando até ele
+		var rolavel := false
+		var no: Node = btn
+		while no != null:
+			if no is ScrollContainer:
+				rolavel = true
+				break
+			no = no.get_parent()
+		var cabe: bool = grande and (rolavel or segura.encloses(r))
+		_ok(cabe,
+				"%s '%s': %.0f dp de altura, na área segura" % [onde, btn.text, r.size.y * dp_por_un])
 
 
 # ── entrada simulada ──────────────────────────────────────────────

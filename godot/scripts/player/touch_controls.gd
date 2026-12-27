@@ -38,8 +38,11 @@ func _ready() -> void:
 
 ## True se o toque cai numa área que a interface (hotbar) consome antes.
 func _consumido_pela_ui(pos: Vector2) -> bool:
-	if hud != null and hud.hotbar_rect().has_point(pos):
-		return true
+	if hud != null:
+		if hud.modal_aberto():
+			return true
+		if hud.hotbar_rect().has_point(pos):
+			return true
 	return false
 
 
@@ -49,10 +52,10 @@ func _posicionar_botoes() -> void:
 	var d := size.x - m.z
 	var b := size.y - m.w
 	_botoes = [
-		{"id": "pular", "c": Vector2(d - 64, b - 134), "r": 52.0, "rot": "PULAR"},
-		{"id": "correr", "c": Vector2(d - 166, b - 118), "r": 38.0, "rot": "CORRER"},
-		{"id": "interagir", "c": Vector2(d - 64, b - 232), "r": 36.0, "rot": "USAR"},
-		{"id": "pausar", "c": Vector2(d - 40, m.y + 40), "r": 28.0, "rot": "II"},
+		{"id": "pular", "c": Vector2(d - 64, b - 110), "r": 32.0, "rot": "PULAR"},
+		{"id": "correr", "c": Vector2(d - 158, b - 100), "r": 26.0, "rot": "CORRER"},
+		{"id": "interagir", "c": Vector2(d - 64, b - 196), "r": 24.0, "rot": "USAR"},
+		{"id": "pausar", "c": Vector2(d - 40, m.y + 36), "r": 24.0, "rot": "II"},
 	]
 	queue_redraw()
 

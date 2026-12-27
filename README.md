@@ -1,15 +1,32 @@
-# 🕰️ Dê-lhe Corda
+# 🏝️ Ilhada
 
-> Sobrevivência 3D numa ilha selvagem.
+> Ninguém vem. Sobreviva.
 
 ## O que é
 
-**Dê-lhe Corda** é um jogo de sobrevivência 3D em primeira pessoa para Android,
+**Ilhada** é um jogo de sobrevivência 3D em primeira pessoa para Android,
 feito em Godot 4.8 (física Jolt) e jogável 100% offline. Você acorda numa praia:
 colha frutos na mata, beba a água do rio e segure a fome e a sede. Cada seed
 gera uma ilha diferente. Grátis e sem anúncios.
 
+> ℹ️ **Nome novo:** *Dê-lhe Corda* virou **Ilhada** ("Ninguém vem. Sobreviva.").
+> O `appId` (`com.coca.patoesonho`) e a keystore continuam os mesmos — o v2.2.0
+> instala por cima das versões anteriores.
+
 ## Changelog
+
+### [2.2.0] "Ilhada" - 2026-12-24
+
+#### Mudança de nome
+
+- **Ilhada** — "Ninguém vem. Sobreviva." Nome novo em tudo (APK, rótulo,
+  menu, README, CI). Fora o relógio da identidade; ícones novos sem texto.
+
+#### Corrigido
+
+- **Pedras assentadas** pelo ponto mais baixo da caixa girada (antes pelo
+  centro), sem frestas e com colisão convexa; capim com o declive real.
+- **Splash** com o logo completo em no máximo 55% da altura.
 
 ### [2.1.0] "Mundo" - 2026-12-22
 
@@ -128,7 +145,7 @@ A versão de navegador/Capacitor da 1.4.0 continua disponível na tag
 ## Como baixar
 
 1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)**:
-   `De-Lhe-Corda-v2.0.4.apk` — motor Godot, requer Android 9+.
+   `Ilhada-v2.2.0.apk` — motor Godot, requer Android 9+.
 2. Ao abrir, o Android pede permissão para instalar apps **dessa fonte**
    (Arquivos ou Navegador): toque em **permitir** — a pergunta aparece uma vez.
 3. Toque em **Instalar**.

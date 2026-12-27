@@ -66,3 +66,21 @@ static func oclusao() -> bool:
 
 static func definir_oclusao(v: bool) -> void:
 	_gravar("oclusao", v)
+
+
+## Balanço leve da câmera (desligar deixa a mira estável).
+static func balanco() -> bool:
+	return bool(_ler().get_value("video", "balanco", true))
+
+
+static func definir_balanco(v: bool) -> void:
+	_gravar("balanco", v)
+
+
+## Qualidade automática: derruba um nível sozinha se o FPS cair.
+static func auto_qualidade() -> bool:
+	return bool(_ler().get_value("video", "auto_qualidade", true))
+
+
+static func definir_auto_qualidade(v: bool) -> void:
+	_gravar("auto_qualidade", v)
