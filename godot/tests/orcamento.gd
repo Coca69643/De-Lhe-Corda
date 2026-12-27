@@ -116,7 +116,7 @@ func _rodar() -> void:
 		for nome in lugares:
 			# batida de coração: sem saída por minutos, o runner mata o passo
 			# (llvmpipe é lento) — imprime a cada lugar e cada giro medido
-			print("medição: seed %d %s" % [s, nome])
+			printerr("orçamento: seed %d %s" % [s, nome])
 			var p: Vector2 = lugares[nome]
 			j.position = Vector3(p.x, g.altura_malha(p.x, p.y) + 0.7, p.y)
 			j.velocity = Vector3.ZERO
@@ -131,7 +131,7 @@ func _rodar() -> void:
 						"luar só à noite")
 				_ok((m._lua if m.lua_acesa else m._sol).shadow_enabled, "sem sombras")
 				for giro in 8:
-					print("  seed %d %s giro %d/8" % [s, nome, giro + 1])
+					printerr("orçamento: seed %d %s giro %d/8" % [s, nome, giro + 1])
 					for pitch in [-0.1, -0.7]:
 						j._rig.yaw = giro * TAU / 8.0
 						j._rig.rotation = Vector3(pitch, j._rig.yaw, 0.0)
@@ -155,8 +155,7 @@ func _rodar() -> void:
 							if e["chamadas"] > pior["ch"]:
 								pior["ch"] = e["chamadas"]
 								pior["ch_onde"] = onde
-		print("seed %d medida: %d quadros, até %d tri e %d chamadas" % [
-				s, quadros, pior["tris"], pior["ch"]])
+		printerr("orçamento: seed %d medida (%d quadros)" % [s, quadros])
 		_cena(m)
 		var oclusores: int = m.find_children("*", "OccluderInstance3D", true, false).size()
 		_ok(oclusores > 0, "seed %d sem oclusores" % s)

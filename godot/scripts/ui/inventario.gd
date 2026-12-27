@@ -139,15 +139,14 @@ func _montar() -> void:
 	tela_.light_color = Color(0.75, 0.85, 1.0)
 	sv.add_child(tela_)
 
-	# tablado sob os pés
-	var tab_mesh := CylinderMesh.new()
-	tab_mesh.top_radius = 0.85
-	tab_mesh.bottom_radius = 0.95
-	tab_mesh.height = 0.08
+	# tablado sob os pés: pedra bruta de silhueta própria (ArrayMesh) —
+	# o orçamento de realismo barra primitivas visíveis (Box/Sphere/Cylinder…)
+	var tab_mesh := _tablado()
 	var tab := MeshInstance3D.new()
 	tab.mesh = tab_mesh
 	var tab_mat := StandardMaterial3D.new()
 	tab_mat.albedo_color = Color(0.16, 0.2, 0.24)
+	tab_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tab.material_override = tab_mat
 	tab.position = Vector3(0.0, -0.04, 0.0)
 	sv.add_child(tab)
@@ -401,3 +400,39 @@ class _Celula extends Control:
 				HORIZONTAL_ALIGNMENT_RIGHT, -1, 18, 4, Color(0.0, 0.0, 0.0, 0.9))
 			draw_string(font, Vector2(size.x - 8.0, size.y - 8.0), txt,
 				HORIZONTAL_ALIGNMENT_RIGHT, -1, 18, Tema.CREME)
+
+
+## Tablado de pedra bruta: anel irregular de 14 lados, ~8 cm de altura —
+## silhueta própria em ArrayMesh (nada de CylinderMesh).
+static func _tablado() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20240513
+	const N := 14
+	const ALTURA := 0.08
+	var anel: Array[Vector3] = []
+	for i in N:
+		var ang := TAU * float(i) / float(N)
+		var r := 0.9 + rng.randf_range(-0.07, 0.07)
+		anel.append(Vector3(cos(ang) * r, 0.0, sin(ang) * r))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var centro := Vector3(0.0, 0.0, 0.0)
+	for i in N:
+		var j := (i + 1) % N
+		st.add_vertex(centro)
+		st.add_vertex(anel[j])
+		st.add_vertex(anel[i])
+	for i in N:
+		var j := (i + 1) % N
+		var baixo_i := Vector3(anel[i].x, -ALTURA, anel[i].z)
+		var baixo_j := Vector3(anel[j].x, -ALTURA, anel[j].z)
+		st.add_vertex(anel[i])
+		st.add_vertex(baixo_i)
+		st.add_vertex(baixo_j)
+		st.add_vertex(anel[i])
+		st.add_vertex(baixo_j)
+		st.add_vertex(anel[j])
+	st.generate_normals()
+	var malha := ArrayMesh.new()
+	st.commit(malha)
+	return malha
