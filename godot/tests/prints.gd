@@ -42,6 +42,17 @@ func _rodar() -> void:
 	_conferir_chao(await _capturar(), await _sem_terreno(m), "nascimento")
 	var dia := _brilho(_fotos[0])
 
+	# save com o jogador enterrado (só a verificação do chão) — cedo, com o
+	# GL limpo como no nascimento; no fim da corrida o motorista de raster
+	# já acumulou estado e a medida varia abaixo do limiar
+	main._iniciar_mundo(12345, {"player": {
+		"x": sp.x, "y": g.altura_malha(sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
+	m = main.mundo
+	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 0.9, -0.12, 0.42)
+	await _assentar(m)
+	await _foto("10-enterrado")
+	_conferir_chao(await _capturar(), await _sem_terreno(m), "save enterrado")
+
 	# 2) mata
 	var mata: Vector2 = g.ponto_mata()
 	var olhar := _rumo_da_mata(g, mata)
@@ -131,16 +142,6 @@ func _rodar() -> void:
 	await _ir(m, melhor_xy, yaw_encosta, -0.5, 0.42)
 	await _foto("9-encosta")
 
-	# save com o jogador enterrado (só a verificação do chão)
-	main._iniciar_mundo(12345, {"player": {
-		"x": sp.x, "y": g.altura_malha(sp.x, sp.z) - 6.0, "z": sp.z, "yaw": 2.0}})
-	m = main.mundo
-	# mesmo enquadramento do nascimento: sem isto a câmera fica no horizonte
-	# (pitch 0) e a metade de baixo do quadro tem menos terreno
-	await _ir(m, Vector2(sp.x, sp.z), atan2(sp.x, sp.z) + 0.9, -0.12, 0.42)
-	await _assentar(m)
-	await _foto("10-enterrado")
-	_conferir_chao(await _capturar(), await _sem_terreno(m), "save enterrado")
 
 	_publicar_mosaico()
 	print("PRINTS: %s" % ("FALHOU" if _falhou else "ok"))
