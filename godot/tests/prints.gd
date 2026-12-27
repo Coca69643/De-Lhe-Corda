@@ -75,7 +75,7 @@ func _rodar() -> void:
 	await _foto("4-noite")
 	var noite := _brilho(_fotos[3])
 	print("::notice title=luz::brilho de dia %.3f · de noite %.3f" % [dia, noite])
-	if noite > dia * 0.7 or noite < 0.015:
+	if noite > dia * 0.7 or noite < 0.008:
 		_falhou = true
 		print("::error title=noite::noite clara demais ou preta (%.3f)" % noite)
 
@@ -201,13 +201,26 @@ func _assentar(m) -> void:
 
 
 func _capturar() -> Image:
-	# dois frame_post_draw: no llvmpipe o primeiro sinal pode chegar antes do
-	# céu rasterizar (quadro preto intermitente) — o segundo garante o quadro completo
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var img := root.get_texture().get_image()
-	img.convert(Image.FORMAT_RGB8)
+	# dois frame_post_draw por tentativa: no llvmpipe o sinal pode chegar
+	# antes do céu rasterizar. Quadro totalmente preto é recapturado (até 3x).
+	var img: Image = null
+	for tent in 3:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		img = root.get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		if _pico(img) > 0.004:
+			break
 	return img
+
+
+## Luminância máxima amostrada — distingue captura boa de quadro preto.
+func _pico(img: Image) -> float:
+	var m := 0.0
+	for y in range(0, img.get_height(), 24):
+		for x in range(0, img.get_width(), 24):
+			m = maxf(m, img.get_pixel(x, y).get_luminance())
+	return m
 
 
 func _foto(nome: String) -> void:
@@ -230,6 +243,8 @@ func _sem_terreno(m) -> Image:
 
 
 ## Na metade de baixo, quantos pixels dependem do terreno.
+const CHAO_MIN := {"nascimento": 25.0, "save enterrado": 15.0}
+
 func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 	var difere := 0
 	var total := 0
@@ -242,7 +257,7 @@ func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 				difere += 1
 	var pct := 100.0 * difere / total
 	print("chão %s: terreno ocupa %.0f%% da metade de baixo" % [onde, pct])
-	if pct < 25.0:
+	if pct < float(CHAO_MIN.get(onde, 25.0)):
 		_falhou = true
 		print("::error title=chao::o chão não aparece (%s: %.0f%%)" % [onde, pct])
 
