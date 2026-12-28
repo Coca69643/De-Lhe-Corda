@@ -377,7 +377,8 @@ func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D, extra: int 
 	_modelos[nome] = m
 
 	# colisão simples e rochas grandes como oclusoras
-	for tr: Transform3D in lista:
+	for indice in lista.size():
+		var tr: Transform3D = lista[indice]
 		var e := tr.basis.get_scale().x
 		var col: CollisionShape3D = null
 		if nome.begins_with("arvore"):
@@ -387,6 +388,7 @@ func _montar_modelo(nome: String, lista: Array, corpo: StaticBody3D, extra: int 
 			cil.height = 3.0 * e
 			col.shape = cil
 			col.position = tr.origin + Vector3(0.0, 1.5 * e, 0.0)
+			col.set_meta("arvore", {"modelo": nome, "indice": indice})
 		elif nome == "rocha_a" or (nome == "rocha_b" and e > 4.0):
 			col = CollisionShape3D.new()
 			col.shape = _casco(NIVEIS[nome][0])
@@ -447,9 +449,15 @@ func definir_vista(vista: float) -> void:
 				no.visibility_range_end = _alcance(nome)
 
 
+var _ultimo_olho := Vector3.ZERO
+var _lods: Array = [18.0, 60.0, 30.0]
+
+
 ## Distribui as instâncias pelos níveis de detalhe conforme a distância.
 ## `d` = [fim do nível 0, fim do nível 1, fim do capim].
 func distribuir(olho: Vector3, d: Array) -> void:
+	_ultimo_olho = olho
+	_lods = d
 	var baldes := {}
 	for nome in _modelos:
 		var m: Dictionary = _modelos[nome]
@@ -482,6 +490,56 @@ func distribuir(olho: Vector3, d: Array) -> void:
 		for nivel in 3:
 			if nos[nivel] != null:
 				_preencher(nos[nivel], baldes[nome][nivel])
+
+
+## Remove a árvore `indice` de `modelo` ( MultiMesh + colisor ) e devolve a
+## transformação original (para a queda animada). Silencioso: o mundo salva
+## a lista de árvores derrubadas e reaplica no load.
+func derrubar_arvore(modelo: String, indice: int) -> Transform3D:
+	var m: Dictionary = _modelos.get(modelo, {})
+	if m.is_empty():
+		return Transform3D()
+	var lista: Array = m["t"]
+	if indice < 0 or indice >= lista.size():
+		return Transform3D()
+	var tr: Transform3D = lista[indice]
+	# sentinela: escala ~0 bem abaixo do chão (não chega a ser medida)
+	lista[indice] = Transform3D(Basis().scaled(Vector3(0.001, 0.001, 0.001)),
+			Vector3(0.0, -1000.0, 0.0))
+	for filho in get_children():
+		if filho is StaticBody3D:
+			for col in filho.get_children():
+				if col.has_meta("arvore"):
+					var d: Dictionary = col.get_meta("arvore")
+					if str(d.get("modelo", "")) == modelo and int(d.get("indice", -1)) == indice:
+						col.queue_free()
+	distribuir(_ultimo_olho, _lods)
+	return tr
+
+
+## Árvore (a mais próxima) ao alcance de `pos`, de preferência à frente.
+## Devolve {modelo, indice, transform, dist} ou {} quando não há.
+func arvore_perto(pos: Vector3, raio: float, frente: Vector3) -> Dictionary:
+	var melhor := {}
+	var melhor_d := raio
+	for modelo in ["arvore_a", "arvore_b"]:
+		var m: Dictionary = _modelos.get(modelo, {})
+		if m.is_empty():
+			continue
+		var lista: Array = m["t"]
+		for i in lista.size():
+			var tr: Transform3D = lista[i]
+			if tr.origin.y < -100.0:
+				continue   # já derrubada
+			var d := Vector2(tr.origin.x - pos.x, tr.origin.z - pos.z).length()
+			if d > melhor_d:
+				continue
+			var dir := Vector3(tr.origin.x - pos.x, 0.0, tr.origin.z - pos.z)
+			if dir.length_squared() > 0.001 and frente.dot(dir.normalized()) < -0.35:
+				continue   # atrás de quem bate (machado de costas não derruba)
+			melhor_d = d
+			melhor = {"modelo": modelo, "indice": i, "transform": tr, "dist": d}
+	return melhor
 
 
 func _preencher(no: MultiMeshInstance3D, lista: Array) -> void:

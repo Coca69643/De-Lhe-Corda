@@ -4,9 +4,10 @@ extends Control
 ## arrastar para trocar/empilhar, e a Lia inteira em 3D ao lado —
 ## gire com o dedo (arraste na área da Lia).
 
-const TIPOS := ["fruta", "pedra", "galho"]
-const ROTULO := {"fruta": "Fruta", "pedra": "Pedra", "galho": "Galho"}
-const PILHA := 16
+const TIPOS := Compendio.TIPOS
+const ROTULO := Compendio.ITENS
+var _criar: Criar = null
+var _peso_lbl: Label = null
 const CASAS := 9
 const TAM_CELULA := 76.0
 const ESPACO := 8.0
@@ -58,10 +59,17 @@ func _montar() -> void:
 			fechar())
 	add_child(veu)
 
+	# telas pequenas: a mochila rola em vez de clipar
+	var rolo := ScrollContainer.new()
+	rolo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rolo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rolo.follow_focus = true
+	add_child(rolo)
 	var centro := CenterContainer.new()
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centro)
+	centro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rolo.add_child(centro)
 
 	var painel := PanelContainer.new()
 	painel.custom_minimum_size = Vector2(560.0, 0.0)
@@ -176,11 +184,35 @@ func _montar() -> void:
 	col.add_child(legenda)
 	linha.add_child(col)
 
+	_peso_lbl = Label.new()
+	_peso_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_peso_lbl.add_theme_font_size_override("font_size", 13)
+	_peso_lbl.add_theme_color_override("font_color", Color(0.3, 0.26, 0.18))
+	raiz.add_child(_peso_lbl)
+
+	var linha_botoes := HBoxContainer.new()
+	linha_botoes.add_theme_constant_override("separation", 8)
+	var criar_btn := Button.new()
+	criar_btn.text = "CRIAR"
+	criar_btn.icon = load("res://assets/ui/ui_criar.png") as Texture2D
+	criar_btn.expand_icon = true
+	criar_btn.custom_minimum_size = Vector2(0.0, 52.0)
+	criar_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	criar_btn.pressed.connect(_abrir_criar)
+	linha_botoes.add_child(criar_btn)
 	var fechar_btn := Button.new()
 	fechar_btn.text = "FECHAR"
 	fechar_btn.custom_minimum_size = Vector2(0.0, 52.0)
+	fechar_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fechar_btn.pressed.connect(fechar)
-	raiz.add_child(fechar_btn)
+	linha_botoes.add_child(fechar_btn)
+	raiz.add_child(linha_botoes)
+
+	# bancada de criação por cima da mochila
+	_criar = Criar.new()
+	_criar.hud = hud
+	_criar.name = "Criar"
+	add_child(_criar)
 
 
 # ── dados ──────────────────────────────────────────────────────────
@@ -191,7 +223,7 @@ func _pilhas_do_inv() -> Array:
 	for tipo in TIPOS:
 		var n := int(hud.jogador.inv.get(tipo, 0))
 		while n > 0:
-			var leva: int = mini(n, PILHA)
+			var leva: int = mini(n, Compendio.pilha_de(tipo))
 			pilhas.append({"tipo": tipo, "qtd": leva})
 			n -= leva
 	return pilhas
@@ -204,6 +236,7 @@ func abrir() -> void:
 		_grade.append(null)
 	_arrasto = -1
 	_atualizar_celulas()
+	_atualizar_peso()
 	visible = true
 
 
@@ -230,6 +263,33 @@ func _contar_grade(tipo: String) -> int:
 
 
 ## Alinha a grade com o inventário depois de usar um item.
+func _atualizar_peso() -> void:
+	if hud == null or hud.jogador == null or _peso_lbl == null:
+		return
+	var peso := Compendio.peso_total(hud.jogador.inv)
+	var aviso := ""
+	if peso >= Compendio.LIMITE_EXAUSTO:
+		aviso = " — EXAUSTO, sem correr"
+	elif peso >= Compendio.LIMITE_PESADO:
+		aviso = " — pesada, passos lentos"
+	_peso_lbl.text = "peso: %.1f kg%s" % [peso, aviso]
+
+
+func _abrir_criar() -> void:
+	if _criar != null:
+		_criar.hud = hud
+		_criar.abrir()
+
+
+func criar_visivel() -> bool:
+	return _criar != null and _criar.visible
+
+
+func fechar_criar() -> void:
+	if _criar != null:
+		_criar.fechar()
+
+
 func _sincronizar() -> void:
 	if hud == null or hud.jogador == null:
 		return
@@ -237,18 +297,19 @@ func _sincronizar() -> void:
 		var falta := int(hud.jogador.inv.get(tipo, 0)) - _contar_grade(tipo)
 		if falta > 0:
 			# sobra — põe em pilhas existentes do mesmo tipo, senão em casas livres
+			var pilha_tipo := Compendio.pilha_de(tipo)
 			for i in _grade.size():
 				if falta <= 0:
 					break
 				if _grade[i] != null and _grade[i]["tipo"] == tipo:
-					var cabe: int = mini(PILHA - int(_grade[i]["qtd"]), falta)
+					var cabe: int = mini(pilha_tipo - int(_grade[i]["qtd"]), falta)
 					_grade[i]["qtd"] = int(_grade[i]["qtd"]) + cabe
 					falta -= cabe
 			while falta > 0:
 				var livre := _grade.find(null)
 				if livre < 0:
 					break
-				var leva: int = mini(falta, PILHA)
+				var leva: int = mini(falta, pilha_tipo)
 				_grade[livre] = {"tipo": tipo, "qtd": leva}
 				falta -= leva
 		elif falta < 0:
@@ -263,6 +324,7 @@ func _sincronizar() -> void:
 					if int(_grade[i]["qtd"]) <= 0:
 						_grade[i] = null
 	_atualizar_celulas()
+	_atualizar_peso()
 
 
 # ── interação da grade ─────────────────────────────────────────────
@@ -324,12 +386,13 @@ func _mover(origem: int, destino: int) -> void:
 		_grade[origem] = null
 	elif str(b["tipo"]) == str(a["tipo"]):
 		var tot := int(a["qtd"]) + int(b["qtd"])
-		if tot <= PILHA:
+		var maxima := Compendio.pilha_de(str(a["tipo"]))
+		if tot <= maxima:
 			_grade[destino] = {"tipo": a["tipo"], "qtd": tot}
 			_grade[origem] = null
 		else:
-			_grade[destino] = {"tipo": a["tipo"], "qtd": PILHA}
-			_grade[origem] = {"tipo": a["tipo"], "qtd": tot - PILHA}
+			_grade[destino] = {"tipo": a["tipo"], "qtd": maxima}
+			_grade[origem] = {"tipo": a["tipo"], "qtd": tot - maxima}
 	else:
 		_grade[destino] = a
 		_grade[origem] = b

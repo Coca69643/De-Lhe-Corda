@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera o boot splash e o ícone da splash do Android 12+ do Ilhada.
+"""Gera o boot splash e o ícone da splash do Android 12+ do Tidestruck.
 
 Fonte: `godot/assets/logo_orig.png` — o logo anexado (o selo circular do
 estúdio: anel, o pato e o nome). O anexo original tem a base coberta por uma

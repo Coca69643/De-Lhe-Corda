@@ -1,19 +1,60 @@
-# 🏝️ Ilhada
+# 🏝️ Tidestruck
 
 > Ninguém vem. Sobreviva.
 
 ## O que é
 
-**Ilhada** é um jogo de sobrevivência 3D em primeira pessoa para Android,
-feito em Godot 4.8 (física Jolt) e jogável 100% offline. Você acorda numa praia:
-colha frutos na mata, beba a água do rio e segure a fome e a sede. Cada seed
-gera uma ilha diferente. Grátis e sem anúncios.
+**Tidestruck** é um jogo de sobrevivência 3D em primeira pessoa para Android,
+feito em Godot 4.8 (física Jolt) e jogável 100% offline. Você acorda numa
+praia sem ninguém: beba do rio, coma o que a ilha dá, derrube árvores, acenda
+fogueira, monte abrigo e enfrente a chuva, o frio e o lobo. Cada seed gera
+uma ilha diferente. Grátis e sem anúncios.
 
-> ℹ️ **Nome novo:** *Dê-lhe Corda* virou **Ilhada** ("Ninguém vem. Sobreviva.").
-> O `appId` (`com.coca.patoesonho`) e a keystore continuam os mesmos — o v2.2.0
-> instala por cima das versões anteriores.
+> ℹ️ **Mudou de nome:** *Ilhada* agora é **Tidestruck**. O `appId`
+> (`com.coca.patoesonho`) continua o mesmo, mas a **assinatura do APK
+> mudou** — desinstale antes de atualizar (veja "Como baixar").
 
 ## Changelog
+
+### [2.3.0] "Tidestruck" - 2026-12-28
+
+#### Mudança de nome
+
+- **Tidestruck** — novo nome, novo ícone (a Lia e a ilha), splash com o
+  logo completo da Duck Dream Studio, menu com a ilha ao fundo.
+
+#### Adicionado
+
+- **Ferramentas** criáveis: **machado** (derruba árvores), **lança** e
+  **vara de pesca** (pesque no rio) — a bancada **CRIAR** abre pela mochila.
+- **Árvore cai** com o golpe: vira 3 toras de **madeira** que boiam na água.
+- **Fogueira**: luz, calor, cozinha carne e peixe crus.
+- **Abrigo**: telhado de toras — protege da chuva e do frio.
+- **Chuva e frio**: medidor de **CALOR** no HUD; a noite e a chuva gelam;
+  a hipotermia mata.
+- **O lobo**: ronda, fareja, caça e morde; ferido, recua; a carne alimenta.
+- **Comida**: carne e peixe, crus ou assados na fogueira.
+- **Mochila pesada**: acima de 10 kg o passo fica lento; acima de 14 kg, sem correr.
+- **Save v4**: madeira, carnes, peixes, ferramentas e árvores derrubadas
+  migram sem perder o progresso.
+
+#### Corrigido
+
+- **Primeira pessoa**: o corpo não flutua mais na altura da cintura — os
+  pés ficam no chão e os olhos na altura certa.
+- **Animações**: retarget refeito do zero; os ossos não esticam mais em
+  nenhuma animação (andar, nadar, apanhar, golpear…).
+- **Menu** com a ilha ao fundo e botões com ícones; **USAR** só aparece
+  quando há ação ao alcance (um botão por alvo).
+- **Configurações e mochila** não clipam em telas pequenas; os painéis rolam.
+
+#### Alterado
+
+- **Baixa qualidade** mais leve (0,5× de resolução, vista curta, sem capim
+  longe) rumo a **30 FPS** em aparelhos fracos; a meta de FPS é 30.
+- **CI de assinatura**: a release assina só com os secrets do repositório
+  (`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD`, alias `tidestruck`); sem os
+  secrets a build **falha** — nunca há chave de fallback.
 
 ### [2.2.0] "Ilhada" - 2026-12-24
 
@@ -144,10 +185,11 @@ A versão de navegador/Capacitor da 1.4.0 continua disponível na tag
 
 ## Como baixar
 
-1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/De-Lhe-Corda/releases)**:
-   `Ilhada-v2.2.0.apk` — motor Godot, requer Android 9+.
-2. Ao abrir, o Android pede permissão para instalar apps **dessa fonte**
+1. Baixe o APK mais recente na página de **[Releases](https://github.com/Coca69643/Tidestruck/releases)**:
+   `Tidestruck-v2.3.0.apk` — motor Godot, requer Android 9+.
+2. **A assinatura mudou no v2.3.0**: desinstale antes a versão anterior
+   (*Ilhada* ou *Dê-lhe Corda*) — a atualização por cima é recusada pelo
+   Android. O save local é perdido na desinstalação.
+3. Ao abrir, o Android pede permissão para instalar apps **dessa fonte**
    (Arquivos ou Navegador): toque em **permitir** — a pergunta aparece uma vez.
-3. Toque em **Instalar**.
-4. Instala **por cima da versão anterior**, com seu progresso intacto. Para
-   atualizar, baixe a versão nova e instale do mesmo jeito.
+4. Toque em **Instalar**.

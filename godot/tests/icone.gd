@@ -1,5 +1,5 @@
 extends SceneTree
-## Renderiza no jogo os 3 ícones candidatos do v2.2.0 (512 px + 48 px +
+## Renderiza no jogo os 3 ícones candidatos do v2.3.0 (512 px + 48 px +
 ## monocromático), sem texto, no círculo seguro do adaptativo.
 ## Saída: user://icones/*.png (baixados pelo CI como artefato).
 

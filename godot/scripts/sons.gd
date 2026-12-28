@@ -26,6 +26,7 @@ func _ready() -> void:
 		_pool.append(p)
 	_vento = _loop("vento", -22.0)
 	_mar = _loop("mar", -16.0)
+	_chuva = _loop("chuva", -80.0)
 
 
 func _loop(nome: String, volume_db: float) -> AudioStreamPlayer:
@@ -61,6 +62,20 @@ func clique() -> void:
 
 
 ## Ajuste contínuo do ambiente: costa < 0 é mar aberto, costa > 0 é terra.
+## Chuva contínua: 0 (seca) … 1 (torrencial) — volume suavizado no process.
+func set_chuva(intensidade: float) -> void:
+	_chuva_alvo = linear_to_db(clampf(intensidade, 0.0, 1.0) * 0.55)
+
+	if _chuva_alvo < -39.0:
+		_chuva_alvo = -80.0
+
+
+func _process(dt: float) -> void:
+	if _chuva == null:
+		return
+	_chuva.volume_db = move_toward(_chuva.volume_db, _chuva_alvo, dt * 40.0)
+
+
 func ambiente(costa: float, altura: float) -> void:
 	if _vento == null or _mar == null:
 		return

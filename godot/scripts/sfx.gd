@@ -40,3 +40,9 @@ static func ambiente(costa: float, altura: float) -> void:
 	var s := _sons()
 	if s != null:
 		s.call("ambiente", costa, altura)
+
+
+static func chuva(intensidade: float) -> void:
+	var s := _sons()
+	if s != null:
+		s.call("set_chuva", intensidade)

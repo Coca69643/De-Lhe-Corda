@@ -36,10 +36,12 @@ var piso_real := false # contato real com o solo (aterrissagem)
 var no_agua := false
 var submerso := false
 var escala_gravidade := 1.0   # por entidade (itens podem flutuar/ser pesados)
+var fator_peso := 1.0         # velocidade da mochila (1 leve … 0,68 exausto)
+var quilos := 0.0             # peso atual (HUD)
 var yaw_inicial := 0.0        # aplicado no _ready (câmera nasce olhando certo)
 var ctrl_vertical := 0.0
 var nivel_agua := 0.0
-var inv := {"fruta": 0, "pedra": 0, "galho": 0}
+var inv: Dictionary = Compendio.inv_vazio()
 var gerador: Gerador = null     # ligado pelo Mundo (peso/atrito/corrente/passos)
 var superficie := "grama"      # dominante sob os pés (passos, atrito)
 var segurado := "fruta"        # item da mão na hotbar
@@ -333,6 +335,9 @@ func _segurando_pulo() -> bool:
 
 
 func pode_sprintar() -> bool:
+	# mochila muito pesada tira o fôlego do bote (mas não come energia sozinha)
+	if quilos >= Compendio.LIMITE_EXAUSTO:
+		return false
 	return stats.pode_sprintar()
 
 
@@ -366,6 +371,9 @@ func _montar_lia() -> void:
 		return
 	_lia = cena.instantiate() as Node3D
 	_lia.name = "Lia1P"
+	# o modelo tem os pés na origem; o jogador (cápsula) tem o centro a
+	# 0,55 m do chão — sem isto o corpo fica suspenso na altura da cintura
+	_lia.position = Vector3(0.0, -0.55, 0.0)
 	add_child(_lia)
 	for mi in _lia.find_children("*", "MeshInstance3D", true, false):
 		var mesh_inst := mi as MeshInstance3D

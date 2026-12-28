@@ -43,7 +43,7 @@ func _modelos() -> void:
 		maior = maxi(maior, tris)
 		_ok(tris > 0 and tris <= MAX_MODELO, "%s com %d triângulos" % [f, tris])
 	print("::notice title=modelos::%d modelos, o maior com %d triângulos" % [n, maior])
-	_ok(n == 15, "esperados 15 modelos, há %d" % n)
+	_ok(n == 16, "esperados 16 modelos, há %d" % n)
 
 
 ## Nenhum código cria primitivas visíveis.

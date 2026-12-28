@@ -22,6 +22,7 @@ var _look_ultima := Vector2.ZERO
 var _sprint_on := false
 var _pulo_id := -1
 var _pode_correr := true
+var _usar_visivel := true   # USAR só aparece quando há algo ao alcance
 
 var _botoes: Array[Dictionary] = []
 var hud: Hud = null          # para não roubar o toque da hotbar
@@ -75,6 +76,14 @@ func definir_pode_correr(pode: bool) -> void:
 	queue_redraw()
 
 
+## O botão USAR só existe quando há uma ação ao alcance (um por alvo).
+func definir_usar(v: bool) -> void:
+	if v == _usar_visivel:
+		return
+	_usar_visivel = v
+	queue_redraw()
+
+
 ## Ao pausar, a soltura do dedo não chega aqui: larga tudo.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED:
@@ -109,6 +118,8 @@ func _toque_iniciou(idx: int, pos: Vector2) -> void:
 	if _consumido_pela_ui(pos):
 		return
 	for b in _botoes:
+		if b["id"] == "interagir" and not _usar_visivel:
+			continue
 		if pos.distance_to(b["c"]) <= b["r"]:
 			if b["id"] == "pular":
 				_pulo_id = idx
@@ -160,6 +171,8 @@ func _draw() -> void:
 		draw_circle(_stick_atual, RAIO_KNOB, Color(0.77, 0.54, 0.23, 0.85))
 	for b in _botoes:
 		var id := str(b["id"])
+		if id == "interagir" and not _usar_visivel:
+			continue
 		var ativo := id == "correr" and _sprint_on
 		var cor := Color(0.77, 0.54, 0.23, 0.85) if ativo else Color(0.12, 0.23, 0.3, 0.62)
 		var apagado := id == "correr" and not _pode_correr

@@ -10,6 +10,7 @@ Gerados por `tools/assets_mundo.py` (simplificação com gltfpack, recorte de fo
 | rocha_a_* | namaqualand_boulder_02 (Poly Haven) | github.com/zuujis-cc0/polyhaven-models-nature-3 |
 | rocha_b_* | rock_07 (Poly Haven) | github.com/zuujis-cc0/polyhaven-models-nature-5 |
 | tronco_caido_* | dead_tree_trunk (Poly Haven) | github.com/zuujis-cc0/polyhaven-models-nature |
+| lobo.glb | low-poly-gray-wolf (Kenney, CC0) | github.com/mintdotgg/free-low-poly-models (pasta glb/) |
 | chao_sand_* | coast_sand_01 (Poly Haven) | github.com/zuujis-cc0/polyhaven-textures-ground-and-terrain |
 | chao_grass_* | Grass004 (ambientCG) | github.com/zuujis-cc0/ambientcg-materials-grass |
 | chao_forest_*, chao_mud_*, chao_rock_* | forrest_ground_01, brown_mud_02, rock_face_03 (Poly Haven) | github.com/kkr100/Terrain, PR #5 |
