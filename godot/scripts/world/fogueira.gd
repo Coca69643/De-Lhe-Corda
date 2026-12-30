@@ -40,6 +40,7 @@ func _ready() -> void:
 	chama.lifetime = 0.85
 	chama.position = Vector3(0.0, 0.34, 0.0)
 	chama.visibility_aabb = AABB(Vector3(-1.0, -0.2, -1.0), Vector3(2.0, 2.4, 2.0))
+	chama.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
 	var mat := ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	mat.emission_sphere_radius = 0.13
@@ -53,8 +54,9 @@ func _ready() -> void:
 	var rampa := Gradient.new()
 	rampa.set_color(0, Color(1.0, 0.95, 0.62, 1.0))
 	rampa.set_color(1, Color(0.98, 0.42, 0.08, 0.0))
-	mat.color_ramp = GradientTexture1D.create_from_gradient(rampa)
-	mat.billboard_mode = ParticleProcessMaterial.BILLBOARD_PARTICLES
+	var textura_rampa := GradientTexture1D.new()
+	textura_rampa.gradient = rampa
+	mat.color_ramp = textura_rampa
 	chama.process_material = mat
 	chama.draw_pass_1 = _malha_chama()
 	add_child(chama)
@@ -66,6 +68,7 @@ func _ready() -> void:
 	brasas.lifetime = 0.9
 	brasas.position = Vector3(0.0, 0.4, 0.0)
 	brasas.visibility_aabb = AABB(Vector3(-1.0, -0.2, -1.0), Vector3(2.0, 2.4, 2.0))
+	brasas.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
 	var bmat := ParticleProcessMaterial.new()
 	bmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	bmat.emission_sphere_radius = 0.1
@@ -77,7 +80,6 @@ func _ready() -> void:
 	bmat.scale_min = 0.4
 	bmat.scale_max = 0.9
 	bmat.color = Color(1.0, 0.62, 0.15, 1.0)
-	bmat.billboard_mode = ParticleProcessMaterial.BILLBOARD_PARTICLES
 	brasas.process_material = bmat
 	brasas.draw_pass_1 = _malha_brasa()
 	add_child(brasas)

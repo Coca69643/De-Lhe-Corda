@@ -20,6 +20,7 @@ func _ready() -> void:
 	_particulas.local_coords = false
 	_particulas.position = Vector3(0.0, 9.0, 0.0)
 	_particulas.visibility_aabb = AABB(Vector3(-16.0, -14.0, -16.0), Vector3(32.0, 20.0, 32.0))
+	_particulas.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD
 
 	var mat := ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -32,7 +33,6 @@ func _ready() -> void:
 	mat.scale_min = 0.7
 	mat.scale_max = 1.4
 	mat.color = Color(0.62, 0.7, 0.82, 0.55)
-	mat.billboard_mode = ParticleProcessMaterial.BILLBOARD_PARTICLES
 	_particulas.process_material = mat
 	_particulas.draw_pass_1 = _malha_filete()
 	add_child(_particulas)
