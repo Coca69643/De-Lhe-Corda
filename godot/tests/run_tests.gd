@@ -69,6 +69,7 @@ func _testar_identidade() -> void:
 class Mock extends RefCounted:
 	var intent := Vector3.ZERO
 	var alvo_vel := Vector3.ZERO
+	var fator_peso := 1.0
 	var ctrl_vertical := 0.0
 	var pediu_pular := false
 	var sprint_ativo := false

@@ -924,7 +924,7 @@ func _resolver_strike() -> void:
 	# primeiro o lobo no caminho
 	var alvo: Lobo = null
 	var melhor_d := 1.9
-	for l in _lobos:
+	for l: Lobo in _lobos:
 		if not is_instance_valid(l) or l.estado == "morto":
 			continue
 		var d := jp.distance_to(l.global_position)
