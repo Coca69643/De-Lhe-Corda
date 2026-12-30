@@ -364,10 +364,11 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           [ -x "$APKSIGNER" ] || { echo "::error title=Assinatura::apksigner não encontrado em build-tools"; exit 1; }
           "$APKSIGNER" verify --print-certs "$(ls godot/dist/*.apk)" | tee /tmp/certs.txt
-          # diagnóstico temporário: digest públicos do certificado, visíveis na UI
-          grep -iE "SHA-256 digest" /tmp/certs.txt | sed 's/^/::notice::assinatura-digest::/'
+          # apksigner novo imprime o digest em hex contínuo minúsculo, sem ":" —
+          # normaliza dos dois lados antes de comparar (comparação continua rigorosa)
           SHA="1A:29:5D:65:03:02:44:55:49:17:DC:9C:7F:D7:B8:98:67:4D:06:AD:A7:7E:29:76:27:88:23:2B:C1:1F:6C:D3"
-          grep -qi "SHA-256 digest: $SHA" /tmp/certs.txt \
+          SHA_HEX="$(printf '%s' "$SHA" | tr -d ':' | tr 'A-Z' 'a-z')"
+          tr -d ':' < /tmp/certs.txt | tr 'A-Z' 'a-z' | grep -qF "$SHA_HEX" \
             || { echo "::error title=Assinatura::SHA-256 do certificado difere do esperado (não usar fallback)"; exit 1; }
           echo "::notice::assinatura OK — SHA-256 $SHA"
 
