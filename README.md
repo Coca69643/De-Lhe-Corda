@@ -20,11 +20,16 @@ uma ilha diferente. Grátis e sem anúncios.
 
 #### Mudança de nome
 
-- **Tidestruck** — novo nome, novo ícone (a Lia e a ilha), splash com o
-  logo completo da Duck Dream Studio, menu com a ilha ao fundo.
+- **Tidestruck** — novo nome, novo ícone (a Lia e a ilha), abertura
+  tipográfica **Duck Dream Studio** (fade in e fade out), menu com a ilha
+  ao fundo.
 
 #### Adicionado
 
+- **Abertura "Duck Dream Studio"** — marca tipográfica dourada (fade in,
+  sustentação e fade out) na primeira tela; toque/clique pula a espera;
+  gerada por `scripts/make_splash.py` (o selo original da Duck Dream
+  Studio é preservado em `godot/assets/logo.png`, mas não é mais exibido).
 - **Ferramentas** criáveis: **machado** (derruba árvores), **lança** e
   **vara de pesca** (pesque no rio) — a bancada **CRIAR** abre pela mochila.
 - **Árvore cai** com o golpe: vira 3 toras de **madeira** que boiam na água.

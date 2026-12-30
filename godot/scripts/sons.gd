@@ -13,6 +13,8 @@ var _pool: Array[AudioStreamPlayer] = []
 var _idx_pool := 0
 var _vento: AudioStreamPlayer = null
 var _mar: AudioStreamPlayer = null
+var _chuva: AudioStreamPlayer = null
+var _chuva_alvo: float = -80.0
 
 
 func _ready() -> void:
