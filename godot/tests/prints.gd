@@ -161,9 +161,9 @@ func _rodar() -> void:
 	var tras := Vector3(sin(yaw_lia + PI), 0.0, cos(yaw_lia + PI))
 	var cam_pos := lia_pos - tras * 3.6
 	for clipe in ["idle", "walk", "run", "jump", "fall", "land", "pick", "strike", "swim", "swim_idle"]:
-		var a := lia_anim.get_animation(clipe)
-		if a != null:
-			a.loop_mode = Animation.LOOP_LINEAR
+		var anim := lia_anim.get_animation(clipe)
+		if anim != null:
+			anim.loop_mode = Animation.LOOP_LINEAR
 		lia_anim.play(clipe)
 		for i in 14:
 			await physics_frame
