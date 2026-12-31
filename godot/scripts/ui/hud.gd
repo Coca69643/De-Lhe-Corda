@@ -22,6 +22,7 @@ var _btn_oclusao: Button = null
 var _btn_balanco: Button = null
 var _btn_auto: Button = null
 var _medidas: Label = null
+var _peso_lbl: Label = null
 var _idx_sel := 0
 var _inventario: Inventario = null
 
@@ -52,12 +53,19 @@ func _ready() -> void:
 	_raiz.add_child(_hotbar)
 
 	_fps_lbl = _rotulo(18, Tema.CREME, HORIZONTAL_ALIGNMENT_LEFT)
-	_ancorar(_fps_lbl, Control.PRESET_TOP_LEFT, Rect2(14, 150, 120, 28))
+	_ancorar(_fps_lbl, Control.PRESET_TOP_LEFT, Rect2(14, 148, 150, 28))
 	_fps_lbl.visible = Ajustes.mostrar_fps()
+
+	_peso_lbl = _rotulo(15, Color(0.82, 0.86, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+	_ancorar(_peso_lbl, Control.PRESET_TOP_LEFT, Rect2(14, 174, 190, 24))
+	_peso_lbl.text = ""
+
 
 	var mochila := Button.new()
 	mochila.text = "MOCHILA"
-	mochila.custom_minimum_size = Vector2(112, 48)
+	mochila.icon = load("res://assets/ui/ui_mochila.png") as Texture2D
+	mochila.expand_icon = true
+	mochila.custom_minimum_size = Vector2(128, 48)
 	mochila.add_theme_font_size_override("font_size", 15)
 	_ancorar(mochila, Control.PRESET_CENTER_BOTTOM, Rect2(116, -66, 228, -18))
 	mochila.pressed.connect(func() -> void:
@@ -195,10 +203,13 @@ func _monte_pausa() -> void:
 	_medidas.add_theme_font_size_override("font_size", 16)
 	caixa.add_child(_medidas)
 
-	caixa.add_child(_botao("SALVAR E SAIR", func() -> void:
+	var salvar_btn := _botao("SALVAR E SAIR", func() -> void:
 		mundo.salvar()
 		get_tree().paused = false
-		mundo.sair_para_menu.emit()))
+		mundo.sair_para_menu.emit())
+	salvar_btn.icon = load("res://assets/ui/ui_salvar.png") as Texture2D
+	salvar_btn.expand_icon = true
+	caixa.add_child(salvar_btn)
 	_raiz.add_child(_pausa)
 	_marcar_opcoes()
 
@@ -297,14 +308,19 @@ func alternar_inventario() -> void:
 ## Botão Voltar/ESC: fecha a mochila se estiver aberta. Devolve true se consumiu.
 func voltar() -> bool:
 	if _inventario != null and _inventario.visible:
-		alternar_inventario()
+		if _inventario.criar_visivel():
+			_inventario.fechar_criar()
+		else:
+			alternar_inventario()
 		return true
 	return false
 
 
 ## true quando alguma camada modal está na frente do jogo.
 func modal_aberto() -> bool:
-	return _pausa.visible or _morte.visible or (_inventario != null and _inventario.visible)
+	if _pausa.visible or _morte.visible:
+		return true
+	return _inventario != null and _inventario.visible
 
 
 func alternar_pausa() -> void:
@@ -324,6 +340,15 @@ func _process(dt: float) -> void:
 	if _fps_lbl.visible and _tempo_fps >= 0.5:
 		_tempo_fps = 0.0
 		_fps_lbl.text = "%d FPS" % Engine.get_frames_per_second()
+	if jogador != null and _peso_lbl != null:
+		var p: float = jogador.quilos
+		var txt := "%.1f kg" % p
+		if p >= Compendio.LIMITE_EXAUSTO:
+			txt += " — exausto"
+		elif p >= Compendio.LIMITE_PESADO:
+			txt += " — pesada"
+		if _peso_lbl.text != txt:
+			_peso_lbl.text = txt
 	if jogador == null:
 		return
 	# prompt contextual
@@ -332,6 +357,8 @@ func _process(dt: float) -> void:
 		_prompt.text = "F · " + txt if not DisplayServer.is_touchscreen_available() else "USAR · " + txt
 	else:
 		_prompt.text = ""
+	if jogador != null and jogador._touch != null:
+		jogador._touch.definir_usar(txt != "")
 	queue_redraw_barras()
 
 
@@ -356,7 +383,7 @@ class _Barras extends Control:
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_TOP_LEFT)
 		position = Vector2(14, 14)
-		size = Vector2(230, 96)
+		size = Vector2(230, 122)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -368,6 +395,7 @@ class _Barras extends Control:
 			["FOME", s.fome / Stats.MAX, Tema.LATIAO],
 			["SEDE", s.sede / Stats.MAX, Tema.VERDE_MAR],
 			["ENERGIA", s.energia / Stats.MAX, Tema.AREIA],
+			["CALOR", s.calor / Stats.MAX, Color(0.98, 0.62, 0.28)],
 		]
 		var font := ThemeDB.fallback_font
 		for i in itens.size():

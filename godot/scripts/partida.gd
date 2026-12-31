@@ -1,9 +1,10 @@
 class_name Partida
 ## Save versionado em user:// com migração automática (campos faltantes → padrão).
-## v3 = mundo novo: a posição de um save antigo não vale neste mapa.
+## v4 = itens/mato da v2.3.0: madeira, carnes, peixes, ferramentas, árvores
+## derrubadas e o medidor de calor (chuva/frio).
 
 const CAMINHO := "user://partida.json"
-const VERSAO_SAVE := 3
+const VERSAO_SAVE := 4
 
 
 static func _padrao() -> Dictionary:
@@ -12,9 +13,14 @@ static func _padrao() -> Dictionary:
 		"seed": 12345,
 		"hora": 0.30,
 		"player": {},
-		"stats": {"vida": 100.0, "fome": 100.0, "sede": 100.0, "energia": 100.0},
-		"inv": {"fruta": 0, "pedra": 0, "galho": 0},
+		"stats": {"vida": 100.0, "fome": 100.0, "sede": 100.0, "energia": 100.0, "calor": 100.0},
+		"inv": _inv_padrao(),
+		"arvores_caidas": [],
 	}
+
+
+static func _inv_padrao() -> Dictionary:
+	return Compendio.inv_vazio()
 
 
 static func salvar(dados: Dictionary) -> bool:
@@ -54,17 +60,21 @@ static func _migrar(dados: Dictionary) -> Dictionary:
 	var padrao := _padrao()
 	var saida := padrao.duplicate(true)
 	var mundo_antigo := int(dados.get("v", VERSAO_SAVE)) < 3
-	# v2.1 → v2.2: a pilha "frutas" virou "fruta"; pedra e galho entram zeradas
+	# v2.1 → v2.2: a pilha "frutas" virou "fruta"
+	# v2.2 → v2.3: madeira, carnes, peixes e ferramentas entram zerados
 	var inv: Variant = dados.get("inv", {})
 	if inv is Dictionary:
 		var sub_inv: Dictionary = (inv as Dictionary).duplicate(true)
 		if sub_inv.has("frutas") and not sub_inv.has("fruta"):
 			sub_inv["fruta"] = sub_inv["frutas"]
 		sub_inv.erase("frutas")
-		for k in ["fruta", "pedra", "galho"]:
+		for k in Compendio.TIPOS:
 			if not sub_inv.has(k):
 				sub_inv[k] = 0
+		sub_inv.erase("frutas")
 		dados["inv"] = sub_inv
+	else:
+		dados["inv"] = _inv_padrao()
 	for chave in padrao.keys():
 		if not dados.has(chave):
 			continue

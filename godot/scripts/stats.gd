@@ -18,8 +18,11 @@ var vida := MAX
 var fome := MAX
 var sede := MAX
 var energia := MAX
+var calor := MAX            # abrigo/fogueira recuperam; chuva e noite roubam
 var morto := false
 var exausto := false
+
+const DANO_FRIO := 1.5    # por segundo a 0 de calor (hipotermia)
 
 
 func atualizar(dt: float, correndo: bool, parado: bool = false) -> void:
@@ -47,10 +50,10 @@ func dano(qtd: float) -> void:
 		morto = true
 
 
-func comer() -> void:
+func comer(quanto: float = RECUPERO_COMIDA) -> void:
 	if morto:
 		return
-	fome = minf(fome + RECUPERO_COMIDA, MAX)
+	fome = minf(fome + quanto, MAX)
 	energia = minf(energia + 8.0, MAX)
 
 
@@ -65,6 +68,7 @@ func renascer() -> void:
 	fome = maxf(fome, 45.0)
 	sede = maxf(sede, 45.0)
 	energia = MAX
+	calor = MAX
 	exausto = false
 	morto = false
 
@@ -74,7 +78,7 @@ func pode_sprintar() -> bool:
 
 
 func serializar() -> Dictionary:
-	return {"vida": vida, "fome": fome, "sede": sede, "energia": energia}
+	return {"vida": vida, "fome": fome, "sede": sede, "energia": energia, "calor": calor}
 
 
 func carregar(d: Dictionary) -> void:
@@ -82,5 +86,6 @@ func carregar(d: Dictionary) -> void:
 	fome = float(d.get("fome", MAX))
 	sede = float(d.get("sede", MAX))
 	energia = float(d.get("energia", MAX))
+	calor = float(d.get("calor", MAX))
 	exausto = energia <= 1.0
 	morto = vida <= 0.0

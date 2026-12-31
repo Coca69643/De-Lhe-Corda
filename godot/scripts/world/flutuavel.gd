@@ -30,7 +30,7 @@ func _physics_process(dt: float) -> void:
 		return
 	# dentro d'água (ou quase): arrasto sempre
 	_rb.linear_damp = 2.0
-	if tipo == "galho":
+	if tipo == "galho" or tipo == "madeira":
 		# mola vertical suave: boia quase rente à superfície
 		var alvo := nivel + 0.02
 		var forca := (alvo - p.y) * 26.0 * _rb.mass - _rb.linear_velocity.y * 5.0 * _rb.mass
@@ -39,5 +39,5 @@ func _physics_process(dt: float) -> void:
 		var r2: Variant = Flutuavel.corrente_de.call(p.x, p.z)
 		if r2 is Vector3:
 			var forca_corr: Vector3 = r2
-			var fator := 0.9 if tipo == "galho" else 0.3
+			var fator := 0.9 if tipo in ["galho", "madeira"] else 0.3
 			_rb.apply_central_force(forca_corr * _rb.mass * fator)

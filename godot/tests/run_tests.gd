@@ -53,11 +53,11 @@ func _testar_identidade() -> void:
 	var sc = load("res://scripts/jogo.gd")
 	var const_map: Dictionary = sc.get_script_constant_map()
 	var jogo: Dictionary = const_map.get("JOGO", {})
-	_ok(jogo.get("nome", "") == "Ilhada", "JOGO.nome é 'Ilhada'")
+	_ok(jogo.get("nome", "") == "Tidestruck", "JOGO.nome é 'Tidestruck'")
 	_ok(jogo.get("slogan", "") == "Ninguém vem. Sobreviva.", "JOGO.slogan é o oficial")
-	_ok(const_map.get("VERSAO", "") == "2.2.0", "VERSAO = 2.2.0")
-	_ok(ProjectSettings.get_setting("application/config/name") == "Ilhada",
-			"project.godot nome é 'Ilhada'")
+	_ok(const_map.get("VERSAO", "") == "2.3.0", "VERSAO = 2.3.0")
+	_ok(ProjectSettings.get_setting("application/config/name") == "Tidestruck",
+			"project.godot nome é 'Tidestruck'")
 	_ok(ProjectSettings.get_setting("application/config/description")
 			== "Sobrevivência 3D numa ilha selvagem.",
 			"descrição do projeto é a oficial")
@@ -69,6 +69,7 @@ func _testar_identidade() -> void:
 class Mock extends RefCounted:
 	var intent := Vector3.ZERO
 	var alvo_vel := Vector3.ZERO
+	var fator_peso := 1.0
 	var ctrl_vertical := 0.0
 	var pediu_pular := false
 	var sprint_ativo := false
@@ -548,7 +549,7 @@ func _testar_pulo_e_android() -> void:
 
 	# pausa: trocar qualidade e FPS
 	m.hud.escolher_qualidade(0)
-	_ok(is_equal_approx(root.scaling_3d_scale, 0.6) and not m._sol.shadow_enabled,
+	_ok(is_equal_approx(root.scaling_3d_scale, 0.5) and not m._sol.shadow_enabled,
 			"qualidade Baixa aplicada")
 	m.hud.escolher_qualidade(2)
 	_ok(is_equal_approx(root.scaling_3d_scale, 1.0) and m._sol.shadow_enabled,

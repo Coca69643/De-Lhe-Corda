@@ -75,7 +75,7 @@ func _rodar() -> void:
 	await _foto("4-noite")
 	var noite := _brilho(_fotos[3])
 	print("::notice title=luz::brilho de dia %.3f · de noite %.3f" % [dia, noite])
-	if noite > dia * 0.7 or noite < 0.008:
+	if noite > dia * 0.7 or noite < 0.015:
 		_falhou = true
 		print("::error title=noite::noite clara demais ou preta (%.3f)" % noite)
 
@@ -141,6 +141,94 @@ func _rodar() -> void:
 	var yaw_encosta := atan2(-morro_abaixo.x, -morro_abaixo.y)
 	await _ir(m, melhor_xy, yaw_encosta, -0.5, 0.42)
 	await _foto("9-encosta")
+
+	# 10) a Lia de corpo inteiro: uma pose por animação
+	main._iniciar_mundo(12345, {})
+	m = main.mundo
+	var cc: Vector3 = m.gerador.spawn()
+	var yaw_lia := atan2(cc.x, cc.z) + 0.6
+	var lia_pos := Vector3(cc.x, 0.0, cc.z)
+	lia_pos.y = m.gerador.altura_malha(cc.x, cc.z)
+	var lia_cena := load("res://assets/lia/lia.glb") as PackedScene
+	var lia: Node3D = lia_cena.instantiate() as Node3D
+	lia.position = lia_pos
+	lia.rotation.y = yaw_lia
+	m.add_child(lia)
+	var lia_anim: AnimationPlayer = lia.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	m.hud.visible = false
+	m.jogador._touch.visible = false
+	# câmera 3,6 m atrás da Lia, de frente para ela
+	var tras := Vector3(sin(yaw_lia + PI), 0.0, cos(yaw_lia + PI))
+	var cam_pos := lia_pos - tras * 3.6
+	for clipe in ["idle", "walk", "run", "jump", "fall", "land", "pick", "strike", "swim", "swim_idle"]:
+		var anim := lia_anim.get_animation(clipe)
+		if anim != null:
+			anim.loop_mode = Animation.LOOP_LINEAR
+		lia_anim.play(clipe)
+		for i in 14:
+			await physics_frame
+		await _ir(m, Vector2(cam_pos.x, cam_pos.z), atan2(-(lia_pos.x - cam_pos.x), -(lia_pos.z - cam_pos.z)), 0.02, 0.42)
+		m.jogador._touch.visible = false
+		m.hud.visible = false
+		await _foto("10-anim-%s" % clipe)
+	lia.queue_free()
+	m.hud.visible = true
+
+	# 11) fogueira à noite
+	main._iniciar_mundo(12345, {})
+	m = main.mundo
+	var sp2: Vector3 = m.gerador.spawn()
+	await _ir(m, Vector2(sp2.x, sp2.z), atan2(sp2.x, sp2.z) + 3.0, -0.18, 0.9)
+	var fx := sp2.x - sin(m.jogador._rig.yaw) * 2.2
+	var fz := sp2.z - cos(m.jogador._rig.yaw) * 2.2
+	var fogueira_no := Fogueira.new()
+	fogueira_no.position = Vector3(fx, m.gerador.altura_malha(fx, fz) + 0.02, fz)
+	m.add_child(fogueira_no)
+	m.jogador.inv["galho"] = 3
+	m.jogador.inv["pedra"] = 2
+	for i in 30:
+		await physics_frame
+	await _foto("11-fogueira")
+
+	# 12) abrigo na areia
+	var abrigo_no := Abrigo.new()
+	abrigo_no.position = fogueira_no.position + Vector3(-1.7, 0.0, 0.4)
+	m.add_child(abrigo_no)
+	for i in 10:
+		await physics_frame
+	await _foto("12-abrigo")
+
+	# 13) o lobo farejando
+	var lobo_no := Lobo.new()
+	var lpos := Vector3(sp2.x - sin(m.jogador._rig.yaw) * 4.2,
+			m.gerador.altura_malha(sp2.x - sin(m.jogador._rig.yaw) * 4.2, sp2.z - cos(m.jogador._rig.yaw) * 4.2) + 0.4,
+			sp2.z - cos(m.jogador._rig.yaw) * 4.2)
+	lobo_no.position = lpos
+	lobo_no.jogador = m.jogador
+	m.add_child(lobo_no)
+	for i in 25:
+		await physics_frame
+	await _foto("13-lobo")
+
+	# 14) chuva de temporal
+	m._chuva_tempo = 30.0
+	m._chuva.definir(true)
+	m.definir_hora_do_dia(0.55)
+	for i in 55:
+		await physics_frame
+	await _foto("14-chuva")
+	m._chuva.definir(false)
+	m._chuva_tempo = 0.0
+	m.definir_hora_do_dia(0.42)
+
+	# 15) a bancada de criação aberta
+	m.hud.alternar_inventario()
+	m.hud._inventario._abrir_criar()
+	for i in 12:
+		await process_frame
+	await _foto("15-criar")
+	m.hud._inventario.fechar_criar()
+	m.hud.alternar_inventario()
 
 
 	_publicar_mosaico()
@@ -243,7 +331,7 @@ func _sem_terreno(m) -> Image:
 
 
 ## Na metade de baixo, quantos pixels dependem do terreno.
-const CHAO_MIN := {"nascimento": 25.0, "save enterrado": 15.0}
+const CHAO_MIN := 25.0
 
 func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 	var difere := 0
@@ -257,19 +345,19 @@ func _conferir_chao(com: Image, sem: Image, onde: String) -> void:
 				difere += 1
 	var pct := 100.0 * difere / total
 	print("chão %s: terreno ocupa %.0f%% da metade de baixo" % [onde, pct])
-	if pct < float(CHAO_MIN.get(onde, 25.0)):
+	if pct < CHAO_MIN:
 		_falhou = true
 		print("::error title=chao::o chão não aparece (%s: %.0f%%)" % [onde, pct])
 
 
 func _publicar_mosaico() -> void:
-	var mosaico := Image.create_empty(1280, 540, false, Image.FORMAT_RGB8)
+	var mosaico := Image.create_empty(1280, 1080, false, Image.FORMAT_RGB8)
 	for i in _fotos.size():
 		var mini_img: Image = _fotos[i].duplicate()
 		mini_img.resize(320, 180, Image.INTERPOLATE_LANCZOS)
 		var col := i % 4
 		var lin := i / 4
-		if lin < 3:
+		if lin < 6:
 			mosaico.blit_rect(mini_img, Rect2i(0, 0, 320, 180), Vector2i(col * 320, lin * 180))
 	var b64 := ""
 	for q in [0.7, 0.55, 0.4, 0.3, 0.2]:

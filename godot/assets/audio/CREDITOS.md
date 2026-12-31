@@ -9,6 +9,7 @@ aroços — sem amostras de terceiros). Domínio público / CC0: use à vontade.
 | passo_grama/areia/rocha/lama.wav | passos por tipo de chão |
 | vento.wav | vento (loop) |
 | mar.wav | ondas do mar (loop) |
+| chuva.wav | chuva (loop) |
 | impacto.wav | aterrissagem pesada |
 | mordida.wav | comer a fruta |
 | sorvo.wav | beber água |

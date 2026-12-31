@@ -167,3 +167,20 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def chuva() -> None:
+    # chuva: chiado de alta frequência constante + pingos esparsos
+    n = int(SR * 8.0)
+    rng = np.random.default_rng(20251228)
+    branco = rng.standard_normal(n).astype(np.float32)
+    corpo = _passaalta(_passsaixa(branco, 3200.0), 400.0) * 0.5
+    pingos = np.zeros(n, dtype=np.float32)
+    for _ in range(int(8.0 * 9.0)):              # ~9 pingos por segundo
+        t0 = rng.integers(0, n - 600)
+        pingo = _senoidal(rng.uniform(1100.0, 2600.0), 700.0, 0.045, 55.0)
+        pingos[t0:t0 + len(pingo)] += pingo * rng.uniform(0.1, 0.32)
+    _salvar("chuva", _normalizar(corpo + pingos, 0.55))
+
+
+chuva()

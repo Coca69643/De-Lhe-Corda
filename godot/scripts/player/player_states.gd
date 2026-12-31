@@ -83,7 +83,7 @@ class EstadoAndar extends State:
 		pass
 
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = p.intent * VEL_ANDAR
+		p.alvo_vel = p.intent * VEL_ANDAR * p.fator_peso
 
 	func proximo(p: Object) -> String:
 		if p.pediu_pular:
@@ -97,7 +97,7 @@ class EstadoAndar extends State:
 
 class EstadoCorrer extends State:
 	func atualizar(p: Object, _dt: float) -> void:
-		p.alvo_vel = p.intent * VEL_CORRER
+		p.alvo_vel = p.intent * VEL_CORRER * p.fator_peso
 
 	func proximo(p: Object) -> String:
 		if p.pediu_pular:

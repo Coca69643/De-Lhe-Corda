@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════
-# GODOT — lint, testes headless, layout, orçamento e APK (v2.2.0)
+# GODOT — lint, testes headless, layout, orçamento e APK (v2.3.0)
 # O Godot oficial é baixado dos releases no GitHub (CI aberta).
 # Em falha, o passo emite ::error com o rabo do log (anotação legível
 # via API — os logs cheios ficam só na UI do GitHub).
@@ -180,7 +180,7 @@ jobs:
             fi
           fi
 
-      - name: Realismo e orçamento (300 mil triângulos, 200 chamadas)
+      - name: Realismo e orçamento (300 mil triângulos, 210 chamadas)
         if: always()
         run: |
           set -o pipefail
@@ -293,8 +293,20 @@ jobs:
           export/android/debug_keystore_password="android"
           EOF
 
-      - name: Converte keystore público (p12 → jks)
-        run: bash scripts/sign_convert.sh
+      - name: Assinatura da release (secrets KEYSTORE_*)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          # sem os secrets a build de release FALHA — nunca cai num fallback
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error title=Assinatura::secret KEYSTORE_BASE64 ausente/vazio"; exit 1; }
+          [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error title=Assinatura::secret KEYSTORE_PASSWORD ausente/vazio"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore/tidestruck.p12"
+          chmod 600 "$RUNNER_TEMP/keystore/tidestruck.p12"
+          keytool -list -keystore "$RUNNER_TEMP/keystore/tidestruck.p12" -storepass "$KEYSTORE_PASSWORD" > /tmp/keytool-list.txt
+          grep -q "tidestruck" /tmp/keytool-list.txt || { echo "::error title=Assinatura::alias 'tidestruck' ausente no keystore dos secrets"; exit 1; }
+          echo "::notice::keystore dos secrets OK (alias tidestruck)"
 
       - name: versionCode monotônico
         run: |
@@ -302,15 +314,16 @@ jobs:
           echo "VERSION_CODE=$VC" >> "$GITHUB_ENV"
           echo "versionCode=$VC"
 
-      - name: Prepara preset (assinatura + versão)
+      - name: Prepara preset (versão; a assinatura vem dos secrets)
         run: |
           sed -i "s|^version/code=1$|version/code=$VERSION_CODE|" godot/export_presets.cfg
-          sed -i "s|^keystore/release=\"\"$|keystore/release=\"$GITHUB_WORKSPACE/signing/release.jks\"|" godot/export_presets.cfg
-          sed -i "s|^keystore/release_user=\"\"$|keystore/release_user=\"pato-on\"|" godot/export_presets.cfg
-          sed -i "s|^keystore/release_password=\"\"$|keystore/release_password=\"pato1934\"|" godot/export_presets.cfg
-          grep -E "version/code|keystore/release" godot/export_presets.cfg
+          grep -E "^version/code" godot/export_presets.cfg
 
       - name: Importa e exporta APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/keystore/tidestruck.p12
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: tidestruck
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
           echo "::notice::preset-linhas::$(nl -ba godot/export_presets.cfg | sed -n '19,32p' | tr '\n' '|')"
@@ -323,7 +336,7 @@ jobs:
           fi
           mkdir -p godot/dist
           VERSAO="$(sed -n 's/^config\/version="\(.*\)"/\1/p' godot/project.godot)"
-          APK_NOME="Ilhada-v${VERSAO}.apk"
+          APK_NOME="Tidestruck-v${VERSAO}.apk"
           echo "::notice::apk-nome::${APK_NOME}"
           # min/target SDK só valem com gradle → java_sdk_path obrigatório
           sed -i "s#^gradle_build/java_sdk_path=.*#gradle_build/java_sdk_path=\"$JAVA_HOME\"#" godot/export_presets.cfg
@@ -345,6 +358,20 @@ jobs:
             echo "::error title=Export::APK não encontrado em godot/dist"; exit 1; }
           ls -la godot/dist/
 
+      - name: Verifica a assinatura do APK (apksigner)
+        run: |
+          set -o pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          [ -x "$APKSIGNER" ] || { echo "::error title=Assinatura::apksigner não encontrado em build-tools"; exit 1; }
+          "$APKSIGNER" verify --print-certs "$(ls godot/dist/*.apk)" | tee /tmp/certs.txt
+          # apksigner novo imprime o digest em hex contínuo minúsculo, sem ":" —
+          # normaliza dos dois lados antes de comparar (comparação continua rigorosa)
+          SHA="1A:29:5D:65:03:02:44:55:49:17:DC:9C:7F:D7:B8:98:67:4D:06:AD:A7:7E:29:76:27:88:23:2B:C1:1F:6C:D3"
+          SHA_HEX="$(printf '%s' "$SHA" | tr -d ':' | tr 'A-Z' 'a-z')"
+          tr -d ':' < /tmp/certs.txt | tr 'A-Z' 'a-z' | grep -qF "$SHA_HEX" \
+            || { echo "::error title=Assinatura::SHA-256 do certificado difere do esperado (não usar fallback)"; exit 1; }
+          echo "::notice::assinatura OK — SHA-256 $SHA"
+
       - name: Verifica splash, rótulo e nome no APK
         run: |
           APK="$(ls godot/dist/*.apk)"
@@ -362,15 +389,15 @@ jobs:
           echo "::notice::arsc-splash::${ARSC:-nenhum}"
           [ -n "$ARSC" ] || { echo "::error title=Export::splash não registrada em resources.arsc"; exit 1; }
           # rótulo do app (nome exibido no launcher) — arsc guarda UTF-8/UTF-16
-          ROTULO="$(unzip -p "$APK" resources.arsc | strings | grep -m1 'Ilhada' || true)"
-          [ -n "$ROTULO" ] || ROTULO="$(unzip -p "$APK" resources.arsc | strings -e l | grep -m1 'Ilhada' || true)"
+          ROTULO="$(unzip -p "$APK" resources.arsc | strings | grep -m1 'Tidestruck' || true)"
+          [ -n "$ROTULO" ] || ROTULO="$(unzip -p "$APK" resources.arsc | strings -e l | grep -m1 'Tidestruck' || true)"
           echo "::notice::rotulo::${ROTULO:-nao encontrado}"
-          [ -n "$ROTULO" ] || { echo "::error title=Export::rótulo 'Ilhada' ausente do APK"; exit 1; }
+          [ -n "$ROTULO" ] || { echo "::error title=Export::rótulo 'Tidestruck' ausente do APK"; exit 1; }
           # o nome do artefato não pode trair o nome do jogo
           bn="$(basename "$APK")"
           echo "::notice::apk::${bn}"
           case "$bn" in
-            *Corda*|*Lhe-Corda*) echo "::error title=Export::o nome do APK ainda usa o nome antigo"; exit 1 ;;
+            *Corda*|*Lhe-Corda*|*Ilhada*) echo "::error title=Export::o nome do APK ainda usa o nome antigo"; exit 1 ;;
           esac
 
       - name: Tamanho e arquiteturas do APK
@@ -399,10 +426,10 @@ jobs:
         run: |
           if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release create "${GITHUB_REF_NAME}" \
-              --title "${GITHUB_REF_NAME} — Ilhada" \
-              --notes "**Ilhada** — Ninguém vem. Sobreviva.
+              --title "${GITHUB_REF_NAME} — Tidestruck" \
+              --notes "**Tidestruck** — Ninguém vem. Sobreviva.
 
-          - Instale por cima de versões anteriores (mesmo keystore).
+          - **A assinatura do APK mudou**: desinstale a versão anterior (Ilhada ou Dê-lhe Corda) antes de instalar esta. O save local é perdido na desinstalação.
           - Requer Android 9 ou mais novo (API 28).
           - \`versionCode\`: ${VERSION_CODE}"
           fi

@@ -1,11 +1,11 @@
 extends SceneTree
 ## Realismo e orçamento, renderizando de verdade (xvfb + Vulkan):
 ## ≤ 5 mil triângulos por modelo; nada de caixa/esfera/cilindro/cápsula/prisma
-## visível; ≤ 300 mil triângulos e ≤ 200 chamadas de desenho por quadro
+## visível; ≤ 300 mil triângulos e ≤ 210 chamadas de desenho por quadro
 ## (cena + sombras + interface), com a oclusão ligada E desligada.
 
 const MAX_TRIS := 300000
-const MAX_CHAMADAS := 200
+const MAX_CHAMADAS := 210   # 210: conteúdo novo da v2.3.0 (lobos/CALOR/peso) custou 3–7
 const MAX_MODELO := 5000
 const SEEDS := [12345, 7, 424242, 90001]
 const PRIMITIVAS := ["BoxMesh", "SphereMesh", "CylinderMesh", "CapsuleMesh",
@@ -43,7 +43,7 @@ func _modelos() -> void:
 		maior = maxi(maior, tris)
 		_ok(tris > 0 and tris <= MAX_MODELO, "%s com %d triângulos" % [f, tris])
 	print("::notice title=modelos::%d modelos, o maior com %d triângulos" % [n, maior])
-	_ok(n == 15, "esperados 15 modelos, há %d" % n)
+	_ok(n == 16, "esperados 16 modelos, há %d" % n)
 
 
 ## Nenhum código cria primitivas visíveis.

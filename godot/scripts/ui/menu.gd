@@ -20,12 +20,18 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Tema.criar()
 
-	# fundo sólido
-	var fundo := ColorRect.new()
-	fundo.color = Tema.PETROLEO_ES
+	# fundo: a ilha (arte do ícone) escurecida — o texto fica legível
+	var fundo := TextureRect.new()
+	fundo.texture = load("res://assets/menu_fundo.png") as Texture2D
+	fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fundo)
+	var veu := ColorRect.new()
+	veu.color = Color(0.04, 0.1, 0.13, 0.38)
+	veu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veu)
 
 	var nome: String = Identidade.JOGO["nome"]
 
@@ -72,7 +78,7 @@ func _ready() -> void:
 	novidades.add_theme_stylebox_override("panel", estilo)
 	esquerda.add_child(novidades)
 	var novidades_texto := Label.new()
-	novidades_texto.text = "NOVIDADES — v%s\n· Ilhada chega para Android (arm64)\n· Gravidade real: peso, queda, impacto\n· Pedra e galho soltos rolam e pegam\n· Save antigo convertido na hora" % Identidade.VERSAO
+	novidades_texto.text = "NOVIDADES — v%s\n· Tidestruck: o jogo tem nome novo\n· Crie machado, lança e vara de pesca\n· Fogueira e abrigo contra chuva e frio\n· O lobo fareja e apanha; cace a carne\n· Derrube árvores: a madeira vira brasa\n· A mochila pesa — carga lenta dói" % Identidade.VERSAO
 	novidades_texto.add_theme_font_size_override("font_size", 12)
 	novidades_texto.add_theme_color_override("font_color", Tema.AREIA)
 	novidades_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -86,18 +92,24 @@ func _ready() -> void:
 
 	var b1 := Button.new()
 	b1.text = "NOVO JOGO"
+	b1.icon = load("res://assets/ui/ui_play.png") as Texture2D
+	b1.expand_icon = true
 	b1.custom_minimum_size = Vector2(240, 52)
 	b1.pressed.connect(func() -> void: novo_jogo.emit())
 	botoes.add_child(b1)
 
 	_btn_continuar = Button.new()
 	_btn_continuar.text = "CONTINUAR"
+	_btn_continuar.icon = load("res://assets/ui/ui_continuar.png") as Texture2D
+	_btn_continuar.expand_icon = true
 	_btn_continuar.custom_minimum_size = Vector2(240, 52)
 	_btn_continuar.pressed.connect(func() -> void: continuar_jogo.emit())
 	botoes.add_child(_btn_continuar)
 
 	var b3 := Button.new()
 	b3.text = "CONFIGURAÇÕES"
+	b3.icon = load("res://assets/ui/ui_config.png") as Texture2D
+	b3.expand_icon = true
 	b3.custom_minimum_size = Vector2(240, 52)
 	b3.pressed.connect(_alternar_config)
 	botoes.add_child(b3)

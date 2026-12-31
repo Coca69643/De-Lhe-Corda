@@ -3,9 +3,9 @@ class_name Identidade
 ## autoload "Jogo" — testes headless rodam em modo --script, onde os
 ## singletons de autoload não existem como identificador global.
 
-const VERSAO := "2.2.0"
-const JOGO := {"nome": "Ilhada", "slogan": "Ninguém vem. Sobreviva."}
+const VERSAO := "2.3.0"
+const JOGO := {"nome": "Tidestruck", "slogan": "Ninguém vem. Sobreviva."}
 
 
 static func texto_versao() -> String:
-	return "V%s — Ilhada" % VERSAO
+	return "V%s — Tidestruck" % VERSAO
